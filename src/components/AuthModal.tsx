@@ -25,6 +25,18 @@ interface AuthModalProps {
     handle: string,
     photoUrl?: string,
     sessionToken?: string,
+    restored?: {
+      walletBalanceUsd?: number;
+      transactions?: Array<{
+        id: string;
+        type: 'deposit' | 'purchase';
+        method: 'khqr' | 'aba' | 'wallet';
+        amountUsd: number;
+        description: string;
+        createdAt: string;
+      }>;
+      orders?: Array<Record<string, unknown>>;
+    },
   ) => Promise<void>;
 }
 
@@ -309,7 +321,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           displayName: string;
           handle: string;
           photoUrl?: string;
+          walletBalanceUsd?: number;
         };
+        transactions?: Array<{
+          id: string;
+          type: 'deposit' | 'purchase';
+          method: 'khqr' | 'aba' | 'wallet';
+          amountUsd: number;
+          description: string;
+          createdAt: string;
+        }>;
+        orders?: Array<Record<string, unknown>>;
         messageKm?: string;
         messageEn?: string;
       };
@@ -327,6 +349,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         data.user.handle,
         data.user.photoUrl,
         data.token,
+        {
+          walletBalanceUsd: data.user.walletBalanceUsd,
+          transactions: data.transactions,
+          orders: data.orders,
+        },
       );
       onClose();
     } catch {

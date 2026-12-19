@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   BellRing,
@@ -56,6 +56,7 @@ import {
   getStartingPrice,
   type CategoryFilter,
   type OrderRecord,
+  type OrderStatus,
   type PaymentMethodId,
   type ProductItem,
   type PromoBanner,
@@ -343,7 +344,7 @@ export default function App() {
   const [telegramUser, setTelegramUser] = useState<UserProfileData | null>(() =>
     safeReadJson<UserProfileData | null>(STORAGE_TG_USER_KEY, null),
   );
-  const [, setTelegramSessionToken] = useState<string | null>(null);
+  const [telegramSessionToken, setTelegramSessionToken] = useState<string | null>(null);
   const activeUser = firebaseUser ?? telegramUser;
 
   const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
@@ -639,7 +640,23 @@ export default function App() {
               : 'Just now',
           };
         });
-        setCloudOrders(loadedOrders);
+        const hydratedOrders = await (async () => {
+          if (loadedOrders.length === 0) return loadedOrders;
+          try {
+            const ids = loadedOrders.slice(0, 40).map((o) => o.id).join(',');
+            const res = await fetch(`/api/orders/status?ids=${encodeURIComponent(ids)}`);
+            if (!res.ok) return loadedOrders;
+            const payload = (await res.json()) as {
+              ok?: boolean;
+              statuses?: Record<string, { status: OrderStatus }>;
+            };
+            const map = payload.statuses ?? {};
+            return loadedOrders.map((o) => (map[o.id]?.status ? { ...o, status: map[o.id].status } : o));
+          } catch {
+            return loadedOrders;
+          }
+        })();
+        setCloudOrders(hydratedOrders);
       } catch (err) {
         console.error('Failed to list orders at', ordersPath, err);
         setCloudOrders([]);
@@ -755,20 +772,34 @@ export default function App() {
     handle: string,
     photoUrl?: string,
     sessionToken?: string,
+    restored?: {
+      walletBalanceUsd?: number;
+      transactions?: WalletTransaction[];
+      orders?: Array<Record<string, unknown>>;
+    },
   ) => {
     const safeUid = `tg_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
     const safePhoto = photoUrl && /^https:\/\//i.test(photoUrl) ? photoUrl : '';
+    const restoredBalance =
+      typeof restored?.walletBalanceUsd === 'number' && Number.isFinite(restored.walletBalanceUsd)
+        ? Math.max(0, restored.walletBalanceUsd)
+        : 0;
     const profile: UserProfileData = {
       uid: safeUid,
       displayName,
       email: handle,
       photoUrl: safePhoto,
       provider: 'telegram',
-      walletBalanceUsd:
-        telegramUser?.uid === safeUid ? telegramUser.walletBalanceUsd : 0,
+      walletBalanceUsd: restoredBalance,
     };
     setTelegramSessionToken(sessionToken ?? null);
     setTelegramUser(profile);
+    if (Array.isArray(restored?.transactions)) {
+      setLocalTx(restored.transactions);
+    }
+    if (Array.isArray(restored?.orders)) {
+      setLocalOrders(restored.orders as unknown as OrderRecord[]);
+    }
     showToast(t.toasts.loginSuccess(displayName));
   };
 
@@ -778,6 +809,8 @@ export default function App() {
     }
     setTelegramUser(null);
     setTelegramSessionToken(null);
+    setLocalOrders([]);
+    setLocalTx([]);
     setView('store');
     showToast(t.toasts.logoutSuccess);
   };
@@ -829,11 +862,77 @@ export default function App() {
         handleFirestoreError(err, OperationType.WRITE, path);
       }
     } else if (telegramUser) {
-      setTelegramUser({ ...telegramUser, walletBalanceUsd: nextBalance });
-      setLocalTx((prev) => [
-        { id: txId, type: 'deposit', method, amountUsd, description: desc, createdAt: nowLabel },
-        ...prev,
-      ]);
+      if (!telegramSessionToken) {
+        setAuthModalOpen(true);
+        showToast(
+          locale === 'km'
+            ? 'សូមចូលគណនី Telegram ម្តងទៀត (លេខសម្ងាត់ + OTP) ដើម្បីរក្សាទុកទឹកប្រាក់ដោយសុវត្ថិភាព។'
+            : 'Please sign in to Telegram again (password + OTP) to save deposits securely.',
+        );
+        return;
+      }
+      try {
+        const res = await fetch('/api/telegram/deposit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${telegramSessionToken}`,
+          },
+          body: JSON.stringify({
+            id: txId,
+            amountUsd,
+            method,
+            description: desc,
+            createdAt: nowLabel,
+          }),
+        });
+        if (res.status === 401) {
+          setTelegramSessionToken(null);
+          setAuthModalOpen(true);
+          showToast(
+            locale === 'km'
+              ? 'សម័យប្រើប្រាស់ផុតកំណត់ — សូមចូល Telegram ម្តងទៀត។'
+              : 'Session expired — please sign in again.',
+          );
+          return;
+        }
+        const data = (await res.json()) as {
+          ok?: boolean;
+          walletBalanceUsd?: number;
+          transaction?: WalletTransaction;
+        };
+        if (!res.ok || !data.ok) {
+          showToast(
+            locale === 'km'
+              ? 'ដាក់ប្រាក់មិនបានសម្រេច។ សូមសាកម្តងទៀត។'
+              : 'Could not save deposit. Please try again.',
+          );
+          return;
+        }
+        setTelegramUser({
+          ...telegramUser,
+          walletBalanceUsd:
+            typeof data.walletBalanceUsd === 'number' ? data.walletBalanceUsd : nextBalance,
+        });
+        setLocalTx((prev) => [
+          data.transaction ?? {
+            id: txId,
+            type: 'deposit',
+            method,
+            amountUsd,
+            description: desc,
+            createdAt: nowLabel,
+          },
+          ...prev,
+        ]);
+      } catch {
+        showToast(
+          locale === 'km'
+            ? 'មិនអាចភ្ជាប់ទៅ Server ដើម្បីរក្សាទុកទឹកប្រាក់បានទេ។'
+            : 'Could not reach server to save deposit.',
+        );
+        return;
+      }
     }
 
     showToast(t.profile.depositSuccess(formatUsd(amountUsd)));
@@ -1113,8 +1212,42 @@ export default function App() {
       return;
     }
 
-    // Local / Telegram demo flow
-    setLocalOrders((prev) => [order, ...prev]);
+    // Telegram server-persisted flow (or local guest flow when signed out)
+    if (telegramUser && telegramSessionToken) {
+      try {
+        const res = await fetch('/api/telegram/order', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${telegramSessionToken}`,
+          },
+          body: JSON.stringify({ order }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            ok?: boolean;
+            walletBalanceUsd?: number;
+            order?: OrderRecord;
+            transaction?: WalletTransaction | null;
+          };
+          if (data.ok) {
+            setLocalOrders((prev) => [data.order ?? order, ...prev.filter((o) => o.id !== order.id)]);
+            if (typeof data.walletBalanceUsd === 'number') {
+              setTelegramUser({ ...telegramUser, walletBalanceUsd: data.walletBalanceUsd });
+            }
+            if (data.transaction) {
+              setLocalTx((prev) => [data.transaction as WalletTransaction, ...prev]);
+            }
+            void notifyTelegramNewOrder(order);
+            return;
+          }
+        }
+      } catch {
+        // fall through to local display update
+      }
+    }
+
+    setLocalOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
     if (isWalletPay && telegramUser) {
       const deducted = applyWalletDeduction(telegramUser.walletBalanceUsd, order.totalUsd);
       if (deducted !== null) {
@@ -1134,6 +1267,82 @@ export default function App() {
     }
     void notifyTelegramNewOrder(order);
   };
+
+  const handleOrderStatusChange = useCallback(
+    (orderId: string, nextStatus: OrderStatus) => {
+      if (firebaseUser) {
+        setCloudOrders((prev) =>
+          prev.map((o) => (o.id === orderId && o.status !== nextStatus ? { ...o, status: nextStatus } : o)),
+        );
+      } else {
+        setLocalOrders((prev) =>
+          prev.map((o) => (o.id === orderId && o.status !== nextStatus ? { ...o, status: nextStatus } : o)),
+        );
+      }
+      if (telegramUser && telegramSessionToken) {
+        void fetch('/api/telegram/order-status', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${telegramSessionToken}`,
+          },
+          body: JSON.stringify({ id: orderId, status: nextStatus }),
+        }).catch(() => {});
+      }
+    },
+    [firebaseUser, telegramUser, telegramSessionToken],
+  );
+
+  // Periodically sync live delivered/checking statuses from server so page reloads never revert to old status
+  useEffect(() => {
+    const activeList = firebaseUser ? cloudOrders : localOrders;
+    const pendingIds = activeList
+      .filter((o) => o.status !== 'completed')
+      .slice(0, 40)
+      .map((o) => o.id);
+    if (pendingIds.length === 0) return;
+
+    let cancelled = false;
+    const syncStatuses = async () => {
+      try {
+        const res = await fetch(`/api/orders/status?ids=${encodeURIComponent(pendingIds.join(','))}`);
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          statuses?: Record<string, { status: OrderStatus }>;
+        };
+        const map = data.statuses ?? {};
+        if (cancelled || Object.keys(map).length === 0) return;
+        const applyMap = (prev: OrderRecord[]) => {
+          let changed = false;
+          const next = prev.map((o) => {
+            const latest = map[o.id]?.status;
+            if (latest && latest !== o.status) {
+              changed = true;
+              return { ...o, status: latest };
+            }
+            return o;
+          });
+          return changed ? next : prev;
+        };
+        if (firebaseUser) {
+          setCloudOrders(applyMap);
+        } else {
+          setLocalOrders(applyMap);
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+    void syncStatuses();
+    const interval = window.setInterval(() => {
+      void syncStatuses();
+    }, 12000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [firebaseUser, cloudOrders.length, localOrders.length]);
 
   const handleOpenProfile = (tab: 'overview' | 'deposit' = 'overview') => {
     if (!activeUser) {
@@ -1294,6 +1503,7 @@ export default function App() {
             t={t}
             onBack={goHome}
             onOrderComplete={handleOrderComplete}
+            onOrderStatusChange={handleOrderStatusChange}
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenDeposit={() => handleOpenProfile('deposit')}
             onOpenLogin={() => setAuthModalOpen(true)}

@@ -52,6 +52,7 @@ interface TopUpPageViewProps {
   t: Translations;
   onBack: () => void;
   onOrderComplete: (order: OrderRecord) => Promise<void> | void;
+  onOrderStatusChange?: (orderId: string, status: OrderStatus) => void;
   onOpenHistory: () => void;
   onOpenDeposit: () => void;
   onOpenLogin: () => void;
@@ -72,6 +73,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   t,
   onBack,
   onOrderComplete,
+  onOrderStatusChange,
   onOpenHistory,
   onOpenDeposit,
   onOpenLogin,
@@ -163,9 +165,11 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       setLiveReceiptStatus('pending');
       const toChecking = window.setTimeout(() => {
         setLiveReceiptStatus('checking');
+        onOrderStatusChange?.(createdOrder.id, 'checking');
       }, 900);
       const toCompleted = window.setTimeout(() => {
         setLiveReceiptStatus('completed');
+        onOrderStatusChange?.(createdOrder.id, 'completed');
       }, 2800);
       return () => {
         window.clearTimeout(toChecking);
@@ -187,6 +191,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         const latest = data.statuses?.[createdOrder.id]?.status;
         if (active && latest) {
           setLiveReceiptStatus(latest);
+          onOrderStatusChange?.(createdOrder.id, latest);
         }
       } catch {
         // ignore transient network glitches
@@ -200,7 +205,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       active = false;
       window.clearInterval(timer);
     };
-  }, [step, createdOrder]);
+  }, [step, createdOrder, onOrderStatusChange]);
 
   const selectedPackage = useMemo(
     () => product.packages.find((p) => p.id === selectedPackageId) ?? product.packages[0],

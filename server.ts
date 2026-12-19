@@ -693,12 +693,47 @@ const TG_AUTH_FILE = path.resolve(DATA_DIR, 'telegram-auth.json');
 const SESSION_SECRET =
   process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
 
+interface StoredWalletTx {
+  id: string;
+  type: 'deposit' | 'purchase';
+  method: 'khqr' | 'aba' | 'wallet';
+  amountUsd: number;
+  description: string;
+  createdAt: string;
+}
+
+interface StoredUserOrder {
+  id: string;
+  productId: string;
+  productTitle: string;
+  packageLabel: string;
+  playerId: string;
+  serverId?: string;
+  telegramUsername?: string;
+  quantity: number;
+  subtotalUsd: number;
+  discountUsd: number;
+  totalUsd: number;
+  promoCode?: string;
+  paymentMethod: 'khqr' | 'aba' | 'wallet';
+  buyerName?: string;
+  verifiedName?: string;
+  monthsSelected?: number;
+  deliveryEmail?: string;
+  deliveryPassword?: string;
+  status: OrderStatusValue;
+  createdAt: string;
+}
+
 interface TelegramAuthAccount {
   username: string; // normalized lowercase without @
   displayName: string;
   photoUrl: string;
   passwordSalt: string;
   passwordHash: string;
+  walletBalanceUsd?: number;
+  transactions?: StoredWalletTx[];
+  orders?: StoredUserOrder[];
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -832,6 +867,67 @@ function createSignedTelegramSessionToken(username: string): string {
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
+}
+
+function verifyTelegramSessionToken(req: express.Request): { ok: true; username: string } | { ok: false; status: number; error: string } {
+  const authHeader = String(req.headers.authorization ?? '');
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  const token = match?.[1]?.trim();
+  if (!token) {
+    return { ok: false, status: 401, error: 'Missing Authorization Bearer token' };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 2) {
+    return { ok: false, status: 401, error: 'Invalid session token' };
+  }
+  const [payloadB64, sigB64] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(payloadB64)
+    .digest('base64url');
+  try {
+    const a = Buffer.from(sigB64);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return { ok: false, status: 401, error: 'Invalid session signature' };
+    }
+    const decoded = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      u?: string;
+      exp?: number;
+    };
+    const username = String(decoded.u ?? '').trim().toLowerCase();
+    if (!username || !decoded.exp || decoded.exp < Math.floor(Date.now() / 1000)) {
+      return { ok: false, status: 401, error: 'Session expired' };
+    }
+    return { ok: true, username };
+  } catch {
+    return { ok: false, status: 401, error: 'Invalid session token' };
+  }
+}
+
+function roundUsdServer(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+function hydrateTelegramAccountState(account: TelegramAuthAccount): {
+  walletBalanceUsd: number;
+  transactions: StoredWalletTx[];
+  orders: StoredUserOrder[];
+} {
+  const balance =
+    typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+      ? Math.max(0, roundUsdServer(account.walletBalanceUsd))
+      : 0;
+  const transactions = Array.isArray(account.transactions) ? account.transactions : [];
+  const rawOrders = Array.isArray(account.orders) ? account.orders : [];
+  const orders = rawOrders.map((ord) => {
+    const live = orderStore.get(ord.id);
+    if (live && live.status && live.status !== ord.status) {
+      return { ...ord, status: live.status };
+    }
+    return ord;
+  });
+  return { walletBalanceUsd: balance, transactions, orders };
 }
 
 function isIpRateLimited(ip: string, maxRequests = 12, windowMs = 5 * 60 * 1000): boolean {
@@ -1869,6 +1965,9 @@ async function startServer() {
         photoUrl: pending.photoUrl || '',
         passwordSalt: pending.passwordSalt,
         passwordHash: pending.passwordHash,
+        walletBalanceUsd: 0,
+        transactions: [],
+        orders: [],
         createdAtIso: nowIso,
         updatedAtIso: nowIso,
       };
@@ -1885,6 +1984,7 @@ async function startServer() {
     }
 
     const token = createSignedTelegramSessionToken(normalized);
+    const hydrated = hydrateTelegramAccountState(account);
     res.json({
       ok: true,
       token,
@@ -1893,8 +1993,226 @@ async function startServer() {
         displayName: account.displayName,
         handle: `@${normalized}`,
         photoUrl: account.photoUrl,
+        walletBalanceUsd: hydrated.walletBalanceUsd,
       },
+      transactions: hydrated.transactions,
+      orders: hydrated.orders,
     });
+  });
+
+  // Protected Telegram user endpoints: restore wallet, persist deposits & orders across logouts/refreshes
+  app.get('/api/telegram/me', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const hydrated = hydrateTelegramAccountState(account);
+    res.json({
+      ok: true,
+      user: {
+        uid: `tg_${account.username}`,
+        displayName: account.displayName,
+        handle: `@${account.username}`,
+        photoUrl: account.photoUrl,
+        walletBalanceUsd: hydrated.walletBalanceUsd,
+      },
+      transactions: hydrated.transactions,
+      orders: hydrated.orders,
+    });
+  });
+
+  app.post('/api/telegram/deposit', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const amountRaw = Number(req.body?.amountUsd);
+    const methodRaw = req.body?.method === 'khqr' ? 'khqr' : 'aba';
+    const description = String(req.body?.description ?? `Wallet deposit (${methodRaw.toUpperCase()})`).trim().slice(0, 160);
+    const createdAt = String(req.body?.createdAt ?? new Date().toISOString()).trim().slice(0, 64);
+    const txIdRaw = safeOrderId(req.body?.id) ?? `TX-${Date.now()}`;
+
+    if (!Number.isFinite(amountRaw) || amountRaw <= 0 || amountRaw > 5000) {
+      res.status(400).json({ ok: false, error: 'Invalid deposit amount (must be between $0.01 and $5,000).' });
+      return;
+    }
+
+    const currentBal =
+      typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+        ? Math.max(0, account.walletBalanceUsd)
+        : 0;
+    const nextBalance = Math.min(100000, roundUsdServer(currentBal + roundUsdServer(amountRaw)));
+    const tx: StoredWalletTx = {
+      id: txIdRaw,
+      type: 'deposit',
+      method: methodRaw,
+      amountUsd: roundUsdServer(amountRaw),
+      description,
+      createdAt,
+    };
+
+    account.walletBalanceUsd = nextBalance;
+    account.transactions = [tx, ...(account.transactions ?? [])].slice(0, 60);
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+
+    res.json({
+      ok: true,
+      walletBalanceUsd: nextBalance,
+      transaction: tx,
+    });
+  });
+
+  app.post('/api/telegram/order', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const incoming = (req.body?.order ?? {}) as Partial<StoredUserOrder>;
+    const orderId = safeOrderId(incoming.id);
+    if (!orderId) {
+      res.status(400).json({ ok: false, error: 'Invalid order ID' });
+      return;
+    }
+
+    const paymentMethod =
+      incoming.paymentMethod === 'khqr' || incoming.paymentMethod === 'wallet'
+        ? incoming.paymentMethod
+        : 'aba';
+    const totalUsd = roundUsdServer(Number(incoming.totalUsd ?? 0));
+    if (!Number.isFinite(totalUsd) || totalUsd < 0 || totalUsd > 10000) {
+      res.status(400).json({ ok: false, error: 'Invalid order total' });
+      return;
+    }
+
+    const currentBal =
+      typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+        ? Math.max(0, account.walletBalanceUsd)
+        : 0;
+
+    let nextBalance = currentBal;
+    let purchaseTx: StoredWalletTx | null = null;
+    if (paymentMethod === 'wallet') {
+      if (currentBal + 1e-6 < totalUsd) {
+        res.status(400).json({ ok: false, error: 'Insufficient wallet balance' });
+        return;
+      }
+      nextBalance = Math.max(0, roundUsdServer(currentBal - totalUsd));
+      purchaseTx = {
+        id: `TX-${Date.now()}`,
+        type: 'purchase',
+        method: 'wallet',
+        amountUsd: totalUsd,
+        description: `${String(incoming.productTitle ?? 'Order').slice(0, 60)} · ${String(incoming.packageLabel ?? '').slice(0, 60)}`,
+        createdAt: String(incoming.createdAt ?? new Date().toISOString()).slice(0, 64),
+      };
+      account.walletBalanceUsd = nextBalance;
+      account.transactions = [purchaseTx, ...(account.transactions ?? [])].slice(0, 60);
+    }
+
+    const storedOrder: StoredUserOrder = {
+      id: orderId,
+      productId: String(incoming.productId ?? 'item').slice(0, 64),
+      productTitle: String(incoming.productTitle ?? 'Item').slice(0, 120),
+      packageLabel: String(incoming.packageLabel ?? 'Package').slice(0, 120),
+      playerId: String(incoming.playerId ?? '').slice(0, 100),
+      serverId: incoming.serverId ? String(incoming.serverId).slice(0, 40) : undefined,
+      telegramUsername: incoming.telegramUsername
+        ? String(incoming.telegramUsername).slice(0, 64)
+        : `@${account.username}`,
+      quantity: Math.min(20, Math.max(1, Math.round(Number(incoming.quantity ?? 1)))),
+      subtotalUsd: roundUsdServer(Number(incoming.subtotalUsd ?? totalUsd)),
+      discountUsd: roundUsdServer(Number(incoming.discountUsd ?? 0)),
+      totalUsd,
+      promoCode: incoming.promoCode ? String(incoming.promoCode).slice(0, 32) : undefined,
+      paymentMethod,
+      buyerName: incoming.buyerName ? String(incoming.buyerName).slice(0, 100) : account.displayName,
+      verifiedName: incoming.verifiedName ? String(incoming.verifiedName).slice(0, 80) : undefined,
+      monthsSelected:
+        typeof incoming.monthsSelected === 'number' ? incoming.monthsSelected : undefined,
+      deliveryEmail: incoming.deliveryEmail ? String(incoming.deliveryEmail).slice(0, 160) : undefined,
+      deliveryPassword: incoming.deliveryPassword
+        ? String(incoming.deliveryPassword).slice(0, 120)
+        : undefined,
+      status:
+        incoming.status === 'pending' ||
+        incoming.status === 'checking' ||
+        incoming.status === 'completed'
+          ? incoming.status
+          : 'confirmed',
+      createdAt: String(incoming.createdAt ?? new Date().toISOString()).slice(0, 64),
+    };
+
+    const existingIdx = (account.orders ?? []).findIndex((o) => o.id === orderId);
+    const nextOrders = [...(account.orders ?? [])];
+    if (existingIdx >= 0) {
+      nextOrders[existingIdx] = storedOrder;
+    } else {
+      nextOrders.unshift(storedOrder);
+    }
+    account.orders = nextOrders.slice(0, 60);
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+
+    res.json({
+      ok: true,
+      walletBalanceUsd: nextBalance,
+      order: storedOrder,
+      transaction: purchaseTx,
+    });
+  });
+
+  app.post('/api/telegram/order-status', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const orderId = safeOrderId(req.body?.id);
+    const statusRaw = String(req.body?.status ?? '');
+    if (
+      !orderId ||
+      (statusRaw !== 'pending' && statusRaw !== 'checking' && statusRaw !== 'completed')
+    ) {
+      res.status(400).json({ ok: false, error: 'Invalid order status update' });
+      return;
+    }
+    const list = account.orders ?? [];
+    const target = list.find((o) => o.id === orderId);
+    if (!target) {
+      res.status(404).json({ ok: false, error: 'Order not found' });
+      return;
+    }
+    target.status = statusRaw;
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+    res.json({ ok: true, id: orderId, status: target.status });
   });
 
   // Telegram Bot Webhook endpoint (handles inline keyboard button clicks & /start linking)
