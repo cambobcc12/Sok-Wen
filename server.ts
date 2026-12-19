@@ -6,6 +6,17 @@ import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
+import { KHQRPayError } from 'khqrpay';
+import {
+  canSafelyCancelExpiredPayment,
+  createKhqrWebhookHandler,
+  createOrderKhqrPayment,
+  FileKhqrOrderStore,
+  getKhqrRuntimeConfig,
+  retrieveKhqrPayment,
+  retrieveKhqrUsage,
+  simulateKhqrPaymentStatus,
+} from './server/khqrpay';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,6 +67,76 @@ function extractTikTokHandle(raw: string): string | null {
   return null;
 }
 
+const TELEGRAM_CACHE_TTL_MS = 15 * 60 * 1000;
+const TELEGRAM_CACHE_MAX = 500;
+const telegramProfileCache = new Map<string, { value: VerifyResponse; expiresAt: number }>();
+
+function getCachedTelegramProfile(handle: string): VerifyResponse | null {
+  const key = handle.toLowerCase();
+  const hit = telegramProfileCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    telegramProfileCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function setCachedTelegramProfile(handle: string, value: VerifyResponse): void {
+  const key = handle.toLowerCase();
+  if (telegramProfileCache.size >= TELEGRAM_CACHE_MAX && !telegramProfileCache.has(key)) {
+    const oldestKey = telegramProfileCache.keys().next().value;
+    if (oldestKey) telegramProfileCache.delete(oldestKey);
+  }
+  telegramProfileCache.set(key, { value, expiresAt: Date.now() + TELEGRAM_CACHE_TTL_MS });
+}
+
+function parseTelegramProfileHtml(html: string, handle: string): VerifyResponse | null {
+  const titleDivMatch = html.match(
+    /<div class="tgme_page_title"[^>]*>([\s\S]*?)<\/div>/i,
+  );
+  const ogTitleMatch =
+    html.match(/<meta\s+[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["']/i) ??
+    html.match(/<meta\s+[^>]*content=["']([^"']*)["'][^>]*property=["']og:title["']/i) ??
+    html.match(/<meta\s+[^>]*name=["']twitter:title["'][^>]*content=["']([^"']*)["']/i);
+  const ogImgMatch =
+    html.match(/<meta\s+[^>]*property=["']og:image["'][^>]*content=["']([^"']*)["']/i) ??
+    html.match(/<meta\s+[^>]*content=["']([^"']*)["'][^>]*property=["']og:image["']/i);
+
+  const rawTitle = ogTitleMatch?.[1]?.trim()
+    ? ogTitleMatch[1].trim()
+    : titleDivMatch?.[1]
+      ? titleDivMatch[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      : '';
+  const nickname = decodeHtmlEntities(rawTitle).trim();
+
+  // Telegram's edge nodes sometimes return a bare "Telegram: Contact @handle" page with no og:title
+  if (
+    !nickname ||
+    /^Telegram:\s*Contact\s*@/i.test(nickname) ||
+    nickname.toLowerCase() === 'telegram'
+  ) {
+    return null;
+  }
+
+  const safeAvatar =
+    ogImgMatch?.[1] &&
+    /^https:\/\/cdn[0-9]*\.telesco\.pe\//i.test(ogImgMatch[1])
+      ? ogImgMatch[1]
+      : undefined;
+
+  return {
+    ok: true,
+    live: true,
+    nickname,
+    extra: `@${handle}`,
+    avatarUrl: safeAvatar,
+    source: 'Telegram Live',
+    messageKm: `បានទាញឈ្មោះពិតពី Telegram (@${handle}) រួចរាល់។`,
+    messageEn: `Live name verified from Telegram (@${handle}).`,
+  };
+}
+
 async function verifyTelegram(raw: string): Promise<VerifyResponse> {
   const handle = extractTelegramHandle(raw);
   if (!handle) {
@@ -68,68 +149,48 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
     };
   }
 
-  try {
-    const res = await fetch(`https://t.me/${encodeURIComponent(handle)}`, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; SakuraTopUpVerifier/1.0)',
-        Accept: 'text/html',
-      },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) {
-      return {
-        ok: false,
-        live: false,
-        source: 'Telegram Public',
-        messageKm: `រកមិនឃើញគណនី Telegram @${handle} ទេ។`,
-        messageEn: `Telegram account @${handle} could not be fetched.`,
-      };
+  const cached = getCachedTelegramProfile(handle);
+  if (cached) return cached;
+
+  const hosts = [
+    'https://t.me',
+    'https://telegram.me',
+    'https://t.me',
+    'https://telegram.me',
+    'https://t.me',
+    'https://telegram.me',
+  ];
+  let sawNetworkError = false;
+  let sawOkHtml = false;
+
+  for (let i = 0; i < hosts.length; i++) {
+    const url = `${hosts[i]}/${encodeURIComponent(handle)}`;
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+          Accept: 'text/html',
+          'Cache-Control': 'no-cache',
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) continue;
+      sawOkHtml = true;
+      const html = await res.text();
+      const parsed = parseTelegramProfileHtml(html, handle);
+      if (parsed) {
+        setCachedTelegramProfile(handle, parsed);
+        return parsed;
+      }
+    } catch {
+      sawNetworkError = true;
     }
-
-    const html = await res.text();
-    const titleDivMatch = html.match(
-      /<div class="tgme_page_title"[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>/i,
-    );
-    const ogTitleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]*)"/i);
-    const ogImgMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]*)"/i);
-
-    const rawTitle = titleDivMatch?.[1]
-      ? titleDivMatch[1].replace(/<[^>]+>/g, '').trim()
-      : ogTitleMatch?.[1]?.trim() ?? '';
-    const nickname = decodeHtmlEntities(rawTitle).trim();
-
-    // t.me returns "Telegram: Contact @handle" when the username does not exist publicly
-    if (
-      !nickname ||
-      /^Telegram:\s*Contact\s*@/i.test(nickname) ||
-      nickname.toLowerCase() === 'telegram'
-    ) {
-      return {
-        ok: false,
-        live: false,
-        source: 'Telegram Public',
-        messageKm: `រកមិនឃើញឈ្មោះពិតសម្រាប់ @${handle} (គណនីមិនមាន ឬបិទ Public)។`,
-        messageEn: `No public Telegram profile found for @${handle}.`,
-      };
+    if (i < hosts.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 180 + i * 110));
     }
+  }
 
-    const safeAvatar =
-      ogImgMatch?.[1] &&
-      /^https:\/\/cdn[0-9]*\.telesco\.pe\//i.test(ogImgMatch[1])
-        ? ogImgMatch[1]
-        : undefined;
-
-    return {
-      ok: true,
-      live: true,
-      nickname,
-      extra: `@${handle}`,
-      avatarUrl: safeAvatar,
-      source: 'Telegram Live',
-      messageKm: `បានទាញឈ្មោះពិតពី Telegram (@${handle}) រួចរាល់។`,
-      messageEn: `Live name verified from Telegram (@${handle}).`,
-    };
-  } catch {
+  if (!sawOkHtml && sawNetworkError) {
     return {
       ok: false,
       live: false,
@@ -138,6 +199,14 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
       messageEn: 'Could not reach Telegram right now. Please try again.',
     };
   }
+
+  return {
+    ok: false,
+    live: false,
+    source: 'Telegram Public',
+    messageKm: `Telegram មិនទាន់ផ្ដល់ឈ្មោះ Public សម្រាប់ @${handle} ទេនៅពេលនេះ (អាចមកពី Telegram កំណត់ការទាញបណ្តោះអាសន្ន ឬគណនីបិទ Public)។ សូមចុច «ឆែកឈ្មោះ» ម្តងទៀត។`,
+    messageEn: `Telegram did not return a public name for @${handle} right now (it may be temporarily throttled or private). Please tap Verify again.`,
+  };
 }
 
 async function verifyGenshin(rawUid: string): Promise<VerifyResponse> {
@@ -411,6 +480,46 @@ async function verifyViaIsanApi(
   }
 }
 
+async function verifyViaCekIdFallback(
+  gameKey: 'mobile-legends' | 'free-fire',
+  label: string,
+  playerId: string,
+  serverId: string,
+): Promise<VerifyResponse | null> {
+  try {
+    const typeName = gameKey === 'mobile-legends' ? 'mobile_legends' : 'free_fire';
+    const qs =
+      gameKey === 'mobile-legends'
+        ? `type_name=${typeName}&userId=${encodeURIComponent(playerId)}&zoneId=${encodeURIComponent(serverId)}`
+        : `type_name=${typeName}&userId=${encodeURIComponent(playerId)}`;
+    const res = await fetch(`https://api-cek-id-game-ten.vercel.app/api/check-id-game?${qs}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      status?: boolean;
+      data?: { username?: string };
+      message?: string;
+    };
+    const nickname = data.data?.username?.trim();
+    if (data.status && nickname) {
+      return {
+        ok: true,
+        live: true,
+        nickname,
+        extra: serverId ? `ID ${playerId} (${serverId})` : `UID ${playerId}`,
+        source: `${label} Live`,
+        messageKm: `បានទាញឈ្មោះពិតពី ${label} រួចរាល់។`,
+        messageEn: `Live player nickname verified from ${label}.`,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyViaRapidApiOrHonestNotice(
   gameKey: 'mobile-legends' | 'free-fire' | 'pubgm-global' | 'valorant',
   label: string,
@@ -423,7 +532,13 @@ async function verifyViaRapidApiOrHonestNotice(
       gameKey === 'mobile-legends' ? 'ml' : gameKey === 'free-fire' ? 'ff' : 'valo';
     const isanResult = await verifyViaIsanApi(route, label, playerId, serverId);
     if (isanResult && isanResult.ok) return isanResult;
-    // If api.isan.eu.org returned a clear "not found" and no RapidAPI key is configured, return it directly!
+
+    // 1b. Secondary free fallback for MLBB / Free Fire when api.isan.eu.org returns 1101 or no name
+    if (gameKey === 'mobile-legends' || gameKey === 'free-fire') {
+      const cekResult = await verifyViaCekIdFallback(gameKey, label, playerId, serverId);
+      if (cekResult && cekResult.ok) return cekResult;
+    }
+
     const apiKeyPresent = Boolean(process.env.RAPIDAPI_GAME_CHECK_KEY?.trim());
     if (isanResult && !apiKeyPresent) return isanResult;
   }
@@ -878,8 +993,73 @@ async function maybeStartTelegramPolling(): Promise<void> {
   void loop();
 }
 
+const khqrStore = new FileKhqrOrderStore(DATA_DIR);
+
+async function dispatchTelegramForOrder(record: StoredOrderStatus): Promise<boolean> {
+  const { token, chatId, configured } = getTelegramConfig();
+  if (!configured) return false;
+  const built = buildOrderTelegramMessage(record);
+  const tgRes = await telegramApiCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: built.text,
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+    reply_markup: built.replyMarkup,
+  });
+  if (tgRes.ok && tgRes.result && typeof tgRes.result === 'object') {
+    const msgId = (tgRes.result as { message_id?: number }).message_id;
+    if (typeof msgId === 'number') {
+      record.telegramMessageId = msgId;
+      record.telegramChatId = chatId;
+      orderStore.set(record.id, record);
+      saveOrdersStore();
+    }
+    return true;
+  }
+  return false;
+}
+
 async function startServer() {
   const app = express();
+
+  // Requirement 1: Mount KHQRPay webhook with raw body parser BEFORE express.json()!
+  app.post(
+    '/api/webhooks/khqrpay',
+    express.raw({ type: 'application/json', limit: '64kb' }),
+    createKhqrWebhookHandler({
+      store: khqrStore,
+      getWebhookSecret: () => getKhqrRuntimeConfig().webhookSecret,
+      expectedLivemode: () => getKhqrRuntimeConfig().expectedLivemode,
+      onOrderPaid: async (paidOrder, payment) => {
+        // Trigger Telegram fulfillment notification in background ONLY after verified payment.completed
+        const nowIso = new Date().toISOString();
+        const existing = orderStore.get(paidOrder.referenceId);
+        const tgHandle = extractTelegramHandle(paidOrder.telegramUsername ?? '');
+        const record: StoredOrderStatus = existing ?? {
+          id: paidOrder.referenceId,
+          productTitle: paidOrder.productTitle ?? 'Sakura Order',
+          packageLabel: paidOrder.packageLabel ?? '',
+          playerId: paidOrder.playerId ?? '',
+          serverId: paidOrder.serverId,
+          verifiedName: paidOrder.verifiedName,
+          telegramUsername: tgHandle ? `@${tgHandle}` : '@customer',
+          buyerName: paidOrder.buyerName,
+          quantity: paidOrder.quantity ?? 1,
+          totalUsd: Number(paidOrder.expectedAmount),
+          paymentMethod: `KHQR (${payment.amount} ${payment.currency}${paidOrder.late ? ' · LATE' : ''})`,
+          status: 'pending',
+          createdAtIso: nowIso,
+          updatedAtIso: nowIso,
+        };
+        orderStore.set(record.id, record);
+        saveOrdersStore();
+        await dispatchTelegramForOrder(record).catch((err) => {
+          console.error('Telegram notification after KHQRPay payment failed:', err);
+        });
+      },
+    }),
+  );
+
   app.use(express.json({ limit: '64kb' }));
 
   app.post('/api/verify-account', async (req, res) => {
@@ -904,29 +1084,34 @@ async function startServer() {
         return;
       }
 
-      // If user explicitly enters a Telegram handle / link for Pro Apps or Telegram Login
-      if (
-        productId === 'telegram' ||
-        (productId === 'capcut-pro' || productId === 'canva-pro' || productId === 'steam-card') &&
-          (playerId.startsWith('@') || /t\.me\//i.test(playerId))
-      ) {
-        const result = await verifyTelegram(playerId);
-        res.json(result);
-        return;
-      }
-
+      // Check explicit product routes FIRST so @tiktok / @roblox handles aren't hijacked by Telegram
       if (productId === 'genshin') {
         res.json(await verifyGenshin(playerId));
         return;
       }
 
-      if (productId === 'tiktok-boost') {
+      if (productId === 'tiktok-boost' || productId === 'tiktok') {
         res.json(await verifyTikTok(playerId));
         return;
       }
 
       if (productId === 'roblox') {
         res.json(await verifyRoblox(playerId));
+        return;
+      }
+
+      if (
+        productId.includes('telegram') ||
+        /t\.me\//i.test(playerId) ||
+        (playerId.startsWith('@') &&
+          productId !== 'mlbb' &&
+          productId !== 'starlight-pass' &&
+          productId !== 'free-fire' &&
+          productId !== 'valorant' &&
+          productId !== 'pubg')
+      ) {
+        const result = await verifyTelegram(playerId);
+        res.json(result);
         return;
       }
 
@@ -965,37 +1150,12 @@ async function startServer() {
       }
 
       if (productId === 'pubg') {
-        if (!/^[0-9]{6,14}$/.test(playerId)) {
-          res.json({
-            ok: false,
-            live: false,
-            source: 'PUBG Mobile',
-            messageKm: 'សូមបញ្ចូល PUBG Character ID ជាលេខ 6–14 ខ្ទង់ (ឧ. 5151139163)។',
-            messageEn: 'Enter a valid numeric PUBG Character ID (6–14 digits, e.g. 5151139163).',
-          });
-          return;
-        }
-        const rapidResult = await verifyViaRapidApiOrHonestNotice(
-          'pubgm-global',
-          'PUBG Mobile',
-          playerId,
-          serverId,
-        );
-        // If RapidAPI is configured and returned a real live result, return it directly
-        if (rapidResult.live || Boolean(process.env.RAPIDAPI_GAME_CHECK_KEY?.trim())) {
-          res.json(rapidResult);
-          return;
-        }
-        // Otherwise, honestly confirm valid PUBG Character ID format so customers can order smoothly
-        // (Tencent/Midasbuy restricts live unauthenticated nickname queries behind anti-bot walls)
         res.json({
-          ok: true,
+          ok: false,
           live: false,
-          nickname: `PUBG ID: ${playerId}`,
-          extra: 'ទម្រង់ Character ID ត្រឹមត្រូវ · រួចរាល់សម្រាប់បញ្ជាទិញ',
-          source: 'PUBG ID Validated',
-          messageKm: `លេខ Character ID ${playerId} មានទម្រង់ត្រឹមត្រូវ! សូមផ្ទៀងផ្ទាត់លេខ ID ក្នុងហ្គេមម្តងទៀតមុនទូទាត់ (ប្រសិនបើ Admin ចង់ទាញឈ្មោះពិតស្វ័យប្រវត្តិពី Midasbuy សូមបន្ថែម RAPIDAPI_GAME_CHECK_KEY ក្នុង Secrets)។`,
-          messageEn: `PUBG Character ID ${playerId} format is valid and ready to order! Please double-check the digits in-game before paying (admins can enable automatic live nickname lookup by adding RAPIDAPI_GAME_CHECK_KEY in Secrets).`,
+          source: 'Removed',
+          messageKm: 'ហ្គេម PUBG Mobile ត្រូវបានដកចេញពីហាងហើយ។ សូមជ្រើសទំនិញផ្សេងដែលអាចផ្ទៀងផ្ទាត់ឈ្មោះបានផ្ទាល់។',
+          messageEn: 'PUBG Mobile has been removed from the storefront. Please choose a live-verified product.',
         });
         return;
       }
@@ -1346,6 +1506,238 @@ async function startServer() {
       return;
     }
     res.json({ ok: true, order: updated });
+  });
+
+  // ── KHQRPay Real Payment Endpoints (server-only secret keys!) ────────────────
+  app.get('/api/khqrpay/config', (_req, res) => {
+    const cfg = getKhqrRuntimeConfig();
+    res.json({
+      ok: true,
+      configured: cfg.configured,
+      mode: cfg.mode,
+      livemode: cfg.mode === 'live',
+    });
+  });
+
+  app.post('/api/khqrpay/create-payment', async (req, res) => {
+    const cfg = getKhqrRuntimeConfig();
+    if (!cfg.configured) {
+      res.status(503).json({
+        ok: false,
+        code: 'khqrpay_not_configured',
+        error: 'សូមបន្ថែម KHQRPAY_SECRET_KEY និង KHQRPAY_WEBHOOK_SECRET ក្នុង Secrets ជាមុនសិន។',
+      });
+      return;
+    }
+
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const referenceId = safeOrderId(body.referenceId);
+      const amount = Number(body.amount);
+      const currency = String(body.currency ?? 'USD').toUpperCase() === 'KHR' ? 'KHR' : 'USD';
+      const attemptNumber = Math.max(1, Math.min(20, Math.floor(Number(body.attemptNumber ?? 1))));
+
+      if (!referenceId || !Number.isFinite(amount) || amount <= 0 || amount > 10000) {
+        res.status(400).json({
+          ok: false,
+          code: 'invalid_request',
+          error: 'Invalid order reference or amount.',
+        });
+        return;
+      }
+
+      const result = await createOrderKhqrPayment(
+        {
+          referenceId,
+          attemptNumber,
+          amount,
+          currency,
+          productTitle: body.productTitle ? String(body.productTitle).slice(0, 120) : undefined,
+          packageLabel: body.packageLabel ? String(body.packageLabel).slice(0, 120) : undefined,
+          playerId: body.playerId ? String(body.playerId).slice(0, 80) : undefined,
+          serverId: body.serverId ? String(body.serverId).slice(0, 40) : undefined,
+          telegramUsername: body.telegramUsername
+            ? String(body.telegramUsername).slice(0, 64)
+            : undefined,
+          verifiedName: body.verifiedName ? String(body.verifiedName).slice(0, 80) : undefined,
+          buyerName: body.buyerName ? String(body.buyerName).slice(0, 100) : undefined,
+          quantity: Math.max(1, Math.min(20, Math.floor(Number(body.quantity ?? 1)))),
+          metadata: {
+            product: String(body.productTitle ?? '').slice(0, 80),
+            tg: String(body.telegramUsername ?? '').slice(0, 40),
+          },
+        },
+        khqrStore,
+      );
+
+      res.status(201).json({
+        ok: true,
+        paymentId: result.payment.id,
+        referenceId: result.orderRecord.referenceId,
+        status: result.payment.status,
+        livemode: result.payment.livemode,
+        amount: result.payment.amount,
+        currency: result.payment.currency,
+        requestedAmount: result.payment.requested_amount ?? result.orderRecord.expectedAmount,
+        requestedCurrency: result.payment.requested_currency ?? result.orderRecord.expectedCurrency,
+        conversionRate: result.payment.conversion_rate ?? null,
+        qrString: result.payment.qr_string,
+        qrImageUrl: result.qrImageUrl,
+        checkoutUrl: result.payment.checkout_url,
+        expiresAt: result.payment.expires_at,
+      });
+    } catch (err) {
+      if (err instanceof KHQRPayError) {
+        if (err.retryAfter) {
+          res.setHeader('Retry-After', String(err.retryAfter));
+        }
+        const statusCode =
+          err.code === 'quota_exceeded'
+            ? 402
+            : err.code === 'rate_limited'
+              ? 429
+              : err.code === 'unauthorized'
+                ? 401
+                : err.code === 'payment_link_not_found'
+                  ? 404
+                  : err.code === 'temporarily_unavailable'
+                    ? 503
+                    : err.code === 'payment_provider_error'
+                      ? 502
+                      : err.code === 'internal_error'
+                        ? 500
+                        : 400;
+        res.status(statusCode).json({
+          ok: false,
+          code: err.code,
+          error: err.message,
+          retryAfter: err.retryAfter,
+        });
+        return;
+      }
+      console.error('create-payment error:', err);
+      res.status(500).json({ ok: false, code: 'internal_error', error: 'Failed to create KHQR payment' });
+    }
+  });
+
+  // Read order payment status strictly from our local store (never polls KHQRPay API per client poll!)
+  app.get('/api/khqrpay/payment-status/:referenceId', (req, res) => {
+    const refId = safeOrderId(req.params.referenceId);
+    if (!refId) {
+      res.status(400).json({ ok: false, error: 'Invalid referenceId' });
+      return;
+    }
+    const rec = khqrStore.getOrderByReference(refId);
+    if (!rec) {
+      res.status(404).json({ ok: false, error: 'Order payment not found' });
+      return;
+    }
+    res.json({
+      ok: true,
+      referenceId: rec.referenceId,
+      paymentId: rec.paymentId,
+      status: rec.status,
+      livemode: rec.livemode,
+      late: Boolean(rec.late),
+      monitoringGap: Boolean(rec.monitoringGap),
+      expiresAt: rec.expiresAtIso,
+      paidAt: rec.paidAtIso,
+    });
+  });
+
+  // Protected Admin endpoint: KHQRPay status, usage quota, webhook URL & manual review queue (no secrets!)
+  app.get('/api/admin/khqrpay-status', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const cfg = getKhqrRuntimeConfig();
+    const appUrl = process.env.APP_URL?.trim().replace(/\/+$/, '') ?? '';
+    let usage: unknown = null;
+    let usageError: string | null = null;
+    if (cfg.configured) {
+      try {
+        usage = await retrieveKhqrUsage();
+      } catch (err) {
+        usageError = err instanceof KHQRPayError ? err.code : 'unavailable';
+      }
+    }
+    res.json({
+      ok: true,
+      configured: cfg.configured,
+      webhookSecretConfigured: cfg.webhookSecretConfigured,
+      mode: cfg.mode,
+      expectedLivemode: cfg.expectedLivemode,
+      webhookUrl: appUrl ? `${appUrl}/api/webhooks/khqrpay` : '/api/webhooks/khqrpay',
+      usage,
+      usageError,
+      recentPayments: khqrStore.listOrders().slice(0, 30),
+      manualReviews: khqrStore.listManualReviews().slice(0, 30),
+    });
+  });
+
+  // Protected Admin endpoint: simulate test-mode payment state (kp_test_ keys only)
+  app.post('/api/admin/khqrpay-simulate', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const cfg = getKhqrRuntimeConfig();
+    if (!cfg.configured || cfg.mode !== 'test') {
+      res.status(400).json({
+        ok: false,
+        error: 'Simulate works only when KHQRPAY_SECRET_KEY is a kp_test_ key.',
+      });
+      return;
+    }
+    const body = (req.body ?? {}) as { paymentId?: string; status?: string };
+    const paymentId = String(body.paymentId ?? '').trim();
+    const status = String(body.status ?? '').trim();
+    if (
+      !paymentId ||
+      (status !== 'scanned' && status !== 'paid' && status !== 'expired' && status !== 'failed')
+    ) {
+      res.status(400).json({ ok: false, error: 'Invalid paymentId or status' });
+      return;
+    }
+    try {
+      const updated = await simulateKhqrPaymentStatus(paymentId, status);
+      res.json({ ok: true, payment: updated });
+    } catch (err) {
+      const code = err instanceof KHQRPayError ? err.code : 'simulate_failed';
+      res.status(400).json({ ok: false, code, error: err instanceof Error ? err.message : code });
+    }
+  });
+
+  // Protected Admin endpoint: manual re-read of a payment (late check / monitoring_gap inspection)
+  app.post('/api/admin/khqrpay-check-payment/:paymentId', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const paymentId = String(req.params.paymentId ?? '').trim();
+    if (!paymentId) {
+      res.status(400).json({ ok: false, error: 'Missing paymentId' });
+      return;
+    }
+    try {
+      const payment = await retrieveKhqrPayment(paymentId);
+      if (!payment) {
+        res.status(503).json({ ok: false, error: 'KHQRPay not configured' });
+        return;
+      }
+      res.json({
+        ok: true,
+        payment,
+        canSafelyCancel: canSafelyCancelExpiredPayment(payment),
+      });
+    } catch (err) {
+      const code = err instanceof KHQRPayError ? err.code : 'retrieve_failed';
+      res.status(400).json({ ok: false, code, error: err instanceof Error ? err.message : code });
+    }
   });
 
   if (!isProduction) {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import type { Translations } from '../lib/i18n';
 import { formatUsd, getStartingPrice, type ProductItem } from '../utils/storeLogic';
 import { ProductArtwork } from './ProductArtwork';
@@ -10,26 +10,42 @@ interface SeamlessMarqueeProps {
 }
 
 /**
- * Seamless, continuous horizontal scrolling strip of products.
- * Two identical groups sit side-by-side inside a track animated from 0% to -50%
- * so there is ZERO gap or break between loops.
+ * Centered, seamless infinite horizontal scrolling strip of products moving RIGHT.
+ * Repeats items inside each half so there is ZERO gap even with only a few products.
+ * Pauses immediately on mouse hover, touch, or press, and resumes smoothly on release.
  */
 export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
   products,
   t,
   onSelectProduct,
 }) => {
+  const [isPaused, setIsPaused] = useState(false);
+
+  const halfItems = useMemo(() => {
+    if (products.length === 0) return [];
+    const repeatCount = Math.max(1, Math.ceil(8 / products.length));
+    const list: ProductItem[] = [];
+    for (let r = 0; r < repeatCount; r++) {
+      for (const item of products) {
+        list.push(item);
+      }
+    }
+    return list;
+  }, [products]);
+
+  if (halfItems.length === 0) return null;
+
   const renderItems = (prefix: string, ariaHidden?: boolean) => (
     <div
       className="flex shrink-0 items-stretch gap-2 pr-2 sm:gap-2.5 sm:pr-2.5"
       aria-hidden={ariaHidden}
     >
-      {products.map((product) => {
+      {halfItems.map((product, idx) => {
         const minPrice = getStartingPrice(product);
         const isOut = product.stockStatus === 'out_of_stock';
         return (
           <button
-            key={`${prefix}-${product.id}`}
+            key={`${prefix}-${product.id}-${idx}`}
             type="button"
             tabIndex={ariaHidden ? -1 : 0}
             onClick={() => onSelectProduct(product)}
@@ -61,20 +77,37 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
   return (
     <section
       aria-label="ទំនិញរត់បន្តបន្ទាប់"
-      className="relative overflow-hidden border-y border-[#F3C8DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF8FB] to-[#FFF0F6] py-2"
+      className="mx-auto max-w-[1200px] px-4 py-1 sm:px-6"
     >
-      <div className="marquee-viewport relative overflow-hidden">
-        {/* Soft fade edges so products glide gracefully without hard clipping */}
+      <div
+        className="marquee-viewport relative overflow-hidden rounded-2xl border border-[#F3C8DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF8FB] to-[#FFF0F6] py-2 shadow-[0_6px_18px_-14px_rgba(179,18,83,0.22)]"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onPointerDown={() => setIsPaused(true)}
+        onPointerUp={() => setIsPaused(false)}
+        onPointerCancel={() => setIsPaused(false)}
+        onPointerLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onTouchEnd={() => setIsPaused(false)}
+        onTouchCancel={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+      >
+        {/* Soft fade edges matching the rounded centered box */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#FFF0F6] to-transparent sm:w-20"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#FFF0F6] to-transparent sm:w-14"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#FFF0F6] to-transparent sm:w-20"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#FFF0F6] to-transparent sm:w-14"
         />
 
-        <div className="marquee-track" data-testid="marquee-track">
+        <div
+          className={`marquee-track${isPaused ? ' marquee-paused' : ''}`}
+          data-testid="marquee-track"
+          data-paused={isPaused ? 'true' : 'false'}
+        >
           {renderItems('loop-a', false)}
           {renderItems('loop-b', true)}
         </div>

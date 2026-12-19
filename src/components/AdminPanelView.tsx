@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
   Copy,
   ImagePlus,
+  KeyRound,
   Loader2,
   Lock,
   Package,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   RotateCcw,
   Save,
@@ -81,7 +84,49 @@ interface ServerTrackedOrder {
   createdAtIso: string;
 }
 
-type AdminTab = 'products' | 'site' | 'orders';
+interface KhqrUsageInfo {
+  plan?: string;
+  limit?: number;
+  used?: number;
+  remaining?: number;
+  free_link?: { limit: number; used: number; remaining: number; period_end?: string };
+}
+
+interface KhqrRecentPayment {
+  referenceId: string;
+  paymentId: string;
+  expectedAmount: string;
+  expectedCurrency: string;
+  status: string;
+  livemode: boolean;
+  late?: boolean;
+  monitoringGap?: boolean;
+  createdAtIso: string;
+}
+
+interface KhqrManualReview {
+  id: string;
+  eventId: string;
+  paymentId: string;
+  referenceId: string;
+  reason: string;
+  detail: string;
+  createdAtIso: string;
+}
+
+interface KhqrStatusInfo {
+  configured: boolean;
+  webhookSecretConfigured: boolean;
+  mode: 'live' | 'test' | 'unconfigured';
+  expectedLivemode: boolean;
+  webhookUrl: string;
+  usage: KhqrUsageInfo | null;
+  usageError: string | null;
+  recentPayments: KhqrRecentPayment[];
+  manualReviews: KhqrManualReview[];
+}
+
+type AdminTab = 'products' | 'site' | 'orders' | 'integrations';
 
 /** Compress an uploaded image file to a compact JPEG data URL suitable for Firestore docs (<150KB). */
 function compressImageFile(file: File, maxWidth: number, quality = 0.72): Promise<string> {
@@ -156,10 +201,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Telegram Bot + Live Orders state
+  // Telegram Bot + KHQRPay + Live Orders state
   const [tgStatus, setTgStatus] = useState<TelegramStatusInfo | null>(null);
   const [tgMessage, setTgMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [tgBusy, setTgBusy] = useState(false);
+  const [khqrStatus, setKhqrStatus] = useState<KhqrStatusInfo | null>(null);
+  const [khqrMessage, setKhqrMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [khqrBusy, setKhqrBusy] = useState(false);
   const [serverOrders, setServerOrders] = useState<ServerTrackedOrder[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -209,14 +257,75 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     }
   }, [getAuthHeaders]);
 
+  const loadKhqrStatus = useCallback(async () => {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/khqrpay-status', { headers });
+      if (res.ok) {
+        const data = (await res.json()) as { ok?: boolean } & KhqrStatusInfo;
+        if (data.ok) {
+          setKhqrStatus({
+            configured: Boolean(data.configured),
+            webhookSecretConfigured: Boolean(data.webhookSecretConfigured),
+            mode: data.mode,
+            expectedLivemode: Boolean(data.expectedLivemode),
+            webhookUrl: data.webhookUrl ?? '/api/webhooks/khqrpay',
+            usage: data.usage ?? null,
+            usageError: data.usageError ?? null,
+            recentPayments: Array.isArray(data.recentPayments) ? data.recentPayments : [],
+            manualReviews: Array.isArray(data.manualReviews) ? data.manualReviews : [],
+          });
+        }
+      }
+    } catch {
+      // ignore transient error
+    }
+  }, [getAuthHeaders]);
+
+  const handleSimulateKhqr = async (
+    paymentId: string,
+    status: 'scanned' | 'paid' | 'expired' | 'failed',
+  ) => {
+    setKhqrBusy(true);
+    setKhqrMessage(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/khqrpay-simulate', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ paymentId, status }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (data.ok) {
+        setKhqrMessage({
+          ok: true,
+          text: isKm
+            ? `បានសាកល្បងប្តូរ ${paymentId} → ${status} រួចរាល់!`
+            : `Simulated ${paymentId} → ${status}.`,
+        });
+        await loadKhqrStatus();
+      } else {
+        setKhqrMessage({ ok: false, text: data.error ?? 'Simulate failed' });
+      }
+    } catch {
+      setKhqrMessage({ ok: false, text: 'Could not reach server.' });
+    } finally {
+      setKhqrBusy(false);
+    }
+  };
+
   useEffect(() => {
-    if (tab !== 'orders') return;
+    if (tab !== 'orders' && tab !== 'integrations') return;
     void loadAdminOrdersAndBot();
+    if (tab === 'integrations') {
+      void loadKhqrStatus();
+    }
     const timer = window.setInterval(() => {
       void loadAdminOrdersAndBot();
+      if (tab === 'integrations') void loadKhqrStatus();
     }, 6000);
     return () => window.clearInterval(timer);
-  }, [tab, loadAdminOrdersAndBot]);
+  }, [tab, loadAdminOrdersAndBot, loadKhqrStatus]);
 
   const handleTestTelegramBot = async () => {
     setTgBusy(true);
@@ -495,7 +604,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       promoCode: 'SAKURA10',
       discountText: '-10%',
       ctaLabel: 'ទិញឥឡូវនេះ',
-      targetProductId: visibleProducts[0]?.id ?? 'mlbb',
+      targetProductId: visibleProducts[0]?.id ?? 'telegram',
       imageUrl: '/src/assets/images/hero_promo_sakura_1797696017566.jpg',
     };
     setDraftSite((prev) => ({ ...prev, heroBanners: [...prev.heroBanners, newBanner] }));
@@ -559,6 +668,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 { id: 'products', label: t.admin.tabProducts, Icon: Package },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
+                { id: 'integrations', label: isKm ? 'KHQRPay & Bot' : 'Integrations', Icon: KeyRound },
               ] as const
             ).map(({ id, label, Icon }) => (
               <button
@@ -1374,6 +1484,276 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* TAB 4: INTEGRATIONS (KHQRPay & Telegram Bot — Secrets stay strictly server-side!) */}
+      {tab === 'integrations' && (
+        <div className="mt-6 space-y-5">
+          {/* Security notice explaining why keys go in Secrets, never in browser */}
+          <div className="rounded-[24px] border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs leading-relaxed text-[#92400E]">
+            <div className="flex items-start gap-2.5">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+              <div>
+                <div className="font-bold">
+                  {isKm
+                    ? 'ការការពារសុវត្ថិភាព៖ លេខកូដសម្ងាត់ (API Keys) មិនបញ្ចូលលើ Browser ទេ'
+                    : 'Security Safeguard: Secret keys are never entered in or sent to the browser'}
+                </div>
+                <p className="mt-0.5">
+                  {isKm
+                    ? 'ដើម្បីការពារប្រាក់ ABA និង Bot Telegram របស់បងកុំឱ្យអ្នកដទៃលួចបាន សូមបញ្ចូល Key ទាំងអស់នៅក្នុង AI Studio → Secrets ប៉ុណ្ណោះ។ ផ្ទាំងនេះបង្ហាញស្ថានភាពតភ្ជាប់ Webhook URL និងការសាកល្បងដោយសុវត្ថិភាព។'
+                    : 'To keep your ABA funds and Telegram Bot protected, configure keys strictly inside AI Studio → Secrets. This panel displays live connection status, webhook URLs, quota, and test controls safely.'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* KHQRPay Status Card */}
+          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
+                  <QrCode className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-lg font-bold text-[#2A1121]">
+                      KHQRPay (ABA KHQR ពិតប្រាកដ)
+                    </h2>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        khqrStatus?.mode === 'live'
+                          ? 'bg-[#ECFDF5] text-[#047857]'
+                          : khqrStatus?.mode === 'test'
+                            ? 'bg-[#FEF3C7] text-[#B45309]'
+                            : 'bg-[#FEE2E2] text-[#B91C1C]'
+                      }`}
+                    >
+                      {khqrStatus?.mode ?? 'unconfigured'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#6E455C]">
+                    {isKm
+                      ? 'ដាក់ក្នុង Secrets៖ KHQRPAY_SECRET_KEY (kp_test_ ឬ kp_live_) និង KHQRPAY_WEBHOOK_SECRET (whsec_...)'
+                      : 'Add in Secrets: KHQRPAY_SECRET_KEY (kp_test_ or kp_live_) and KHQRPAY_WEBHOOK_SECRET (whsec_...)'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={khqrBusy}
+                onClick={() => {
+                  void loadKhqrStatus();
+                }}
+                className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#7D1844]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${khqrBusy ? 'animate-spin' : ''}`} />
+                <span>{isKm ? 'ពិនិត្យម្តងទៀត' : 'Refresh'}</span>
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-3.5 text-xs">
+                <div className="text-[#7B4D66]">KHQRPAY_SECRET_KEY</div>
+                <div className={`mt-1 font-bold ${khqrStatus?.configured ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+                  {khqrStatus?.configured ? (isKm ? 'បានភ្ជាប់រួច' : 'Configured') : (isKm ? 'មិនទាន់ដាក់' : 'Not set')}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-3.5 text-xs">
+                <div className="text-[#7B4D66]">KHQRPAY_WEBHOOK_SECRET</div>
+                <div className={`mt-1 font-bold ${khqrStatus?.webhookSecretConfigured ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
+                  {khqrStatus?.webhookSecretConfigured ? (isKm ? 'បានភ្ជាប់រួច' : 'Configured') : (isKm ? 'មិនទាន់ដាក់' : 'Not set')}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-3.5 text-xs">
+                <div className="text-[#7B4D66]">{isKm ? 'កូតាប្រើប្រាស់' : 'Usage Quota'}</div>
+                <div className="mt-1 font-bold text-[#2A1121]">
+                  {khqrStatus?.usage
+                    ? `${khqrStatus.usage.used ?? 0} / ${khqrStatus.usage.limit ?? 0} (${khqrStatus.usage.plan ?? 'free'})`
+                    : khqrStatus?.usageError
+                      ? khqrStatus.usageError
+                      : '—'}
+                </div>
+                {khqrStatus?.usage?.free_link && (
+                  <div className="mt-0.5 text-[10px] text-[#6E455C]">
+                    ABA Free Link: {khqrStatus.usage.free_link.used} / {khqrStatus.usage.free_link.limit}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Webhook URL Copy Row */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFF9FB] px-3.5 py-2.5 text-xs">
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold text-[#7B4D66]">
+                  KHQRPay Webhook URL (POST)
+                </div>
+                <div className="truncate font-mono font-bold text-[#2A1121]">
+                  {khqrStatus?.webhookUrl ?? '/api/webhooks/khqrpay'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  handleCopyText('khqr-wh', khqrStatus?.webhookUrl ?? '/api/webhooks/khqrpay')
+                }
+                className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-[#7D1844]"
+              >
+                {copiedId === 'khqr-wh' ? (
+                  <Check className="h-3.5 w-3.5 text-[#047857]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedId === 'khqr-wh' ? (isKm ? 'បានចម្លង' : 'Copied') : (isKm ? 'ចម្លង' : 'Copy')}</span>
+              </button>
+            </div>
+
+            {khqrMessage && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  khqrMessage.ok
+                    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+              >
+                {khqrMessage.text}
+              </div>
+            )}
+
+            {/* Recent KHQRPay payments + Test-mode Simulate buttons */}
+            {(khqrStatus?.recentPayments?.length ?? 0) > 0 && (
+              <div className="mt-5 space-y-2.5">
+                <h3 className="text-xs font-bold text-[#5C3147]">
+                  {isKm ? 'ប្រតិបត្តិការ KHQRPay ថ្មីៗ' : 'Recent KHQRPay Payments'}
+                </h3>
+                {khqrStatus!.recentPayments.map((p) => (
+                  <div
+                    key={p.paymentId}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5D0E0] bg-[#FFFBFD] px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-bold text-[#C9145C]">{p.referenceId}</span>
+                        <span className="font-mono text-[11px] text-[#6E455C]">{p.paymentId}</span>
+                        <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#374151]">
+                          {p.status}
+                        </span>
+                        {p.late && (
+                          <span className="rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#B45309]">
+                            LATE
+                          </span>
+                        )}
+                        {p.monitoringGap && (
+                          <span className="rounded bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C]">
+                            GAP
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-semibold text-[#2A1121]">
+                        {p.expectedAmount} {p.expectedCurrency}
+                      </div>
+                    </div>
+                    {!p.livemode && khqrStatus?.mode === 'test' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(['scanned', 'paid', 'expired'] as const).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            disabled={khqrBusy}
+                            onClick={() => {
+                              void handleSimulateKhqr(p.paymentId, st);
+                            }}
+                            className="cursor-pointer rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2 py-1 text-[10px] font-bold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-50"
+                          >
+                            Sim {st}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Manual Review Queue */}
+            {(khqrStatus?.manualReviews?.length ?? 0) > 0 && (
+              <div className="mt-5 space-y-2">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold text-[#B91C1C]">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <span>
+                    {isKm
+                      ? `ប្រតិបត្តិការត្រូវពិនិត្យដោយដៃ (${khqrStatus!.manualReviews.length})`
+                      : `Manual Review Queue (${khqrStatus!.manualReviews.length})`}
+                  </span>
+                </h3>
+                {khqrStatus!.manualReviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#991B1B]"
+                  >
+                    <div className="font-bold">
+                      {rev.referenceId} · {rev.reason}
+                    </div>
+                    <div className="mt-0.5 text-[11px]">{rev.detail}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Telegram Bot Quick Status Card */}
+          <div className="rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] to-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <TelegramLogoSvg className="mt-0.5 h-9 w-9 shrink-0" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
+                    Telegram Bot ({tgStatus?.configured ? (isKm ? 'បានភ្ជាប់' : 'Connected') : (isKm ? 'មិនទាន់ដាក់ Key' : 'Not Configured')})
+                  </h2>
+                  <p className="mt-1 text-xs text-[#0369A1]">
+                    {isKm
+                      ? 'ដាក់ក្នុង Secrets៖ TELEGRAM_BOT_TOKEN (ពី @BotFather) និង TELEGRAM_ADMIN_CHAT_ID (ពី @userinfobot)'
+                      : 'Add in Secrets: TELEGRAM_BOT_TOKEN (from @BotFather) and TELEGRAM_ADMIN_CHAT_ID (from @userinfobot)'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={tgBusy || !tgStatus?.configured}
+                  onClick={() => {
+                    void handleTestTelegramBot();
+                  }}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-3.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{isKm ? 'សាកល្បង Bot' : 'Test Bot'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={tgBusy || !tgStatus?.hasToken || !tgStatus?.appUrlConfigured}
+                  onClick={() => {
+                    void handleRegisterWebhook();
+                  }}
+                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#0C4A6E] disabled:opacity-50"
+                >
+                  <span>{isKm ? 'ភ្ជាប់ Webhook' : 'Register Webhook'}</span>
+                </button>
+              </div>
+            </div>
+            {tgMessage && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  tgMessage.ok
+                    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+              >
+                {tgMessage.text}
               </div>
             )}
           </div>

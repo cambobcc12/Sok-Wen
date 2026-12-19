@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CalendarDays,
@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Tag,
+  Truck,
   Wallet,
 } from 'lucide-react';
 import { MASCOT_RECEIPT_URL, MASCOT_SCOOTER_URL } from '../data/catalog';
@@ -38,7 +39,7 @@ import {
 import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { ProductArtwork } from './ProductArtwork';
-import { QrPaymentOverlay } from './QrPaymentOverlay';
+import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 
@@ -99,20 +100,35 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     live?: boolean;
     label: string;
     extra?: string;
+    avatarUrl?: string;
     source?: string;
     message: string;
   } | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const verifySeqRef = useRef(0);
   const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
   const [liveReceiptStatus, setLiveReceiptStatus] = useState<OrderStatus>('pending');
   const [submitting, setSubmitting] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState<string>('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const isKm = t.nav.home === 'ទំព័រដើម';
   const billingMode = product.billingMode ?? 'standard';
-  const isProApp = product.category === 'pro_apps';
+  const isTelegramProduct = product.id.includes('telegram');
+  // Telegram Stars & Premium are fulfilled manually via Telegram Bot buttons, not auto credentials
+  const isProApp = product.category === 'pro_apps' && !isTelegramProduct;
   const isBoost = billingMode === 'boost_link';
+  const supportsNameVerify =
+    isTelegramProduct ||
+    product.id === 'genshin' ||
+    product.id === 'roblox' ||
+    product.id === 'tiktok-boost' ||
+    product.id === 'tiktok' ||
+    product.id === 'mlbb' ||
+    product.id === 'starlight-pass' ||
+    product.id === 'free-fire' ||
+    product.id === 'valorant';
 
   useEffect(() => {
     const defaultPkg = product.packages.find((p) => p.popular) ?? product.packages[0];
@@ -132,9 +148,28 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product, initialPromoCode]);
 
-  // Poll live status for the receipt truck tracker so Telegram Bot button clicks update immediately
+  // Pro Apps drive the delivery truck automatically and reveal Gmail/Password on arrival.
+  // All other products wait strictly for Admin Telegram Bot button clicks via /api/orders/status.
   useEffect(() => {
     if (step !== 'receipt' || !createdOrder) return;
+    const isAutoCredentialOrder = Boolean(
+      createdOrder.deliveryEmail && createdOrder.deliveryPassword,
+    );
+
+    if (isAutoCredentialOrder) {
+      setLiveReceiptStatus('pending');
+      const toChecking = window.setTimeout(() => {
+        setLiveReceiptStatus('checking');
+      }, 900);
+      const toCompleted = window.setTimeout(() => {
+        setLiveReceiptStatus('completed');
+      }, 2800);
+      return () => {
+        window.clearTimeout(toChecking);
+        window.clearTimeout(toCompleted);
+      };
+    }
+
     let active = true;
     const checkStatus = async () => {
       try {
@@ -177,73 +212,195 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   const walletBalance = user?.walletBalanceUsd ?? 0;
   const walletEnough = user ? canPayWithWallet(walletBalance, pricing.totalUsd) : false;
 
-  const handleVerifyAccount = async () => {
-    const trimmedId = playerId.trim();
-    if (!trimmedId) {
-      setVerifyResult({
-        ok: false,
-        live: false,
-        label: '',
-        message: isKm
-          ? 'សូមបញ្ចូល ID ឬ @username មុនចុចឆែកឈ្មោះ។'
-          : 'Please enter an ID or @username first.',
-      });
-      return;
+  const handleVerifyAccount = useCallback(
+    async (opts?: { silentEmpty?: boolean }) => {
+      const trimmedId = playerId.trim();
+      if (!trimmedId) {
+        if (!opts?.silentEmpty) {
+          setVerifyResult({
+            ok: false,
+            live: false,
+            label: '',
+            message: isKm
+              ? 'សូមបញ្ចូល ID ឬ @username មុនចុចឆែកឈ្មោះ។'
+              : 'Please enter an ID or @username first.',
+          });
+        }
+        return;
+      }
+
+      const seq = ++verifySeqRef.current;
+      setVerifying(true);
+      try {
+        const res = await fetch('/api/verify-account', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: product.id,
+            playerId: trimmedId,
+            serverId: serverId.trim(),
+          }),
+        });
+        const data = (await res.json()) as {
+          ok?: boolean;
+          live?: boolean;
+          nickname?: string;
+          extra?: string;
+          avatarUrl?: string;
+          source?: string;
+          messageKm?: string;
+          messageEn?: string;
+        };
+        if (seq !== verifySeqRef.current) return;
+        setVerifyResult({
+          ok: Boolean(data.ok),
+          live: Boolean(data.live),
+          label: data.nickname?.trim() || trimmedId,
+          extra: data.extra,
+          avatarUrl: data.avatarUrl,
+          source: data.source,
+          message: (isKm ? data.messageKm : data.messageEn) ?? '',
+        });
+      } catch {
+        if (seq !== verifySeqRef.current) return;
+        setVerifyResult({
+          ok: false,
+          live: false,
+          label: '',
+          message: isKm
+            ? 'មិនអាចភ្ជាប់ទៅសេវាកម្មឆែកឈ្មោះបានទេ។ សូមសាកម្តងទៀត។'
+            : 'Could not reach the verification service. Please retry.',
+        });
+      } finally {
+        if (seq === verifySeqRef.current) {
+          setVerifying(false);
+        }
+      }
+    },
+    [playerId, serverId, product.id, isKm],
+  );
+
+  // Automatically verify account names only for products that support name lookup
+  useEffect(() => {
+    if (step !== 'select' || !supportsNameVerify) return;
+    const idVal = playerId.trim();
+    const srvVal = serverId.trim();
+    if (!idVal) return;
+
+    const looksEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(idVal);
+    if (looksEmail) return;
+
+    let ready = false;
+    if (product.id === 'genshin') {
+      ready = /^[1-9][0-9]{8,9}$/.test(idVal);
+    } else if (product.id === 'tiktok-boost' || product.id === 'tiktok') {
+      ready = idVal.replace(/^@+/, '').length >= 2 || /tiktok\.com\//i.test(idVal);
+    } else if (product.id === 'roblox') {
+      ready = /^[a-zA-Z0-9_]{3,20}$/.test(idVal.replace(/^@+/, ''));
+    } else if (isTelegramProduct) {
+      ready = idVal.replace(/^@+/, '').length >= 4 || /t\.me\//i.test(idVal);
+    } else if (product.needsServerId) {
+      ready = /^[0-9]{5,15}$/.test(idVal) && /^[0-9]{3,6}$/.test(srvVal);
+    } else {
+      ready = /^[0-9]{6,14}$/.test(idVal);
     }
 
-    setVerifying(true);
-    setVerifyResult(null);
-    try {
-      const res = await fetch('/api/verify-account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId: product.id,
-          playerId: trimmedId,
-          serverId: serverId.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        live?: boolean;
-        nickname?: string;
-        extra?: string;
-        source?: string;
-        messageKm?: string;
-        messageEn?: string;
-      };
-      setVerifyResult({
-        ok: Boolean(data.ok),
-        live: Boolean(data.live),
-        label: data.nickname?.trim() || trimmedId,
-        extra: data.extra,
-        source: data.source,
-        message: (isKm ? data.messageKm : data.messageEn) ?? '',
-      });
-    } catch {
-      setVerifyResult({
-        ok: false,
-        live: false,
-        label: '',
-        message: isKm
-          ? 'មិនអាចភ្ជាប់ទៅសេវាកម្មឆែកឈ្មោះបានទេ។ សូមសាកម្តងទៀត។'
-          : 'Could not reach the verification service. Please retry.',
-      });
-    } finally {
-      setVerifying(false);
-    }
-  };
+    if (!ready) return;
+
+    const timer = window.setTimeout(() => {
+      void handleVerifyAccount({ silentEmpty: true });
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [
+    step,
+    supportsNameVerify,
+    isTelegramProduct,
+    playerId,
+    serverId,
+    product.id,
+    product.needsServerId,
+    handleVerifyAccount,
+  ]);
+
+  const isEmailValue = (val: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
 
   const handleProceedToPay = (event: React.FormEvent) => {
     event.preventDefault();
-    const candidateTg =
-      product.id === 'telegram' && !telegramUsername.trim() ? playerId : telegramUsername;
-    const normalizedTg = normalizeTelegramUsername(candidateTg);
+
+    // Mode 1: Non-verifiable items (Pro Apps, Gift Cards, etc.) — buy directly with ONE Gmail or Telegram field
+    if (!supportsNameVerify) {
+      const contactRaw = telegramUsername.trim();
+      const validEmail = isEmailValue(contactRaw);
+      const normalizedTg = !validEmail ? normalizeTelegramUsername(contactRaw) : null;
+      if (!validEmail && !normalizedTg) {
+        setFormErrors({
+          playerIdError: null,
+          serverIdError: null,
+          telegramError: isKm
+            ? 'សូមបញ្ចូល Gmail (ឧ. name@gmail.com) ឬ Telegram Username (ឧ. @username)។'
+            : 'Please enter a valid Gmail or Telegram @username.',
+        });
+        return;
+      }
+      const finalContact = validEmail ? contactRaw : normalizedTg!;
+      setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
+      setPlayerId(finalContact);
+      setTelegramUsername(finalContact);
+      if (normalizedTg) {
+        try {
+          window.localStorage.setItem(CUSTOMER_TG_STORAGE_KEY, normalizedTg);
+        } catch {
+          // ignore
+        }
+      }
+      if (user && canPayWithWallet(user.walletBalanceUsd, pricing.totalUsd)) {
+        setPaymentMethod('wallet');
+      } else if (paymentMethod === 'wallet') {
+        setPaymentMethod('aba');
+      }
+      setStep('pay');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Mode 2: Telegram products — single Telegram @username field (no duplicate box)
+    if (isTelegramProduct) {
+      const normalizedTg = normalizeTelegramUsername(playerId);
+      if (!normalizedTg) {
+        setFormErrors({
+          playerIdError: isKm
+            ? 'សូមបញ្ចូល Telegram @username ត្រឹមត្រូវ (ឧ. @username)។'
+            : 'Please enter a valid Telegram @username.',
+          serverIdError: null,
+          telegramError: null,
+        });
+        return;
+      }
+      setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
+      setPlayerId(normalizedTg);
+      setTelegramUsername(normalizedTg);
+      try {
+        window.localStorage.setItem(CUSTOMER_TG_STORAGE_KEY, normalizedTg);
+      } catch {
+        // ignore
+      }
+      if (user && canPayWithWallet(user.walletBalanceUsd, pricing.totalUsd)) {
+        setPaymentMethod('wallet');
+      } else if (paymentMethod === 'wallet') {
+        setPaymentMethod('aba');
+      }
+      setStep('pay');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Mode 3: Games / Roblox / TikTok — verify ID field + required customer Telegram @username
+    const normalizedTg = normalizeTelegramUsername(telegramUsername);
     const telegramError = normalizedTg
       ? null
       : isKm
-        ? 'សូមភ្ជាប់ Telegram @username របស់អ្នកជាមុនសិន (ឧ. @username) — តម្រូវគ្រប់ហ្គេមទាំងអស់។'
-        : 'Please link your Telegram @username (e.g. @username) — required for all orders.';
+        ? 'សូមភ្ជាប់ Telegram @username របស់អ្នកជាមុនសិន (ឧ. @username)។'
+        : 'Please link your Telegram @username (e.g. @username).';
 
     if (isBoost) {
       const check = checkAccountFormat({
@@ -288,12 +445,19 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleConfirmPayment = async () => {
+  const handleConfirmPayment = async (meta?: {
+    paymentId?: string;
+    referenceId?: string;
+    khqrPaid?: boolean;
+  }) => {
     if (paymentMethod === 'wallet' && (!user || !walletEnough)) return;
-    const normalizedTg =
-      normalizeTelegramUsername(telegramUsername) ??
-      normalizeTelegramUsername(playerId) ??
-      '@customer';
+    const rawContact = telegramUsername.trim() || playerId.trim();
+    const resolvedContact = isEmailValue(rawContact)
+      ? rawContact
+      : normalizeTelegramUsername(telegramUsername) ??
+        normalizeTelegramUsername(playerId) ??
+        '@customer';
+    const resolvedPlayerId = supportsNameVerify ? playerId.trim() : resolvedContact;
     setSubmitting(true);
     try {
       const nowStr = new Date().toLocaleString(isKm ? 'km-KH' : 'en-US', {
@@ -305,14 +469,14 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         second: '2-digit',
       });
       const newOrder: OrderRecord = {
-        id: generateOrderId(Date.now()),
+        id: meta?.referenceId || pendingOrderId || generateOrderId(Date.now()),
         productId: product.id,
         productTitle: product.title,
         packageLabel: selectedPackage.label,
-        playerId: playerId.trim(),
-        serverId: product.needsServerId ? serverId.trim() : undefined,
-        telegramUsername: normalizedTg,
-        verifiedName: verifyResult?.ok ? verifyResult.label : undefined,
+        playerId: resolvedPlayerId,
+        serverId: supportsNameVerify && product.needsServerId ? serverId.trim() : undefined,
+        telegramUsername: resolvedContact,
+        verifiedName: supportsNameVerify && verifyResult?.ok ? verifyResult.label : undefined,
         buyerName: user?.displayName ?? (isKm ? 'ភ្ញៀវទូទៅ (Guest)' : 'Guest Customer'),
         monthsSelected: selectedPackage.months,
         quantity,
@@ -347,8 +511,48 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       void handleConfirmPayment();
       return;
     }
+    setPendingOrderId(generateOrderId(Date.now()));
     setQrOpen(true);
   };
+
+  const khqrOrderDraft = useMemo<KhqrOrderDraft | undefined>(() => {
+    if (!qrOpen || paymentMethod === 'wallet' || !pendingOrderId) return undefined;
+    const rawContact = telegramUsername.trim() || playerId.trim();
+    const resolvedContact = isEmailValue(rawContact)
+      ? rawContact
+      : normalizeTelegramUsername(telegramUsername) ??
+        normalizeTelegramUsername(playerId) ??
+        '@customer';
+    return {
+      referenceId: pendingOrderId,
+      amount: pricing.totalUsd,
+      currency: 'USD',
+      productTitle: product.title,
+      packageLabel: selectedPackage.label,
+      playerId: supportsNameVerify ? playerId.trim() : resolvedContact,
+      serverId: supportsNameVerify && product.needsServerId ? serverId.trim() : undefined,
+      telegramUsername: resolvedContact,
+      verifiedName: supportsNameVerify && verifyResult?.ok ? verifyResult.label : undefined,
+      buyerName: user?.displayName ?? (isKm ? 'ភ្ញៀវទូទៅ (Guest)' : 'Guest Customer'),
+      quantity,
+    };
+  }, [
+    qrOpen,
+    paymentMethod,
+    pendingOrderId,
+    pricing.totalUsd,
+    product.title,
+    product.needsServerId,
+    selectedPackage.label,
+    playerId,
+    serverId,
+    telegramUsername,
+    supportsNameVerify,
+    verifyResult,
+    user?.displayName,
+    isKm,
+    quantity,
+  ]);
 
   const handleCopy = (fieldKey: string, text: string) => {
     if (navigator.clipboard?.writeText) {
@@ -582,171 +786,216 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 </div>
               </div>
 
-              {/* 2. Account Details + Honest Verify ID button */}
+              {/* 2. Account Details:
+                  - Games/Roblox/TikTok: Verify ID + required customer Telegram @username
+                  - Telegram products: Single Telegram @username + Verify (no duplicate box)
+                  - Pro Apps & other non-verified items: Single required Gmail or Telegram @username (buy directly, no Verify) */}
               <div className="space-y-3 border-t border-[#F7DCE8] pt-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-bold text-[#2A1121]">2. {t.topup.enterAccount}</h2>
-                  <button
-                    type="button"
-                    data-testid="verify-id-btn"
-                    disabled={verifying}
-                    onClick={() => {
-                      void handleVerifyAccount();
-                    }}
-                    className="btn-hd-secondary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#7D1844] whitespace-nowrap disabled:opacity-60"
-                  >
-                    {verifying ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C9145C]" />
-                    ) : (
-                      <SearchCheck className="h-3.5 w-3.5 text-[#C9145C]" />
-                    )}
-                    <span>{verifying ? (isKm ? 'កំពុងឆែក...' : 'Checking...') : t.topup.verifyIdBtn}</span>
-                  </button>
+                  {supportsNameVerify && (
+                    <button
+                      type="button"
+                      data-testid="verify-id-btn"
+                      disabled={verifying}
+                      onClick={() => {
+                        void handleVerifyAccount();
+                      }}
+                      className="btn-hd-secondary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#7D1844] whitespace-nowrap disabled:opacity-60"
+                    >
+                      {verifying ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C9145C]" />
+                      ) : (
+                        <SearchCheck className="h-3.5 w-3.5 text-[#C9145C]" />
+                      )}
+                      <span>{verifying ? (isKm ? 'កំពុងឆែក...' : 'Checking...') : t.topup.verifyIdBtn}</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className={product.needsServerId ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'}>
-                  <div className={product.needsServerId ? 'sm:col-span-2' : ''}>
+                {supportsNameVerify && (
+                  <>
+                    <div className={product.needsServerId ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'}>
+                      <div className={product.needsServerId ? 'sm:col-span-2' : ''}>
+                        <label
+                          htmlFor="player-id-input"
+                          className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
+                        >
+                          {product.playerIdLabel}
+                        </label>
+                        <input
+                          id="player-id-input"
+                          type="text"
+                          value={playerId}
+                          onChange={(e) => {
+                            setPlayerId(e.target.value);
+                            setVerifyResult(null);
+                            if (formErrors.playerIdError) {
+                              setFormErrors((prev) => ({ ...prev, playerIdError: null }));
+                            }
+                          }}
+                          placeholder={product.playerIdPlaceholder}
+                          className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                        />
+                        {formErrors.playerIdError && (
+                          <p className="mt-1 text-xs font-medium text-[#B91C1C]">
+                            {formErrors.playerIdError}
+                          </p>
+                        )}
+                      </div>
+
+                      {product.needsServerId && (
+                        <div>
+                          <label
+                            htmlFor="server-id-input"
+                            className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
+                          >
+                            Server / Zone ID
+                          </label>
+                          <input
+                            id="server-id-input"
+                            type="text"
+                            value={serverId}
+                            onChange={(e) => {
+                              setServerId(e.target.value);
+                              setVerifyResult(null);
+                              if (formErrors.serverIdError) {
+                                setFormErrors((prev) => ({ ...prev, serverIdError: null }));
+                              }
+                            }}
+                            placeholder={product.serverIdPlaceholder ?? 'Zone'}
+                            className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                          />
+                          {formErrors.serverIdError && (
+                            <p className="mt-1 text-xs font-medium text-[#B91C1C]">
+                              {formErrors.serverIdError}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {verifyResult && (
+                      <div
+                        data-testid="verify-id-result"
+                        className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
+                          verifyResult.ok
+                            ? verifyResult.live
+                              ? 'border-[#BCE7D5] bg-[#F1FBF6] text-[#0E7250]'
+                              : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]'
+                            : 'border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                          <span className="inline-flex items-center gap-2">
+                            {verifyResult.ok && verifyResult.avatarUrl && (
+                              <img
+                                src={verifyResult.avatarUrl}
+                                alt=""
+                                className="h-7 w-7 rounded-full border border-white/80 object-cover shadow-xs"
+                              />
+                            )}
+                            <span>
+                              {verifyResult.ok
+                                ? verifyResult.label
+                                : isKm
+                                  ? 'មិនទាន់ផ្ទៀងផ្ទាត់ឈ្មោះបាន'
+                                  : 'Could not verify name'}
+                            </span>
+                          </span>
+                          {verifyResult.source && (
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                                verifyResult.live
+                                  ? 'bg-[#0E7250] text-white'
+                                  : verifyResult.ok
+                                    ? 'bg-[#0284C7] text-white'
+                                    : 'bg-[#FEE2E2] text-[#991B1B]'
+                              }`}
+                            >
+                              {verifyResult.source}
+                            </span>
+                          )}
+                        </div>
+                        {verifyResult.ok && verifyResult.extra && (
+                          <div className="mt-0.5 font-mono text-[11px] font-semibold opacity-90">
+                            {verifyResult.extra}
+                          </div>
+                        )}
+                        <div className="mt-0.5 text-[11px] leading-relaxed opacity-90">
+                          {verifyResult.message}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Contact field:
+                    - Hidden on Telegram products (already entered above with live verify)
+                    - Required Telegram @username on Games / Roblox / TikTok
+                    - Single required Gmail or Telegram @username on Pro Apps & other direct-buy items */}
+                {!isTelegramProduct && (
+                  <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF]/75 p-3.5">
                     <label
-                      htmlFor="player-id-input"
-                      className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
+                      htmlFor="customer-telegram-input"
+                      className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0C4A6E]"
                     >
-                      {product.playerIdLabel}
+                      <span className="inline-flex items-center gap-1.5">
+                        {supportsNameVerify ? (
+                          <TelegramLogoSvg className="h-4 w-4" />
+                        ) : (
+                          <Mail className="h-4 w-4 text-[#0284C7]" />
+                        )}
+                        <span>
+                          {supportsNameVerify
+                            ? isKm
+                              ? 'Telegram Username របស់ភ្ញៀវ *'
+                              : 'Your Telegram Username *'
+                            : isKm
+                              ? 'Gmail ឬ Telegram Username (ចាំបាច់) *'
+                              : 'Gmail or Telegram Username (Required) *'}
+                        </span>
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#0284C7]">
+                        {supportsNameVerify
+                          ? isKm
+                            ? 'សម្រាប់ទទួលការជូនដំណឹង'
+                            : 'For order updates'
+                          : isKm
+                            ? 'ទិញយកផ្ទាល់ — មិនបាច់ឆែកឈ្មោះ'
+                            : 'Direct order contact'}
+                      </span>
                     </label>
                     <input
-                      id="player-id-input"
+                      id="customer-telegram-input"
+                      data-testid="customer-telegram-input"
                       type="text"
-                      value={playerId}
+                      required
+                      value={telegramUsername}
                       onChange={(e) => {
-                        setPlayerId(e.target.value);
-                        setVerifyResult(null);
-                        if (formErrors.playerIdError) {
-                          setFormErrors((prev) => ({ ...prev, playerIdError: null }));
+                        setTelegramUsername(e.target.value);
+                        if (formErrors.telegramError) {
+                          setFormErrors((prev) => ({ ...prev, telegramError: null }));
                         }
                       }}
-                      placeholder={product.playerIdPlaceholder}
-                      className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                      placeholder={
+                        supportsNameVerify
+                          ? isKm
+                            ? 'ឧទាហរណ៍ @your_telegram'
+                            : 'e.g. @your_telegram'
+                          : isKm
+                            ? 'ឧទាហរណ៍ name@gmail.com ឬ @your_telegram'
+                            : 'e.g. name@gmail.com or @your_telegram'
+                      }
+                      className="min-h-[44px] w-full rounded-xl border border-[#7DD3FC] bg-white px-3.5 font-mono text-sm text-[#0C4A6E] placeholder:font-sans placeholder:text-[#649CB8] focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
                     />
-                    {formErrors.playerIdError && (
-                      <p className="mt-1 text-xs font-medium text-[#B91C1C]">
-                        {formErrors.playerIdError}
+                    {formErrors.telegramError && (
+                      <p className="mt-1 text-xs font-semibold text-[#B91C1C]">
+                        {formErrors.telegramError}
                       </p>
                     )}
                   </div>
-
-                  {product.needsServerId && (
-                    <div>
-                      <label
-                        htmlFor="server-id-input"
-                        className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
-                      >
-                        Server / Zone ID
-                      </label>
-                      <input
-                        id="server-id-input"
-                        type="text"
-                        value={serverId}
-                        onChange={(e) => {
-                          setServerId(e.target.value);
-                          setVerifyResult(null);
-                          if (formErrors.serverIdError) {
-                            setFormErrors((prev) => ({ ...prev, serverIdError: null }));
-                          }
-                        }}
-                        placeholder={product.serverIdPlaceholder ?? 'Zone'}
-                        className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
-                      />
-                      {formErrors.serverIdError && (
-                        <p className="mt-1 text-xs font-medium text-[#B91C1C]">
-                          {formErrors.serverIdError}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {verifyResult && (
-                  <div
-                    data-testid="verify-id-result"
-                    className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
-                      verifyResult.ok
-                        ? verifyResult.live
-                          ? 'border-[#BCE7D5] bg-[#F1FBF6] text-[#0E7250]'
-                          : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]'
-                        : 'border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
-                      <span>
-                        {verifyResult.ok
-                          ? verifyResult.label
-                          : isKm
-                            ? 'មិនទាន់ផ្ទៀងផ្ទាត់ឈ្មោះបាន'
-                            : 'Could not verify name'}
-                      </span>
-                      {verifyResult.source && (
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
-                            verifyResult.live
-                              ? 'bg-[#0E7250] text-white'
-                              : verifyResult.ok
-                                ? 'bg-[#0284C7] text-white'
-                                : 'bg-[#FEE2E2] text-[#991B1B]'
-                          }`}
-                        >
-                          {verifyResult.source}
-                        </span>
-                      )}
-                    </div>
-                    {verifyResult.ok && verifyResult.extra && (
-                      <div className="mt-0.5 font-mono text-[11px] font-semibold opacity-90">
-                        {verifyResult.extra}
-                      </div>
-                    )}
-                    <div className="mt-0.5 text-[11px] leading-relaxed opacity-90">
-                      {verifyResult.message}
-                    </div>
-                  </div>
                 )}
-
-                {/* Required Telegram Username field for ALL games/orders */}
-                <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF]/75 p-3.5">
-                  <label
-                    htmlFor="customer-telegram-input"
-                    className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0C4A6E]"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <TelegramLogoSvg className="h-4 w-4" />
-                      <span>
-                        {isKm
-                          ? 'Telegram Username របស់ភ្ញៀវ (ចាំបាច់គ្រប់ហ្គេមទាំងអស់) *'
-                          : 'Your Telegram Username (Required for all orders) *'}
-                      </span>
-                    </span>
-                    <span className="text-[10px] font-semibold text-[#0284C7]">
-                      {isKm ? 'សម្រាប់ទទួលការជូនដំណឹង' : 'For order updates'}
-                    </span>
-                  </label>
-                  <input
-                    id="customer-telegram-input"
-                    data-testid="customer-telegram-input"
-                    type="text"
-                    required
-                    value={telegramUsername}
-                    onChange={(e) => {
-                      setTelegramUsername(e.target.value);
-                      if (formErrors.telegramError) {
-                        setFormErrors((prev) => ({ ...prev, telegramError: null }));
-                      }
-                    }}
-                    placeholder={isKm ? 'ឧទាហរណ៍ @your_telegram' : 'e.g. @your_telegram'}
-                    className="min-h-[44px] w-full rounded-xl border border-[#7DD3FC] bg-white px-3.5 font-mono text-sm text-[#0C4A6E] placeholder:font-sans placeholder:text-[#649CB8] focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
-                  />
-                  {formErrors.telegramError && (
-                    <p className="mt-1 text-xs font-semibold text-[#B91C1C]">
-                      {formErrors.telegramError}
-                    </p>
-                  )}
-                </div>
               </div>
 
               {/* 3. Quantity & Promo Code */}
@@ -1054,9 +1303,11 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         cancelLabel={t.topup.cancelBtn}
         confirmLabel={t.topup.confirmPaidBtn}
         submitting={submitting}
+        isKm={isKm}
+        orderDraft={khqrOrderDraft}
         onCancel={() => setQrOpen(false)}
-        onConfirm={() => {
-          void handleConfirmPayment();
+        onConfirm={(meta) => {
+          void handleConfirmPayment(meta);
         }}
       />
 
@@ -1084,11 +1335,46 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             {t.topup.orderSuccessSub}
           </p>
 
-          {/* Copyable Pro App Credentials Box */}
-          {createdOrder.deliveryEmail && createdOrder.deliveryPassword && (
+          {/* Real-time Delivery Truck Progress Line:
+              - Pro Apps drive automatically and reveal Gmail/Password ONLY on completion
+              - All other products wait strictly for Telegram Bot button clicks */}
+          <div className="mt-5 text-left">
+            <DeliveryStatusTrack status={liveReceiptStatus} isKm={isKm} />
+          </div>
+
+          {/* Waiting banner for Pro Apps while the truck is still on the road */}
+          {createdOrder.deliveryEmail &&
+            createdOrder.deliveryPassword &&
+            liveReceiptStatus !== 'completed' && (
+              <div
+                data-testid="pro-credentials-waiting"
+                className="mt-4 flex items-center gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-left text-xs text-[#92400E]"
+              >
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                  <Truck className="h-4 w-4 animate-pulse" />
+                </div>
+                <div>
+                  <div className="font-bold">
+                    {isKm
+                      ? 'កំពុងដឹកជញ្ជូនគណនី Pro ទៅជូនបង...'
+                      : 'Delivering your Pro account...'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] opacity-90">
+                    {isKm
+                      ? 'Gmail និង Password នឹងបង្ហាញឡើងស្វ័យប្រវត្តិពេលឡានទៅដល់ «រួចរាល់»។'
+                      : 'Your Gmail and Password will appear automatically once delivery reaches Completed.'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {/* Copyable Pro App Credentials Box — revealed ONLY when truck reaches Completed */}
+          {createdOrder.deliveryEmail &&
+            createdOrder.deliveryPassword &&
+            liveReceiptStatus === 'completed' && (
             <div
               data-testid="pro-credentials-box"
-              className="ice-box-red mt-6 rounded-2xl p-4 text-left"
+              className="ice-box-red mt-5 rounded-2xl p-4 text-left"
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#9B134C]">
@@ -1161,11 +1447,6 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               </div>
             </div>
           )}
-
-          {/* Real-time Delivery Truck Progress Line synced with Telegram Bot */}
-          <div className="mt-5 text-left">
-            <DeliveryStatusTrack status={liveReceiptStatus} isKm={isKm} />
-          </div>
 
           {/* Detailed Receipt Slip */}
           <div className="mt-4 rounded-2xl border border-[#F3C4D8] bg-[#FFF9FB] p-4 text-left sm:p-5">

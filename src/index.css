@@ -182,13 +182,13 @@ html {
   filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
 }
 
-/* Seamless infinite horizontal product marquee */
+/* Seamless infinite horizontal product marquee (moves smoothly RIGHT) */
 @keyframes sakura-marquee {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-50%, 0, 0);
   }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0%, 0, 0);
   }
 }
 
@@ -196,12 +196,13 @@ html {
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: sakura-marquee 34s linear infinite;
+  animation: sakura-marquee 28s linear infinite;
 }
 
 .marquee-viewport:hover .marquee-track,
-.marquee-viewport:focus-within .marquee-track {
-  animation-play-state: paused;
+.marquee-viewport:focus-within .marquee-track,
+.marquee-track.marquee-paused {
+  animation-play-state: paused !important;
 }
 
 /* Cute bouncing/jumping mascot animations */
@@ -251,7 +252,9 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track,
+  .marquee-track {
+    animation-duration: 56s;
+  }
   .animate-rocket-float,
   .animate-mascot-bob,
   .animate-qr-pop {

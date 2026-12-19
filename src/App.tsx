@@ -85,7 +85,7 @@ const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
 const STORAGE_NOTIFY_KEY = 'sakura_topup_restock_alerts_v1';
 const STORAGE_TG_USER_KEY = 'sakura_topup_tg_user_v1';
 const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
-const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v2';
+const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v3';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
 
 type AppView = 'store' | 'topup' | 'profile' | 'admin';
@@ -287,7 +287,7 @@ function mergeCatalogWithOverrides(
   }
 
   const customItems = cloudDocs
-    .filter((item) => !defaultIds.has(item.id) && !item.deleted)
+    .filter((item) => !defaultIds.has(item.id) && !item.deleted && item.id !== 'pubg')
     .sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
 
   return [...customItems, ...mergedDefaults];
