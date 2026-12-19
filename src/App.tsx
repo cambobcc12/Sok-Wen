@@ -343,6 +343,7 @@ export default function App() {
   const [telegramUser, setTelegramUser] = useState<UserProfileData | null>(() =>
     safeReadJson<UserProfileData | null>(STORAGE_TG_USER_KEY, null),
   );
+  const [, setTelegramSessionToken] = useState<string | null>(null);
   const activeUser = firebaseUser ?? telegramUser;
 
   const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
@@ -745,19 +746,28 @@ export default function App() {
   const handleGoogleLogin = async () => {
     const result = await signInWithPopup(auth, googleProvider);
     setTelegramUser(null);
+    setTelegramSessionToken(null);
     showToast(t.toasts.loginSuccess(result.user.displayName ?? 'Sakura Member'));
   };
 
-  const handleTelegramLogin = async (displayName: string, handle: string) => {
+  const handleTelegramLogin = async (
+    displayName: string,
+    handle: string,
+    photoUrl?: string,
+    sessionToken?: string,
+  ) => {
     const safeUid = `tg_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
+    const safePhoto = photoUrl && /^https:\/\//i.test(photoUrl) ? photoUrl : '';
     const profile: UserProfileData = {
       uid: safeUid,
       displayName,
       email: handle,
-      photoUrl: '',
+      photoUrl: safePhoto,
       provider: 'telegram',
-      walletBalanceUsd: telegramUser?.walletBalanceUsd ?? 0,
+      walletBalanceUsd:
+        telegramUser?.uid === safeUid ? telegramUser.walletBalanceUsd : 0,
     };
+    setTelegramSessionToken(sessionToken ?? null);
     setTelegramUser(profile);
     showToast(t.toasts.loginSuccess(displayName));
   };
@@ -767,6 +777,7 @@ export default function App() {
       await firebaseSignOut(auth);
     }
     setTelegramUser(null);
+    setTelegramSessionToken(null);
     setView('store');
     showToast(t.toasts.logoutSuccess);
   };

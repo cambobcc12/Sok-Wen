@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Loader2, SearchCheck, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  RefreshCw,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import { GoogleLogoSvg, SakuraLogoMark, TelegramLogoSvg } from './BrandLogo';
 
@@ -8,8 +20,26 @@ interface AuthModalProps {
   t: Translations;
   onClose: () => void;
   onGoogleLogin: () => Promise<void>;
-  onTelegramLogin: (displayName: string, handle: string) => Promise<void>;
+  onTelegramLogin: (
+    displayName: string,
+    handle: string,
+    photoUrl?: string,
+    sessionToken?: string,
+  ) => Promise<void>;
 }
+
+interface CheckAccountResult {
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  verifiedPublic: boolean;
+  exists: boolean;
+  botConfigured: boolean;
+  botLinked: boolean;
+  botUsername: string;
+}
+
+type TelegramStep = 'username' | 'password' | 'otp';
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   open,
@@ -19,27 +49,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onTelegramLogin,
 }) => {
   const [mode, setMode] = useState<'choose' | 'telegram'>('choose');
-  const [displayName, setDisplayName] = useState('');
+  const [tgStep, setTgStep] = useState<TelegramStep>('username');
   const [handle, setHandle] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [verifyingTg, setVerifyingTg] = useState(false);
-  const [tgVerified, setTgVerified] = useState<{
-    ok: boolean;
-    nickname?: string;
-    avatarUrl?: string;
-    message: string;
-  } | null>(null);
+  const [checkedAccount, setCheckedAccount] = useState<CheckAccountResult | null>(null);
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [needsBotStart, setNeedsBotStart] = useState(false);
+  const [botUsernameOverride, setBotUsernameOverride] = useState('');
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const isKm = t.nav.home === 'ទំព័រដើម';
 
   useEffect(() => {
     if (!open) return;
     setMode('choose');
+    setTgStep('username');
+    setCheckedAccount(null);
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    setOtpCode('');
+    setResendCooldown(0);
+    setNeedsBotStart(false);
+    setBotUsernameOverride('');
+    setInfoMsg(null);
     setErrorMsg(null);
-    setTgVerified(null);
     setLoading(false);
-    setVerifyingTg(false);
   }, [open]);
 
   useEffect(() => {
@@ -51,10 +91,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
   if (!open) return null;
+
+  const activeBotUsername = botUsernameOverride || checkedAccount?.botUsername || '';
+  const botStartUrl = activeBotUsername
+    ? `https://t.me/${encodeURIComponent(activeBotUsername)}?start=verify`
+    : '';
+  const isRegister = checkedAccount ? !checkedAccount.exists : true;
 
   const handleGoogleClick = async () => {
     setErrorMsg(null);
+    setInfoMsg(null);
     setLoading(true);
     try {
       await onGoogleLogin();
@@ -66,72 +121,216 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  const handleVerifyTelegram = async () => {
+  const resetTelegramState = () => {
+    setTgStep('username');
+    setCheckedAccount(null);
+    setPassword('');
+    setConfirmPassword('');
+    setOtpCode('');
+    setNeedsBotStart(false);
+    setBotUsernameOverride('');
+    setInfoMsg(null);
+    setErrorMsg(null);
+  };
+
+  const handleCheckUsername = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     const raw = handle.trim();
-    if (!raw) {
-      setTgVerified({
-        ok: false,
-        message: isKm
-          ? 'សូមបញ្ចូល Telegram Username ជាមុនសិន (ឧ. @durov)។'
-          : 'Enter a Telegram username first (e.g. @durov).',
-      });
+    if (!raw || raw.replace(/^@+/, '').length < 3) {
+      setErrorMsg(
+        isKm
+          ? 'សូមបញ្ចូល Telegram @username ឱ្យបានត្រឹមត្រូវ (យ៉ាងតិច 3 តួ)។'
+          : 'Enter a valid Telegram @username (at least 3 characters).',
+      );
       return;
     }
-    setVerifyingTg(true);
-    setTgVerified(null);
+
+    setLoading(true);
     setErrorMsg(null);
+    setInfoMsg(null);
+    setNeedsBotStart(false);
+
     try {
-      const res = await fetch('/api/verify-account', {
+      const res = await fetch('/api/auth/telegram/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: 'telegram', playerId: raw }),
+        body: JSON.stringify({ username: raw }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json()) as Partial<CheckAccountResult> & {
         ok?: boolean;
-        nickname?: string;
-        avatarUrl?: string;
         messageKm?: string;
         messageEn?: string;
       };
-      if (data.ok && data.nickname) {
-        setDisplayName(data.nickname);
-        setTgVerified({
-          ok: true,
-          nickname: data.nickname,
-          avatarUrl: data.avatarUrl,
-          message: (isKm ? data.messageKm : data.messageEn) ?? '',
-        });
-      } else {
-        setTgVerified({
-          ok: false,
-          message: (isKm ? data.messageKm : data.messageEn) ?? '',
-        });
+      if (!res.ok || !data.ok || !data.username) {
+        setErrorMsg(
+          (isKm ? data.messageKm : data.messageEn) ??
+            (isKm ? 'មិនអាចពិនិត្យគណនីបានទេ។' : 'Could not check account.'),
+        );
+        return;
       }
+      const next: CheckAccountResult = {
+        username: data.username,
+        displayName: data.displayName || data.username,
+        avatarUrl: data.avatarUrl || '',
+        verifiedPublic: Boolean(data.verifiedPublic),
+        exists: Boolean(data.exists),
+        botConfigured: Boolean(data.botConfigured),
+        botLinked: Boolean(data.botLinked),
+        botUsername: data.botUsername || '',
+      };
+      setHandle(next.username);
+      setCheckedAccount(next);
+      setNeedsBotStart(next.botConfigured && !next.botLinked);
+      setBotUsernameOverride(next.botUsername);
+      setPassword('');
+      setConfirmPassword('');
+      setTgStep('password');
     } catch {
-      setTgVerified({
-        ok: false,
-        message: isKm
-          ? 'មិនអាចភ្ជាប់ទៅ Telegram បានទេនៅពេលនេះ។'
-          : 'Could not reach Telegram right now.',
-      });
+      setErrorMsg(
+        isKm ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។' : 'Could not reach the server.',
+      );
     } finally {
-      setVerifyingTg(false);
+      setLoading(false);
     }
   };
 
-  const handleTelegramSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanHandle = handle.trim().replace(/^@+/, '');
-    const cleanName = displayName.trim();
-    if (!cleanName || cleanHandle.length < 3) {
-      setErrorMsg(t.auth.telegramHandlePlaceholder);
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!checkedAccount) return;
+
+    if (password.length < 6) {
+      setErrorMsg(
+        isKm
+          ? 'លេខសម្ងាត់ត្រូវមានយ៉ាងតិច 6 តួអក្សរ។'
+          : 'Password must be at least 6 characters.',
+      );
       return;
     }
-    setErrorMsg(null);
+    if (isRegister && password !== confirmPassword) {
+      setErrorMsg(
+        isKm
+          ? 'លេខសម្ងាត់ និងការបញ្ជាក់លេខសម្ងាត់មិនដូចគ្នាទេ។'
+          : 'Password and confirm password do not match.',
+      );
+      return;
+    }
+
     setLoading(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+
     try {
-      await onTelegramLogin(cleanName, `@${cleanHandle}`);
+      const res = await fetch('/api/auth/telegram/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: checkedAccount.username,
+          mode: isRegister ? 'register' : 'login',
+          password,
+          confirmPassword: isRegister ? confirmPassword : undefined,
+          displayName: checkedAccount.displayName,
+          photoUrl: checkedAccount.avatarUrl,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        needsBotStart?: boolean;
+        botUsername?: string;
+        cooldownSec?: number;
+        retryAfterSec?: number;
+        messageKm?: string;
+        messageEn?: string;
+      };
+
+      if (data.botUsername) {
+        setBotUsernameOverride(data.botUsername);
+      }
+      if (data.needsBotStart) {
+        setNeedsBotStart(true);
+      }
+      if (data.retryAfterSec) {
+        setResendCooldown(data.retryAfterSec);
+      }
+
+      if (!res.ok || !data.ok) {
+        setErrorMsg(
+          (isKm ? data.messageKm : data.messageEn) ??
+            (isKm ? 'ផ្ញើកូដផ្ទៀងផ្ទាត់មិនបានសម្រេច។' : 'Could not send verification code.'),
+        );
+        return;
+      }
+
+      setNeedsBotStart(false);
+      setResendCooldown(data.cooldownSec ?? 45);
+      setOtpCode('');
+      setInfoMsg(
+        (isKm ? data.messageKm : data.messageEn) ??
+          (isKm ? 'បានផ្ញើកូដ 6 ខ្ទង់ទៅ Telegram រួចហើយ!' : 'Sent 6-digit code to Telegram!'),
+      );
+      setTgStep('otp');
+    } catch {
+      setErrorMsg(isKm ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។' : 'Could not reach the server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkedAccount) return;
+    const digits = otpCode.replace(/\D/g, '');
+    if (digits.length !== 6) {
+      setErrorMsg(
+        isKm
+          ? 'សូមបញ្ចូលកូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ពី Telegram។'
+          : 'Enter the 6-digit code sent to your Telegram.',
+      );
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    try {
+      const res = await fetch('/api/auth/telegram/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: checkedAccount.username,
+          code: digits,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        token?: string;
+        user?: {
+          uid: string;
+          displayName: string;
+          handle: string;
+          photoUrl?: string;
+        };
+        messageKm?: string;
+        messageEn?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.user) {
+        setErrorMsg(
+          (isKm ? data.messageKm : data.messageEn) ??
+            (isKm ? 'កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ។' : 'Invalid verification code.'),
+        );
+        return;
+      }
+
+      await onTelegramLogin(
+        data.user.displayName,
+        data.user.handle,
+        data.user.photoUrl,
+        data.token,
+      );
       onClose();
+    } catch {
+      setErrorMsg(isKm ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។' : 'Could not reach the server.');
     } finally {
       setLoading(false);
     }
@@ -147,7 +346,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[420px] overflow-hidden rounded-[28px] border border-[#F3C4D8] bg-[#FFF9FB] shadow-[0_28px_72px_-20px_rgba(42,17,33,0.42)]">
+      <div className="w-full max-w-[430px] overflow-hidden rounded-[28px] border border-[#F3C4D8] bg-[#FFF9FB] shadow-[0_28px_72px_-20px_rgba(42,17,33,0.42)]">
         <div className="flex items-center justify-between border-b border-[#F4D0E0] bg-gradient-to-r from-[#FFF0F6] via-[#FFE5EF] to-[#FFF0F6] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <SakuraLogoMark size={34} />
@@ -186,8 +385,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 disabled={loading}
                 onClick={() => {
-                  setErrorMsg(null);
-                  setTgVerified(null);
+                  resetTelegramState();
                   setMode('telegram');
                 }}
                 className="flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-[#8BD1F0] bg-gradient-to-b from-[#EFF9FE] to-[#DFF3FC] px-5 text-sm font-bold text-[#0F5C83] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#229ED9] disabled:opacity-60"
@@ -196,6 +394,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <span>{t.auth.telegramBtn}</span>
               </button>
 
+              <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] font-medium text-[#7D576C]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0E7250]" />
+                <span>
+                  {isKm
+                    ? 'គណនី Telegram ការពារដោយលេខសម្ងាត់ + កូដ OTP 6 ខ្ទង់'
+                    : 'Telegram login is protected by Password + 6-digit OTP'}
+                </span>
+              </p>
+
               {errorMsg && (
                 <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-center text-xs font-medium text-[#B91C1C]">
                   {errorMsg}
@@ -203,126 +410,339 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
             </div>
           ) : (
-            <form onSubmit={handleTelegramSubmit} className="space-y-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorMsg(null);
-                  setTgVerified(null);
-                  setMode('choose');
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8C1D4E] hover:underline"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>{t.auth.backToProviders}</span>
-              </button>
-
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3 text-xs leading-relaxed text-[#255C78]">
-                <TelegramLogoSvg className="h-6 w-6 shrink-0" />
-                <span>
-                  {isKm
-                    ? 'វាយ Telegram @username រួចចុច «ទាញឈ្មោះពិត» ដើម្បីផ្ទៀងផ្ទាត់ឈ្មោះផ្ទាល់ពី Telegram។'
-                    : 'Enter a Telegram @username and tap Verify to fetch the real display name live.'}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                    if (tgStep === 'otp') {
+                      setTgStep('password');
+                    } else if (tgStep === 'password') {
+                      setTgStep('username');
+                    } else {
+                      setMode('choose');
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8C1D4E] hover:underline"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>
+                    {tgStep === 'username'
+                      ? t.auth.backToProviders
+                      : isKm
+                        ? 'ត្រឡប់ក្រោយ'
+                        : 'Back'}
+                  </span>
+                </button>
+                <span className="text-[11px] font-semibold text-[#0F5C83]">
+                  {tgStep === 'username'
+                    ? isKm
+                      ? 'ជំហាន 1/3'
+                      : 'Step 1/3'
+                    : tgStep === 'password'
+                      ? isKm
+                        ? 'ជំហាន 2/3'
+                        : 'Step 2/3'
+                      : isKm
+                        ? 'ជំហាន 3/3'
+                        : 'Step 3/3'}
                 </span>
               </div>
 
-              <div>
-                <label
-                  htmlFor="tg-handle"
-                  className="mb-1 block text-xs font-semibold text-[#5C3147]"
-                >
-                  {t.auth.telegramHandleLabel}
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="tg-handle"
-                    type="text"
-                    value={handle}
-                    onChange={(e) => {
-                      setHandle(e.target.value);
-                      setTgVerified(null);
-                    }}
-                    placeholder={t.auth.telegramHandlePlaceholder}
-                    className="min-h-[44px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-white px-4 font-mono text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
-                  />
-                  <button
-                    type="button"
-                    data-testid="verify-telegram-btn"
-                    disabled={verifyingTg}
-                    onClick={() => {
-                      void handleVerifyTelegram();
-                    }}
-                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border border-[#8BD1F0] bg-[#EFF9FE] px-3 text-xs font-bold text-[#0F5C83] whitespace-nowrap hover:bg-[#DFF3FC] disabled:opacity-60"
-                  >
-                    {verifyingTg ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <SearchCheck className="h-3.5 w-3.5" />
-                    )}
-                    <span>{isKm ? 'ទាញឈ្មោះពិត' : 'Verify'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {tgVerified && (
-                <div
-                  data-testid="verify-telegram-result"
-                  className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-xs ${
-                    tgVerified.ok
-                      ? 'border-[#BCE7D5] bg-[#F1FBF6] text-[#0E7250]'
-                      : 'border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]'
-                  }`}
-                >
-                  {tgVerified.avatarUrl && (
-                    <img
-                      src={tgVerified.avatarUrl}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className="h-8 w-8 shrink-0 rounded-full object-cover"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    {tgVerified.ok && (
-                      <div className="flex items-center gap-1 font-bold">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{tgVerified.nickname}</span>
-                      </div>
-                    )}
-                    <div className="text-[11px] leading-snug opacity-90">{tgVerified.message}</div>
+              {tgStep === 'username' && (
+                <form onSubmit={handleCheckUsername} className="space-y-4">
+                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3 text-xs leading-relaxed text-[#255C78]">
+                    <TelegramLogoSvg className="h-6 w-6 shrink-0" />
+                    <span>
+                      {isKm
+                        ? 'បញ្ចូល Telegram @username របស់អ្នក ដើម្បីចូលគណនី ឬបង្កើតលេខសម្ងាត់ថ្មី (ការពារដោយកូដ OTP ផ្ញើចូល Telegram)។'
+                        : 'Enter your Telegram @username to log in or create a password (protected by a Telegram OTP code).'}
+                    </span>
                   </div>
-                </div>
+
+                  <div>
+                    <label
+                      htmlFor="tg-handle"
+                      className="mb-1 block text-xs font-semibold text-[#5C3147]"
+                    >
+                      {t.auth.telegramHandleLabel}
+                    </label>
+                    <input
+                      id="tg-handle"
+                      type="text"
+                      autoFocus
+                      value={handle}
+                      onChange={(e) => {
+                        setHandle(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder={t.auth.telegramHandlePlaceholder}
+                      className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-4 font-mono text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                    />
+                  </div>
+
+                  {errorMsg && (
+                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                  >
+                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{isKm ? 'បន្ត' : 'Continue'}</span>
+                  </button>
+                </form>
               )}
 
-              <div>
-                <label
-                  htmlFor="tg-name"
-                  className="mb-1 block text-xs font-semibold text-[#5C3147]"
-                >
-                  {t.auth.telegramNameLabel}
-                </label>
-                <input
-                  id="tg-name"
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={t.auth.telegramNamePlaceholder}
-                  className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-4 text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
-                />
-              </div>
+              {tgStep === 'password' && checkedAccount && (
+                <form onSubmit={handleSendOtp} className="space-y-4">
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3">
+                    {checkedAccount.avatarUrl ? (
+                      <img
+                        src={checkedAccount.avatarUrl}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
+                      />
+                    ) : (
+                      <TelegramLogoSvg className="h-9 w-9 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-[#143D52]">
+                        <span className="truncate">{checkedAccount.displayName}</span>
+                        {checkedAccount.verifiedPublic && (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0E7250]" />
+                        )}
+                      </div>
+                      <div className="font-mono text-xs text-[#2E6A88]">
+                        {checkedAccount.username} ·{' '}
+                        {isRegister
+                          ? isKm
+                            ? 'គណនីថ្មី — បង្កើតលេខសម្ងាត់'
+                            : 'New account — set password'
+                          : isKm
+                            ? 'គណនីចាស់ — បញ្ចូលលេខសម្ងាត់'
+                            : 'Existing account — enter password'}
+                      </div>
+                    </div>
+                  </div>
 
-              {errorMsg && (
-                <p className="text-xs font-medium text-[#B91C1C]">{errorMsg}</p>
+                  {!checkedAccount.botConfigured && (
+                    <div className="rounded-2xl border border-[#F3D19E] bg-[#FFF8EB] px-3 py-2.5 text-xs leading-relaxed text-[#854D0E]">
+                      {isKm
+                        ? 'សម្គាល់៖ Server មិនទាន់បានកំណត់ TELEGRAM_BOT_TOKEN ទេ ដូច្នេះមិនទាន់អាចផ្ញើកូដ OTP ទៅ Telegram បាននៅឡើយ។'
+                        : 'Note: TELEGRAM_BOT_TOKEN is not configured on the server yet, so OTP codes cannot be sent right now.'}
+                    </div>
+                  )}
+
+                  {needsBotStart && (
+                    <div className="space-y-2 rounded-2xl border border-[#8BD1F0] bg-[#EFF9FE] p-3 text-xs text-[#0F5C83]">
+                      <div className="font-bold">
+                        {isKm
+                          ? 'ជំហានចាំបាច់៖ បើក Bot ហើយចុច Start ដើម្បីទទួលកូដ OTP'
+                          : 'Required: Open the Bot and tap Start to receive OTP codes'}
+                      </div>
+                      {botStartUrl && (
+                        <a
+                          href={botStartUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 text-xs font-bold text-white hover:brightness-105"
+                        >
+                          <TelegramLogoSvg className="h-4 w-4" />
+                          <span>
+                            {isKm
+                              ? `បើក Bot @${activeBotUsername} & ចុច Start`
+                              : `Open @${activeBotUsername} & tap Start`}
+                          </span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleCheckUsername();
+                        }}
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-semibold text-[#0F5C83] hover:underline"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>
+                          {isKm ? 'ខ្ញុំបានចុច Start រួចហើយ — ពិនិត្យម្តងទៀត' : 'I tapped Start — check again'}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="tg-password"
+                      className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#5C3147]"
+                    >
+                      <Lock className="h-3.5 w-3.5 text-[#8C1D4E]" />
+                      <span>
+                        {isRegister
+                          ? isKm
+                            ? 'បង្កើតលេខសម្ងាត់ (យ៉ាងតិច 6 តួ) *'
+                            : 'Create password (min 6 chars) *'
+                          : isKm
+                            ? 'លេខសម្ងាត់ *'
+                            : 'Password *'}
+                      </span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="tg-password"
+                        type={showPassword ? 'text' : 'password'}
+                        autoFocus
+                        autoComplete={isRegister ? 'new-password' : 'current-password'}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setErrorMsg(null);
+                        }}
+                        placeholder={isKm ? 'បញ្ចូលលេខសម្ងាត់...' : 'Enter password...'}
+                        className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white pl-4 pr-11 text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#8E6A7D] hover:text-[#2A1121]"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isRegister && (
+                    <div>
+                      <label
+                        htmlFor="tg-password-confirm"
+                        className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#5C3147]"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 text-[#8C1D4E]" />
+                        <span>
+                          {isKm ? 'បញ្ជាក់លេខសម្ងាត់ម្តងទៀត *' : 'Confirm password *'}
+                        </span>
+                      </label>
+                      <input
+                        id="tg-password-confirm"
+                        type={showPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          setErrorMsg(null);
+                        }}
+                        placeholder={isKm ? 'វាយលេខសម្ងាត់ដដែលម្តងទៀត...' : 'Re-enter password...'}
+                        className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-4 text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                      />
+                    </div>
+                  )}
+
+                  {errorMsg && (
+                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="h-4 w-4" />
+                    )}
+                    <span>
+                      {isKm ? 'ផ្ញើកូដផ្ទៀងផ្ទាត់ទៅ Telegram' : 'Send verification code to Telegram'}
+                    </span>
+                  </button>
+                </form>
               )}
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
-              >
-                <TelegramLogoSvg className="h-5 w-5" />
-                <span>{t.auth.telegramSubmit}</span>
-              </button>
-            </form>
+              {tgStep === 'otp' && checkedAccount && (
+                <form onSubmit={handleVerifyOtp} className="space-y-4">
+                  <div className="rounded-2xl border border-[#BCE7D5] bg-[#F1FBF6] p-3 text-xs leading-relaxed text-[#0E7250]">
+                    {infoMsg ??
+                      (isKm
+                        ? `យើងបានផ្ញើកូដ 6 ខ្ទង់ទៅ Telegram ${checkedAccount.username}។ សូមយកកូដមកបញ្ចូលខាងក្រោម (មានសុពលភាព 5 នាទី)។`
+                        : `We sent a 6-digit code to Telegram ${checkedAccount.username}. Enter it below (valid for 5 minutes).`)}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="tg-otp"
+                      className="mb-1 block text-xs font-semibold text-[#5C3147]"
+                    >
+                      {isKm ? 'កូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ *' : '6-digit verification code *'}
+                    </label>
+                    <input
+                      id="tg-otp"
+                      type="text"
+                      inputMode="numeric"
+                      autoFocus
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => {
+                        setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        setErrorMsg(null);
+                      }}
+                      placeholder="••••••"
+                      className="min-h-[54px] w-full rounded-2xl border border-[#8BD1F0] bg-white px-4 text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#0F5C83] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                    />
+                  </div>
+
+                  {errorMsg && (
+                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading || otpCode.length !== 6}
+                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    <span>
+                      {isKm ? 'ផ្ទៀងផ្ទាត់ & ចូលគណនី' : 'Verify & Sign In'}
+                    </span>
+                  </button>
+
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      disabled={loading || resendCooldown > 0}
+                      onClick={() => {
+                        void handleSendOtp();
+                      }}
+                      className="cursor-pointer text-xs font-semibold text-[#0F5C83] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {resendCooldown > 0
+                        ? isKm
+                          ? `ផ្ញើកូដម្តងទៀត (${resendCooldown} វិនាទី)`
+                          : `Resend code (${resendCooldown}s)`
+                        : isKm
+                          ? 'ផ្ញើកូដ OTP ម្តងទៀត'
+                          : 'Resend OTP code'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           )}
         </div>
       </div>

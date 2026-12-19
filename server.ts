@@ -688,6 +688,242 @@ function saveOrdersStore(): void {
 
 loadOrdersStore();
 
+// ---- Telegram Account Auth (Password + 6-digit Bot OTP 2FA) ----
+const TG_AUTH_FILE = path.resolve(DATA_DIR, 'telegram-auth.json');
+const SESSION_SECRET =
+  process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+
+interface TelegramAuthAccount {
+  username: string; // normalized lowercase without @
+  displayName: string;
+  photoUrl: string;
+  passwordSalt: string;
+  passwordHash: string;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+interface TelegramChatLink {
+  username: string; // normalized lowercase without @
+  chatId: string;
+  firstName: string;
+  updatedAtIso: string;
+}
+
+interface PendingTelegramOtp {
+  username: string;
+  codeHash: string;
+  mode: 'register' | 'login';
+  displayName: string;
+  photoUrl: string;
+  passwordSalt?: string;
+  passwordHash?: string;
+  expiresAt: number;
+  createdAt: number;
+  attempts: number;
+}
+
+const tgAccounts = new Map<string, TelegramAuthAccount>();
+const tgChatLinks = new Map<string, TelegramChatLink>();
+const tgPendingOtps = new Map<string, PendingTelegramOtp>();
+const tgOtpIpHits = new Map<string, number[]>();
+
+let cachedBotUsername: { tokenSuffix: string; username: string; fetchedAt: number } | null = null;
+
+function normalizeTgUsernameKey(raw: string): string | null {
+  const handle = extractTelegramHandle(raw);
+  if (!handle) return null;
+  const lower = handle.toLowerCase();
+  if (!/^[a-z0-9_]{3,32}$/.test(lower)) return null;
+  return lower;
+}
+
+function loadTelegramAuthStore(): void {
+  try {
+    if (!fs.existsSync(TG_AUTH_FILE)) return;
+    const raw = fs.readFileSync(TG_AUTH_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as {
+      accounts?: Record<string, TelegramAuthAccount>;
+      links?: Record<string, TelegramChatLink>;
+    };
+    if (parsed.accounts && typeof parsed.accounts === 'object') {
+      for (const [k, v] of Object.entries(parsed.accounts)) {
+        if (v && typeof v.username === 'string' && typeof v.passwordHash === 'string' && typeof v.passwordSalt === 'string') {
+          tgAccounts.set(k.toLowerCase(), v);
+        }
+      }
+    }
+    if (parsed.links && typeof parsed.links === 'object') {
+      for (const [k, v] of Object.entries(parsed.links)) {
+        if (v && typeof v.chatId === 'string' && typeof v.username === 'string') {
+          tgChatLinks.set(k.toLowerCase(), v);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Could not read telegram-auth.json:', err);
+  }
+}
+
+function saveTelegramAuthStore(): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const accounts: Record<string, TelegramAuthAccount> = {};
+    for (const [k, v] of Array.from(tgAccounts.entries()).slice(-2000)) {
+      accounts[k] = v;
+    }
+    const links: Record<string, TelegramChatLink> = {};
+    for (const [k, v] of Array.from(tgChatLinks.entries()).slice(-5000)) {
+      links[k] = v;
+    }
+    fs.writeFileSync(TG_AUTH_FILE, JSON.stringify({ accounts, links }, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Could not persist telegram-auth.json:', err);
+  }
+}
+
+loadTelegramAuthStore();
+
+function hashPasswordScrypt(password: string, salt?: string): { salt: string; hash: string } {
+  const usedSalt = salt ?? crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, usedSalt, 64).toString('hex');
+  return { salt: usedSalt, hash: derived };
+}
+
+function verifyPasswordScrypt(password: string, salt: string, expectedHash: string): boolean {
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHash, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+function hashOtpCode(username: string, code: string): string {
+  return crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(`${username}:${code}`)
+    .digest('hex');
+}
+
+function safeEqualHex(a: string, b: string): boolean {
+  try {
+    const bufA = Buffer.from(a, 'hex');
+    const bufB = Buffer.from(b, 'hex');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  } catch {
+    return false;
+  }
+}
+
+function createSignedTelegramSessionToken(username: string): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: `tg_${username}`,
+      u: username,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
+    }),
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function isIpRateLimited(ip: string, maxRequests = 12, windowMs = 5 * 60 * 1000): boolean {
+  const now = Date.now();
+  const hits = (tgOtpIpHits.get(ip) ?? []).filter((t) => now - t < windowMs);
+  if (hits.length >= maxRequests) {
+    tgOtpIpHits.set(ip, hits);
+    return true;
+  }
+  hits.push(now);
+  tgOtpIpHits.set(ip, hits);
+  if (tgOtpIpHits.size > 1000) {
+    const firstKey = tgOtpIpHits.keys().next().value;
+    if (firstKey) tgOtpIpHits.delete(firstKey);
+  }
+  return false;
+}
+
+async function getTelegramBotUsername(): Promise<string> {
+  const { token } = getTelegramConfig();
+  if (!token) return '';
+  const suffix = token.slice(-8);
+  if (
+    cachedBotUsername &&
+    cachedBotUsername.tokenSuffix === suffix &&
+    Date.now() - cachedBotUsername.fetchedAt < 30 * 60 * 1000
+  ) {
+    return cachedBotUsername.username;
+  }
+  try {
+    const res = (await telegramApiCall(token, 'getMe', {})) as {
+      ok?: boolean;
+      result?: { username?: string };
+    };
+    const username = res.ok ? String(res.result?.username ?? '').trim() : '';
+    if (username) {
+      cachedBotUsername = { tokenSuffix: suffix, username, fetchedAt: Date.now() };
+    }
+    return username;
+  } catch {
+    return '';
+  }
+}
+
+interface TelegramIncomingMessage {
+  chat?: { id?: number | string; type?: string };
+  from?: { id?: number; username?: string; first_name?: string; last_name?: string };
+  text?: string;
+}
+
+async function processTelegramMessage(message: TelegramIncomingMessage): Promise<void> {
+  const chatType = String(message.chat?.type ?? '');
+  const chatId = message.chat?.id !== undefined ? String(message.chat.id) : '';
+  const rawUsername = String(message.from?.username ?? '').trim();
+  const text = String(message.text ?? '').trim();
+  if (chatType !== 'private' || !chatId) return;
+
+  const { token } = getTelegramConfig();
+  if (!rawUsername) {
+    if (token && text.startsWith('/start')) {
+      await telegramApiCall(token, 'sendMessage', {
+        chat_id: chatId,
+        text: '⚠️ គណនី Telegram របស់អ្នកមិនទាន់មាន <b>@username</b> ទេ។\nសូមចូល Telegram Settings → Username ដើម្បីបង្កើត @username ជាមុនសិន។',
+        parse_mode: 'HTML',
+      }).catch(() => {});
+    }
+    return;
+  }
+
+  const normalized = rawUsername.toLowerCase();
+  const firstName = [message.from?.first_name, message.from?.last_name]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  tgChatLinks.set(normalized, {
+    username: normalized,
+    chatId,
+    firstName: firstName || `@${rawUsername}`,
+    updatedAtIso: new Date().toISOString(),
+  });
+  saveTelegramAuthStore();
+
+  if (token && text.startsWith('/start')) {
+    await telegramApiCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: `✅ <b>ភ្ជាប់គណនី @${escapeHtml(rawUsername)} ជោគជ័យ!</b>\n\nឥឡូវអ្នកអាចត្រឡប់ទៅវេបសាយ <b>Sakura TopUp</b> ហើយចុច «ផ្ញើកូដផ្ទៀងផ្ទាត់ទៅ Telegram» ដើម្បីទទួលកូដ 6 ខ្ទង់សម្រាប់ចូលគណនីបាន។`,
+      parse_mode: 'HTML',
+    }).catch(() => {});
+  }
+}
+
 function escapeHtml(input: string): string {
   return String(input ?? '')
     .replace(/&/g, '&amp;')
@@ -957,7 +1193,7 @@ async function maybeStartTelegramPolling(): Promise<void> {
     while (telegramPollingActive) {
       try {
         const res = await fetch(
-          `https://api.telegram.org/bot${token}/getUpdates?timeout=25&offset=${offset}&allowed_updates=${encodeURIComponent(JSON.stringify(['callback_query']))}`,
+          `https://api.telegram.org/bot${token}/getUpdates?timeout=25&offset=${offset}&allowed_updates=${encodeURIComponent(JSON.stringify(['callback_query', 'message']))}`,
           { signal: AbortSignal.timeout(32000) },
         );
         if (!res.ok) {
@@ -974,6 +1210,7 @@ async function maybeStartTelegramPolling(): Promise<void> {
               from?: { id?: number };
               message?: { chat?: { id?: number | string }; message_id?: number };
             };
+            message?: TelegramIncomingMessage;
           }>;
         };
         if (data.ok && Array.isArray(data.result)) {
@@ -981,6 +1218,9 @@ async function maybeStartTelegramPolling(): Promise<void> {
             offset = Math.max(offset, upd.update_id + 1);
             if (upd.callback_query) {
               await processTelegramCallbackQuery(upd.callback_query);
+            }
+            if (upd.message) {
+              await processTelegramMessage(upd.message);
             }
           }
         }
@@ -1328,7 +1568,336 @@ async function startServer() {
     res.json({ ok: true, statuses });
   });
 
-  // Telegram Bot Webhook endpoint (handles inline keyboard button clicks)
+  // Step 1: Check Telegram username (live name/avatar + registration status + bot link status)
+  app.post('/api/auth/telegram/check', async (req, res) => {
+    try {
+      const rawUsername = String(req.body?.username ?? '').trim();
+      const normalized = normalizeTgUsernameKey(rawUsername);
+      if (!normalized) {
+        res.status(400).json({
+          ok: false,
+          messageKm: 'សូមបញ្ចូល Telegram @username ឱ្យបានត្រឹមត្រូវ (3–32 តួអក្សរ)។',
+          messageEn: 'Enter a valid Telegram @username (3–32 characters).',
+        });
+        return;
+      }
+
+      const { token } = getTelegramConfig();
+      const [profile, botUsername] = await Promise.all([
+        verifyTelegram(`@${normalized}`).catch(() => null),
+        token ? getTelegramBotUsername() : Promise.resolve(''),
+      ]);
+
+      const existingAccount = tgAccounts.get(normalized);
+      const linked = tgChatLinks.get(normalized);
+      const displayName =
+        (profile?.ok && profile.nickname) ||
+        existingAccount?.displayName ||
+        linked?.firstName ||
+        `@${normalized}`;
+      const avatarUrl = (profile?.ok && profile.avatarUrl) || existingAccount?.photoUrl || '';
+
+      res.json({
+        ok: true,
+        username: `@${normalized}`,
+        displayName,
+        avatarUrl,
+        verifiedPublic: Boolean(profile?.ok && profile.nickname),
+        exists: Boolean(existingAccount),
+        botConfigured: Boolean(token),
+        botLinked: Boolean(linked),
+        botUsername,
+      });
+    } catch (err) {
+      console.error('telegram check error:', err);
+      res.status(500).json({
+        ok: false,
+        messageKm: 'មិនអាចពិនិត្យគណនី Telegram បានទេនៅពេលនេះ។',
+        messageEn: 'Could not check Telegram account right now.',
+      });
+    }
+  });
+
+  // Step 2: Validate password (and confirmPassword on register) and send 6-digit OTP via Telegram Bot
+  app.post('/api/auth/telegram/send-otp', async (req, res) => {
+    try {
+      const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0].trim();
+      if (isIpRateLimited(ip, 15, 5 * 60 * 1000)) {
+        res.status(429).json({
+          ok: false,
+          messageKm: 'ស្នើសុំច្រើនដងពេក។ សូមរង់ចាំបន្តិចហើយសាកម្តងទៀត។',
+          messageEn: 'Too many requests. Please wait a moment and try again.',
+        });
+        return;
+      }
+
+      const rawUsername = String(req.body?.username ?? '').trim();
+      const password = String(req.body?.password ?? '');
+      const confirmPassword = String(req.body?.confirmPassword ?? '');
+      const displayNameInput = String(req.body?.displayName ?? '').trim().slice(0, 80);
+      const photoUrlInput = String(req.body?.photoUrl ?? '').trim();
+      const safePhotoUrl = /^https:\/\//i.test(photoUrlInput) ? photoUrlInput.slice(0, 500) : '';
+      const mode = req.body?.mode === 'register' ? 'register' : 'login';
+
+      const normalized = normalizeTgUsernameKey(rawUsername);
+      if (!normalized) {
+        res.status(400).json({
+          ok: false,
+          messageKm: 'Telegram @username មិនត្រឹមត្រូវទេ។',
+          messageEn: 'Invalid Telegram @username.',
+        });
+        return;
+      }
+
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({
+          ok: false,
+          messageKm: 'លេខសម្ងាត់ត្រូវមានយ៉ាងតិច 6 តួអក្សរ។',
+          messageEn: 'Password must be at least 6 characters.',
+        });
+        return;
+      }
+
+      const existingAccount = tgAccounts.get(normalized);
+      let passwordSalt: string | undefined;
+      let passwordHash: string | undefined;
+
+      if (mode === 'register') {
+        if (existingAccount) {
+          res.status(409).json({
+            ok: false,
+            messageKm: 'គណនី @username នេះបានចុះឈ្មោះរួចហើយ។ សូមចូលដោយប្រើលេខសម្ងាត់។',
+            messageEn: 'This @username is already registered. Please log in with your password.',
+          });
+          return;
+        }
+        if (password !== confirmPassword) {
+          res.status(400).json({
+            ok: false,
+            messageKm: 'លេខសម្ងាត់ និងការបញ្ជាក់លេខសម្ងាត់មិនដូចគ្នាទេ។',
+            messageEn: 'Password and confirmation do not match.',
+          });
+          return;
+        }
+        const hashed = hashPasswordScrypt(password);
+        passwordSalt = hashed.salt;
+        passwordHash = hashed.hash;
+      } else {
+        if (!existingAccount) {
+          res.status(404).json({
+            ok: false,
+            messageKm: 'មិនទាន់មានគណនីនេះទេ។ សូមបង្កើតលេខសម្ងាត់ថ្មីជាមុនសិន។',
+            messageEn: 'Account not found. Please set a password first.',
+          });
+          return;
+        }
+        if (!verifyPasswordScrypt(password, existingAccount.passwordSalt, existingAccount.passwordHash)) {
+          res.status(401).json({
+            ok: false,
+            messageKm: 'លេខសម្ងាត់មិនត្រឹមត្រូវទេ។ សូមពិនិត្យម្តងទៀត។',
+            messageEn: 'Incorrect password. Please try again.',
+          });
+          return;
+        }
+      }
+
+      const { token } = getTelegramConfig();
+      if (!token) {
+        res.status(503).json({
+          ok: false,
+          messageKm: 'ប្រព័ន្ធ Telegram Bot មិនទាន់បានកំណត់ TELEGRAM_BOT_TOKEN នៅលើ Server ទេ។',
+          messageEn: 'Telegram Bot is not configured on the server yet.',
+        });
+        return;
+      }
+
+      const linked = tgChatLinks.get(normalized);
+      if (!linked) {
+        const botUsername = await getTelegramBotUsername();
+        res.status(409).json({
+          ok: false,
+          needsBotStart: true,
+          botUsername,
+          messageKm: botUsername
+            ? `ដើម្បីផ្ញើកូដ 6 ខ្ទង់បាន សូមចុចបើក Bot @${botUsername} ហើយចុច Start ជាមុនសិន។`
+            : 'សូមបើក Telegram Bot របស់ហាង ហើយចុច Start ជាមុនសិន ដើម្បីទទួលកូដផ្ទៀងផ្ទាត់។',
+          messageEn: botUsername
+            ? `Open @${botUsername} and tap Start first so we can send your 6-digit code.`
+            : 'Open our Telegram Bot and tap Start first to receive your verification code.',
+        });
+        return;
+      }
+
+      const previous = tgPendingOtps.get(normalized);
+      const now = Date.now();
+      if (previous && now - previous.createdAt < 45 * 1000) {
+        const waitSec = Math.ceil((45 * 1000 - (now - previous.createdAt)) / 1000);
+        res.status(429).json({
+          ok: false,
+          retryAfterSec: waitSec,
+          messageKm: `សូមរង់ចាំ ${waitSec} វិនាទី មុនផ្ញើកូដម្តងទៀត។`,
+          messageEn: `Please wait ${waitSec}s before requesting another code.`,
+        });
+        return;
+      }
+
+      const code = String(crypto.randomInt(100000, 1000000));
+      const codeHash = hashOtpCode(normalized, code);
+      const displayName =
+        displayNameInput || existingAccount?.displayName || linked.firstName || `@${normalized}`;
+
+      tgPendingOtps.set(normalized, {
+        username: normalized,
+        codeHash,
+        mode,
+        displayName,
+        photoUrl: safePhotoUrl || existingAccount?.photoUrl || '',
+        passwordSalt,
+        passwordHash,
+        expiresAt: now + 5 * 60 * 1000,
+        createdAt: now,
+        attempts: 0,
+      });
+
+      const sendResult = await telegramApiCall(token, 'sendMessage', {
+        chat_id: linked.chatId,
+        text:
+          mode === 'register'
+            ? `🔐 <b>លេខកូដបញ្ជាក់ការចុះឈ្មោះ Sakura TopUp</b>\n\nគណនី៖ <b>@${escapeHtml(normalized)}</b>\nកូដ OTP របស់អ្នក៖ <code>${code}</code>\n\n⏱ មានសុពលភាព 5 នាទី។ កុំចែករំលែកកូដនេះទៅអ្នកផ្សេង!`
+            : `🔐 <b>លេខកូដចូលគណនី Sakura TopUp</b>\n\nគណនី៖ <b>@${escapeHtml(normalized)}</b>\nកូដ OTP របស់អ្នក៖ <code>${code}</code>\n\n⏱ មានសុពលភាព 5 នាទី។ បើមិនមែនអ្នកស្នើសុំទេ កុំឱ្យកូដនេះទៅនរណា!`,
+        parse_mode: 'HTML',
+      });
+
+      if (!sendResult.ok) {
+        tgPendingOtps.delete(normalized);
+        res.status(502).json({
+          ok: false,
+          needsBotStart: true,
+          botUsername: await getTelegramBotUsername(),
+          messageKm: 'ផ្ញើកូដទៅ Telegram មិនបានសម្រេច។ សូមបើក Bot ហើយចុច Start ម្តងទៀត។',
+          messageEn: 'Could not send OTP to Telegram. Please open the Bot and tap Start again.',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        expiresInSec: 300,
+        cooldownSec: 45,
+        messageKm: `បានផ្ញើកូដ 6 ខ្ទង់ទៅ Telegram @${normalized} រួចរាល់!`,
+        messageEn: `Sent a 6-digit code to Telegram @${normalized}!`,
+      });
+    } catch (err) {
+      console.error('telegram send-otp error:', err);
+      res.status(500).json({
+        ok: false,
+        messageKm: 'មានបញ្ហាបច្ចេកទេសពេលផ្ញើកូដ OTP។',
+        messageEn: 'Server error while sending OTP.',
+      });
+    }
+  });
+
+  // Step 3: Verify 6-digit OTP (and finalize account creation on register)
+  app.post('/api/auth/telegram/verify', (req, res) => {
+    const rawUsername = String(req.body?.username ?? '').trim();
+    const code = String(req.body?.code ?? '').replace(/\D/g, '').slice(0, 6);
+    const normalized = normalizeTgUsernameKey(rawUsername);
+
+    if (!normalized || code.length !== 6) {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'សូមបញ្ចូលកូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ឱ្យបានគ្រប់។',
+        messageEn: 'Please enter the full 6-digit verification code.',
+      });
+      return;
+    }
+
+    const pending = tgPendingOtps.get(normalized);
+    if (!pending) {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'មិនមានកូដផ្ទៀងផ្ទាត់ទេ ឬកូដត្រូវបានប្រើរួចហើយ។ សូមផ្ញើកូដថ្មី។',
+        messageEn: 'No active code found or it was already used. Please request a new code.',
+      });
+      return;
+    }
+
+    if (Date.now() > pending.expiresAt) {
+      tgPendingOtps.delete(normalized);
+      res.status(400).json({
+        ok: false,
+        messageKm: 'កូដផ្ទៀងផ្ទាត់ផុតកំណត់ហើយ (5 នាទី)។ សូមផ្ញើកូដថ្មី។',
+        messageEn: 'Verification code expired (5 minutes). Please request a new one.',
+      });
+      return;
+    }
+
+    if (pending.attempts >= 5) {
+      tgPendingOtps.delete(normalized);
+      res.status(429).json({
+        ok: false,
+        messageKm: 'បញ្ចូលកូដខុសច្រើនដងពេក។ សូមផ្ញើកូដថ្មី។',
+        messageEn: 'Too many wrong attempts. Please request a new code.',
+      });
+      return;
+    }
+
+    const expectedHash = hashOtpCode(normalized, code);
+    if (!safeEqualHex(expectedHash, pending.codeHash)) {
+      pending.attempts += 1;
+      res.status(401).json({
+        ok: false,
+        messageKm: `កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ (នៅសល់ ${Math.max(0, 5 - pending.attempts)} ដង)។`,
+        messageEn: `Invalid code (${Math.max(0, 5 - pending.attempts)} attempts left).`,
+      });
+      return;
+    }
+
+    // Valid OTP — consume immediately (single-use)
+    tgPendingOtps.delete(normalized);
+
+    const nowIso = new Date().toISOString();
+    let account = tgAccounts.get(normalized);
+    if (pending.mode === 'register') {
+      if (!pending.passwordSalt || !pending.passwordHash) {
+        res.status(500).json({ ok: false, messageKm: 'មិនអាចរក្សាទុកគណនីបានទេ។', messageEn: 'Could not save account.' });
+        return;
+      }
+      account = {
+        username: normalized,
+        displayName: pending.displayName || `@${normalized}`,
+        photoUrl: pending.photoUrl || '',
+        passwordSalt: pending.passwordSalt,
+        passwordHash: pending.passwordHash,
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      };
+      tgAccounts.set(normalized, account);
+      saveTelegramAuthStore();
+    } else if (!account) {
+      res.status(404).json({ ok: false, messageKm: 'រកមិនឃើញគណនីទេ។', messageEn: 'Account not found.' });
+      return;
+    } else if (pending.photoUrl && pending.photoUrl !== account.photoUrl) {
+      account.photoUrl = pending.photoUrl;
+      account.updatedAtIso = nowIso;
+      tgAccounts.set(normalized, account);
+      saveTelegramAuthStore();
+    }
+
+    const token = createSignedTelegramSessionToken(normalized);
+    res.json({
+      ok: true,
+      token,
+      user: {
+        uid: `tg_${normalized}`,
+        displayName: account.displayName,
+        handle: `@${normalized}`,
+        photoUrl: account.photoUrl,
+      },
+    });
+  });
+
+  // Telegram Bot Webhook endpoint (handles inline keyboard button clicks & /start linking)
   app.post('/api/telegram/webhook', async (req, res) => {
     try {
       const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
@@ -1346,9 +1915,13 @@ async function startServer() {
           from?: { id?: number };
           message?: { chat?: { id?: number | string }; message_id?: number };
         };
+        message?: TelegramIncomingMessage;
       };
       if (update.callback_query) {
         await processTelegramCallbackQuery(update.callback_query);
+      }
+      if (update.message) {
+        await processTelegramMessage(update.message);
       }
       res.json({ ok: true });
     } catch (err) {
@@ -1440,7 +2013,7 @@ async function startServer() {
       const webhookUrl = `${appUrl}/api/telegram/webhook`;
       const result = await telegramApiCall(token, 'setWebhook', {
         url: webhookUrl,
-        allowed_updates: ['callback_query'],
+        allowed_updates: ['callback_query', 'message'],
         secret_token: WEBHOOK_SECRET,
       });
       if (result.ok) {
