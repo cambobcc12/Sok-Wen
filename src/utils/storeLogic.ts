@@ -87,6 +87,14 @@ export interface PromoBanner {
   imageUrl: string;
 }
 
+export interface PromoCodeRule {
+  code: string;
+  discountPercent: number;
+  minUsd: number;
+  label: string;
+  active: boolean;
+}
+
 export interface SiteConfig {
   footerSafetyKm: string;
   footerSafetyEn: string;
@@ -95,6 +103,7 @@ export interface SiteConfig {
   telegramUrl: string;
   telegramHandle: string;
   heroBanners: PromoBanner[];
+  promoCodes?: PromoCodeRule[];
 }
 
 export interface OrderRecord {
@@ -177,6 +186,12 @@ export const PROMO_CODES: Record<string, { discountRate: number; label: string; 
   PINK20: { discountRate: 0.2, label: 'បញ្ចុះតម្លៃ 20%', minUsd: 10 },
   MLBB5: { discountRate: 0.05, label: 'បញ្ចុះតម្លៃ 5%', minUsd: 0.5 },
 };
+
+export const DEFAULT_PROMO_CODES: PromoCodeRule[] = [
+  { code: 'SAKURA10', discountPercent: 10, minUsd: 1, label: 'បញ្ចុះតម្លៃ 10%', active: true },
+  { code: 'PINK20', discountPercent: 20, minUsd: 10, label: 'បញ្ចុះតម្លៃ 20%', active: true },
+  { code: 'MLBB5', discountPercent: 5, minUsd: 0.5, label: 'បញ្ចុះតម្លៃ 5%', active: true },
+];
 
 /**
  * Red Ice Border for high discounts (>= 15%), White/Pearl Ice Border otherwise.
@@ -327,6 +342,7 @@ export function calculatePriceBreakdown(
   unitPriceUsd: number,
   quantity: number,
   rawPromoCode: string,
+  customPromoCodes?: PromoCodeRule[],
 ): PriceBreakdown {
   const safeQty = Math.max(1, Math.min(20, Math.floor(quantity || 1)));
   const safeUnit = Math.max(0, unitPriceUsd);
@@ -343,14 +359,34 @@ export function calculatePriceBreakdown(
     };
   }
 
-  const promo = PROMO_CODES[normalized];
+  let promo: { discountRate: number; label: string; minUsd: number } | undefined;
+  let hintCodes: string[] = [];
+
+  if (Array.isArray(customPromoCodes)) {
+    const activeList = customPromoCodes.filter((p) => p.active);
+    hintCodes = activeList.slice(0, 3).map((p) => p.code.trim().toUpperCase());
+    const found = activeList.find((p) => p.code.trim().toUpperCase() === normalized);
+    if (found) {
+      const pct = Math.max(1, Math.min(90, Number(found.discountPercent) || 0));
+      promo = {
+        discountRate: pct / 100,
+        label: found.label || `បញ្ចុះតម្លៃ ${pct}%`,
+        minUsd: Math.max(0, Number(found.minUsd) || 0),
+      };
+    }
+  } else {
+    hintCodes = ['SAKURA10', 'PINK20'];
+    promo = PROMO_CODES[normalized];
+  }
+
   if (!promo) {
+    const hintText = hintCodes.length > 0 ? ` សូមសាកល្បង ${hintCodes.join(' ឬ ')}។` : '';
     return {
       subtotalUsd,
       discountUsd: 0,
       totalUsd: subtotalUsd,
       appliedCode: null,
-      promoError: 'កូដបញ្ចុះតម្លៃមិនត្រឹមត្រូវទេ។ សូមសាកល្បង SAKURA10 ឬ PINK20។',
+      promoError: `កូដបញ្ចុះតម្លៃមិនត្រឹមត្រូវ ឬត្រូវបានបិទ។${hintText}`,
     };
   }
 

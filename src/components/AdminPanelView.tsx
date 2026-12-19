@@ -20,6 +20,7 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
   Truck,
   Unlock,
@@ -28,6 +29,7 @@ import {
 import { auth } from '../lib/firebase';
 import type { Translations } from '../lib/i18n';
 import {
+  DEFAULT_PROMO_CODES,
   formatUsd,
   getIceBorderTier,
   type BillingMode,
@@ -36,6 +38,7 @@ import {
   type ProductCategory,
   type ProductItem,
   type PromoBanner,
+  type PromoCodeRule,
   type SiteConfig,
   type StockStatus,
   type TopUpPackage,
@@ -126,7 +129,7 @@ interface KhqrStatusInfo {
   manualReviews: KhqrManualReview[];
 }
 
-type AdminTab = 'products' | 'site' | 'orders' | 'integrations';
+type AdminTab = 'products' | 'site' | 'promos' | 'orders' | 'integrations';
 
 /** Compress an uploaded image file to a compact JPEG data URL suitable for Firestore docs (<150KB). */
 function compressImageFile(file: File, maxWidth: number, quality = 0.72): Promise<string> {
@@ -211,9 +214,89 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [serverOrders, setServerOrders] = useState<ServerTrackedOrder[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Promo code creator state
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [promoPercentInput, setPromoPercentInput] = useState('10');
+  const [promoMinUsdInput, setPromoMinUsdInput] = useState('1');
+  const [promoLabelInput, setPromoLabelInput] = useState('');
+  const [promoMessage, setPromoMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
   useEffect(() => {
     setDraftSite(siteConfig);
   }, [siteConfig]);
+
+  const activePromoList: PromoCodeRule[] = Array.isArray(draftSite.promoCodes)
+    ? draftSite.promoCodes
+    : DEFAULT_PROMO_CODES;
+
+  const handleAddPromoCode = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setPromoMessage(null);
+    const code = promoCodeInput.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
+    const pct = Math.max(1, Math.min(90, Math.round(Number(promoPercentInput) || 0)));
+    const minUsd = Math.max(0, Math.min(10000, Number(promoMinUsdInput) || 0));
+
+    if (code.length < 2) {
+      setPromoMessage({
+        ok: false,
+        text: isKm
+          ? 'សូមបញ្ចូលកូដយ៉ាងតិច 2 តួអក្សរ (ឧ. VIP15, KHMER20)។'
+          : 'Enter at least 2 alphanumeric characters (e.g. VIP15).',
+      });
+      return;
+    }
+    if (activePromoList.length >= 30 && !activePromoList.some((p) => p.code === code)) {
+      setPromoMessage({
+        ok: false,
+        text: isKm ? 'អាចបង្កើតគូប៉ុងបានអតិបរមា 30 កូដ។' : 'Maximum 30 promo codes allowed.',
+      });
+      return;
+    }
+
+    const nextRule: PromoCodeRule = {
+      code,
+      discountPercent: pct,
+      minUsd,
+      label: promoLabelInput.trim() || (isKm ? `បញ្ចុះតម្លៃ ${pct}%` : `${pct}% off`),
+      active: true,
+    };
+
+    const existingIdx = activePromoList.findIndex((p) => p.code === code);
+    const nextList =
+      existingIdx >= 0
+        ? activePromoList.map((p, i) => (i === existingIdx ? nextRule : p))
+        : [nextRule, ...activePromoList];
+
+    const nextSite: SiteConfig = { ...draftSite, promoCodes: nextList };
+    setDraftSite(nextSite);
+    const ok = await onSaveSiteConfig(nextSite);
+    if (ok) {
+      setPromoCodeInput('');
+      setPromoLabelInput('');
+      setPromoMessage({
+        ok: true,
+        text: isKm
+          ? `បានបង្កើត និងរក្សាទុកគូប៉ុង ${code} (-${pct}%) រួចរាល់!`
+          : `Saved promo code ${code} (-${pct}%).`,
+      });
+    }
+  };
+
+  const handleTogglePromoCode = async (code: string) => {
+    const nextList = activePromoList.map((p) =>
+      p.code === code ? { ...p, active: !p.active } : p,
+    );
+    const nextSite: SiteConfig = { ...draftSite, promoCodes: nextList };
+    setDraftSite(nextSite);
+    await onSaveSiteConfig(nextSite);
+  };
+
+  const handleDeletePromoCode = async (code: string) => {
+    const nextList = activePromoList.filter((p) => p.code !== code);
+    const nextSite: SiteConfig = { ...draftSite, promoCodes: nextList };
+    setDraftSite(nextSite);
+    await onSaveSiteConfig(nextSite);
+  };
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const token = await auth.currentUser?.getIdToken();
@@ -666,6 +749,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {(
               [
                 { id: 'products', label: t.admin.tabProducts, Icon: Package },
+                { id: 'promos', label: isKm ? `គូប៉ុង (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
                 { id: 'integrations', label: isKm ? 'KHQRPay & Bot' : 'Integrations', Icon: KeyRound },
@@ -1286,6 +1370,205 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               <span>{t.admin.saveSiteBtn}</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: PROMO / DISCOUNT CODES MANAGER */}
+      {tab === 'promos' && (
+        <div className="mt-6 space-y-5">
+          <form
+            onSubmit={(e) => {
+              void handleAddPromoCode(e);
+            }}
+            className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6"
+          >
+            <div className="mb-4 flex items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
+                <Tag className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#2A1121]">
+                  {isKm ? 'បង្កើតគូប៉ុងបញ្ចុះតម្លៃថ្មី' : 'Create Promo / Discount Code'}
+                </h2>
+                <p className="text-xs text-[#6E455C]">
+                  {isKm
+                    ? 'រក្សាទុកជាអចិន្ត្រៃយ៍ក្នុង Firestore — ភ្ញៀវអាចប្រើភ្លាមនៅពេលបង់ប្រាក់'
+                    : 'Saved permanently to Firestore — customers can apply codes immediately at checkout.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  {isKm ? 'កូដគូប៉ុង *' : 'Promo Code *'}
+                </label>
+                <input
+                  required
+                  type="text"
+                  value={promoCodeInput}
+                  onChange={(e) =>
+                    setPromoCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
+                  }
+                  placeholder="VIP15"
+                  maxLength={24}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 font-mono text-sm uppercase"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  {isKm ? 'បញ្ចុះតម្លៃ (%)' : 'Discount (%)'}
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={promoPercentInput}
+                  onChange={(e) => setPromoPercentInput(e.target.value)}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  {isKm ? 'ទិញចាប់ពី ($)' : 'Min Order ($)'}
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={promoMinUsdInput}
+                  onChange={(e) => setPromoMinUsdInput(e.target.value)}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  {isKm ? 'កំណត់សម្គាល់ (ស្រេចចិត្ត)' : 'Label (Optional)'}
+                </label>
+                <input
+                  type="text"
+                  value={promoLabelInput}
+                  onChange={(e) => setPromoLabelInput(e.target.value)}
+                  placeholder={isKm ? 'ប្រូម៉ូសិនចុងសប្តាហ៍' : 'Weekend Deal'}
+                  maxLength={80}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                />
+              </div>
+            </div>
+
+            {promoMessage && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  promoMessage.ok
+                    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+              >
+                {promoMessage.text}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn-hd-primary mt-4 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-xs font-bold text-white disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              <span>{isKm ? 'បង្កើត & រក្សាទុកគូប៉ុង' : 'Create & Save Promo Code'}</span>
+            </button>
+          </form>
+
+          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            <h3 className="mb-3 font-display text-base font-bold text-[#2A1121]">
+              {isKm
+                ? `បញ្ជីគូប៉ុងទាំងអស់ (${activePromoList.length})`
+                : `All Promo Codes (${activePromoList.length})`}
+            </h3>
+            {activePromoList.length === 0 ? (
+              <p className="py-6 text-center text-xs text-[#7B4D66]">
+                {isKm ? 'មិនទាន់មានគូប៉ុងបញ្ចុះតម្លៃទេ។' : 'No promo codes yet.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {activePromoList.map((promo) => (
+                  <div
+                    key={promo.code}
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                      promo.active
+                        ? 'border-[#F3C8DB] bg-[#FFFBFD]'
+                        : 'border-[#E5E7EB] bg-[#F9FAFB] opacity-75'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-sm font-bold text-[#C9145C]">
+                          {promo.code}
+                        </span>
+                        <span className="rounded-md bg-[#FFE4EE] px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C]">
+                          -{promo.discountPercent}%
+                        </span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                            promo.active
+                              ? 'bg-[#ECFDF5] text-[#047857]'
+                              : 'bg-[#E5E7EB] text-[#4B5563]'
+                          }`}
+                        >
+                          {promo.active ? (isKm ? 'សកម្ម' : 'ON') : (isKm ? 'បិទ' : 'OFF')}
+                        </span>
+                      </div>
+                      <div className="mt-1 truncate text-[11px] text-[#6E455C]">
+                        {promo.label} · {isKm ? `ចាប់ពី $${promo.minUsd.toFixed(2)}` : `Min $${promo.minUsd.toFixed(2)}`}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText(`promo-${promo.code}`, promo.code)}
+                        className="btn-hd-secondary flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7D1844]"
+                        title="Copy code"
+                      >
+                        {copiedId === `promo-${promo.code}` ? (
+                          <Check className="h-3.5 w-3.5 text-[#047857]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          void handleTogglePromoCode(promo.code);
+                        }}
+                        className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border text-xs ${
+                          promo.active
+                            ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                            : 'border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]'
+                        }`}
+                        title={promo.active ? (isKm ? 'បិទគូប៉ុង' : 'Disable') : (isKm ? 'បើកគូប៉ុង' : 'Enable')}
+                      >
+                        {promo.active ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => {
+                          void handleDeletePromoCode(promo.code);
+                        }}
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                        title={isKm ? 'លុបគូប៉ុង' : 'Delete'}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -34,6 +34,7 @@ import {
   type OrderStatus,
   type PaymentMethodId,
   type ProductItem,
+  type PromoCodeRule,
   type UserProfileData,
 } from '../utils/storeLogic';
 import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
@@ -46,6 +47,7 @@ const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 interface TopUpPageViewProps {
   product: ProductItem;
   initialPromoCode?: string;
+  promoCodes?: PromoCodeRule[];
   user: UserProfileData | null;
   t: Translations;
   onBack: () => void;
@@ -65,6 +67,7 @@ type Step = 'select' | 'pay' | 'receipt';
 export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   product,
   initialPromoCode = '',
+  promoCodes,
   user,
   t,
   onBack,
@@ -205,8 +208,14 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   );
 
   const pricing = useMemo(
-    () => calculatePriceBreakdown(selectedPackage?.priceUsd ?? 0, quantity, appliedPromoInput),
-    [selectedPackage, quantity, appliedPromoInput],
+    () =>
+      calculatePriceBreakdown(
+        selectedPackage?.priceUsd ?? 0,
+        quantity,
+        appliedPromoInput,
+        promoCodes,
+      ),
+    [selectedPackage, quantity, appliedPromoInput, promoCodes],
   );
 
   const walletBalance = user?.walletBalanceUsd ?? 0;

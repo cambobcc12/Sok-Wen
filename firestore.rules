@@ -313,6 +313,7 @@ service cloud.firestore {
           'telegramUrl',
           'telegramHandle',
           'heroBanners',
+          'promoCodes',
           'updatedAt'
         ])
         && data.footerSafetyKm is string
@@ -330,6 +331,7 @@ service cloud.firestore {
         && data.heroBanners is list
         && data.heroBanners.size() <= 10
         && (data.heroBanners.size() == 0 || data.heroBanners[0] is map)
+        && (!('promoCodes' in data) || (data.promoCodes is list && data.promoCodes.size() <= 30 && (data.promoCodes.size() == 0 || data.promoCodes[0] is map)))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }

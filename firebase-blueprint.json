@@ -353,6 +353,9 @@
         "heroBanners": {
           "type": "array"
         },
+        "promoCodes": {
+          "type": "array"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

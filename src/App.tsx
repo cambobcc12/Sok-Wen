@@ -49,6 +49,7 @@ import {
   applyWalletDeduction,
   applyWalletDeposit,
   countByStock,
+  DEFAULT_PROMO_CODES,
   filterProducts,
   formatUsd,
   getIceBorderTier,
@@ -58,6 +59,7 @@ import {
   type PaymentMethodId,
   type ProductItem,
   type PromoBanner,
+  type PromoCodeRule,
   type SiteConfig,
   type StockFilter,
   type UserProfileData,
@@ -254,6 +256,28 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
       imageUrl: String(b.imageUrl || '').slice(0, 350000),
     }));
 
+  const cleanPromoCodes = (
+    Array.isArray(config.promoCodes) ? config.promoCodes : DEFAULT_PROMO_CODES
+  )
+    .slice(0, 30)
+    .map((p) => {
+      const code = String(p.code || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]/g, '')
+        .slice(0, 24);
+      const pct = Math.max(1, Math.min(90, Math.round(Number(p.discountPercent) || 0)));
+      const minUsd = Math.max(0, Math.min(10000, Number(p.minUsd) || 0));
+      return {
+        code,
+        discountPercent: pct,
+        minUsd,
+        label: String(p.label || `បញ្ចុះតម្លៃ ${pct}%`).slice(0, 80),
+        active: Boolean(p.active),
+      };
+    })
+    .filter((p) => p.code.length >= 2);
+
   return {
     footerSafetyKm: String(config.footerSafetyKm || '').slice(0, 600),
     footerSafetyEn: String(config.footerSafetyEn || '').slice(0, 600),
@@ -262,6 +286,7 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     telegramUrl: String(config.telegramUrl || '').slice(0, 200),
     telegramHandle: String(config.telegramHandle || '').slice(0, 64),
     heroBanners: cleanBanners,
+    promoCodes: cleanPromoCodes,
     updatedAt: serverTimestamp(),
   };
 }
@@ -501,6 +526,9 @@ export default function App() {
             heroBanners: Array.isArray(cfg.heroBanners)
               ? (cfg.heroBanners as PromoBanner[])
               : DEFAULT_SITE_CONFIG.heroBanners,
+            promoCodes: Array.isArray(cfg.promoCodes)
+              ? (cfg.promoCodes as PromoCodeRule[])
+              : DEFAULT_SITE_CONFIG.promoCodes,
           });
         }
       } catch (err) {
@@ -1250,6 +1278,7 @@ export default function App() {
           <TopUpPageView
             product={selectedProduct}
             initialPromoCode={activePromoCode}
+            promoCodes={siteConfig.promoCodes}
             user={activeUser}
             t={t}
             onBack={goHome}

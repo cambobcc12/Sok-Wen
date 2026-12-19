@@ -1,4 +1,9 @@
-import type { ProductItem, PromoBanner, SiteConfig } from '../utils/storeLogic';
+import {
+  DEFAULT_PROMO_CODES,
+  type ProductItem,
+  type PromoBanner,
+  type SiteConfig,
+} from '../utils/storeLogic';
 
 // User's custom-edited HD transparent mascots (replaces all earlier imagery)
 export const MASCOT_SCOOTER_URL = '/assets/mascots/mascot_cheerful.png';
@@ -44,6 +49,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   telegramUrl: 'https://t.me/sakuratopup_kh',
   telegramHandle: '@sakuratopup_kh',
   heroBanners: PROMO_BANNERS,
+  promoCodes: DEFAULT_PROMO_CODES,
 };
 
 export const CATALOG_PRODUCTS: ProductItem[] = [
