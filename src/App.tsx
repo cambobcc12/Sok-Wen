@@ -1,0 +1,1706 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Clock,
+  LogIn,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  User,
+  Wallet,
+} from 'lucide-react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  CATALOG_PRODUCTS,
+  DEFAULT_SITE_CONFIG,
+  MASCOT_RECEIPT_URL,
+  MASCOT_ROCKET_URL,
+  MASCOT_SCOOTER_URL,
+  MASCOT_WALLET_URL,
+} from './data/catalog';
+import { isAuthorizedAdminEmail } from './config/admins';
+import {
+  auth,
+  db,
+  googleProvider,
+  handleFirestoreError,
+  OperationType,
+} from './lib/firebase';
+import { COPY, type Locale } from './lib/i18n';
+import {
+  applyWalletDeduction,
+  applyWalletDeposit,
+  countByStock,
+  filterProducts,
+  formatUsd,
+  getIceBorderTier,
+  getStartingPrice,
+  type CategoryFilter,
+  type OrderRecord,
+  type PaymentMethodId,
+  type ProductItem,
+  type PromoBanner,
+  type SiteConfig,
+  type StockFilter,
+  type UserProfileData,
+  type WalletTransaction,
+} from './utils/storeLogic';
+import { AdminPanelView } from './components/AdminPanelView';
+import { AuthModal } from './components/AuthModal';
+import {
+  AbaRealLogo,
+  FlagCambodia,
+  FlagUK,
+  KhqrRealLogo,
+  SakuraLogoMark,
+  TelegramLogoSvg,
+} from './components/BrandLogo';
+import { OrderHistoryDrawer } from './components/OrderHistoryDrawer';
+import { ProductArtwork } from './components/ProductArtwork';
+import { ProfilePageView } from './components/ProfilePageView';
+import { PromoCarousel } from './components/PromoCarousel';
+import { SeamlessMarquee } from './components/SeamlessMarquee';
+import { TopUpPageView } from './components/TopUpPageView';
+
+const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
+const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
+const STORAGE_NOTIFY_KEY = 'sakura_topup_restock_alerts_v1';
+const STORAGE_TG_USER_KEY = 'sakura_topup_tg_user_v1';
+const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
+const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v2';
+const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
+
+type AppView = 'store' | 'topup' | 'profile' | 'admin';
+
+function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
+  return kmBanners.map((b, idx) => {
+    if (idx === 0) {
+      return {
+        ...b,
+        kicker: 'Weekly Featured Deal',
+        headline: 'Top Up Games & Pro Apps — Save Up to 20%',
+        description:
+          'Use code PINK20 on orders from $10 or SAKURA10 for 10% off instantly. Delivered in 1–3 minutes.',
+        ctaLabel: 'Top Up Now',
+      };
+    }
+    if (idx === 1) {
+      return {
+        ...b,
+        kicker: 'Fast & Safe Checkout',
+        headline: 'Pay Easily with ABA and KHQR Bakong',
+        description:
+          'Games, Pro Apps, and TikTok Boost with instant receipts via ABA QR, KHQR Bakong, or Sakura Wallet.',
+        ctaLabel: 'Explore Catalog',
+      };
+    }
+    return b;
+  });
+}
+
+function safeReadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+const VALID_ARTWORK_VARIANTS = new Set<ProductItem['artworkVariant']>([
+  'moba',
+  'royale',
+  'rpg',
+  'giftcard',
+  'valorant',
+  'roblox',
+  'steam',
+  'starlight',
+  'music',
+  'pro_apps',
+  'boost',
+  'telegram',
+]);
+
+const VALID_CATEGORIES = new Set<ProductItem['category']>([
+  'games',
+  'pro_apps',
+  'boost',
+  'giftcards',
+  'membership',
+]);
+
+function sanitizeProductId(raw: string): string {
+  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  return cleaned || `item_${Date.now()}`;
+}
+
+function serializeProductForFirestore(
+  product: ProductItem,
+  options?: { sortOrder?: number; forceDeleted?: boolean },
+): Record<string, unknown> {
+  const id = sanitizeProductId(product.id);
+  const category = VALID_CATEGORIES.has(product.category) ? product.category : 'games';
+  const artworkVariant = VALID_ARTWORK_VARIANTS.has(product.artworkVariant)
+    ? product.artworkVariant
+    : 'moba';
+
+  const cleanPackages = (Array.isArray(product.packages) ? product.packages : [])
+    .slice(0, 40)
+    .map((pkg, idx) => {
+      const out: Record<string, unknown> = {
+        id: String(pkg.id || `pkg_${idx + 1}`).slice(0, 64),
+        label: String(pkg.label || 'Package').slice(0, 120),
+        priceUsd: Math.max(0, Number(pkg.priceUsd) || 0),
+      };
+      if (pkg.bonus) out.bonus = String(pkg.bonus).slice(0, 80);
+      if (typeof pkg.originalPriceUsd === 'number' && Number.isFinite(pkg.originalPriceUsd)) {
+        out.originalPriceUsd = Math.max(0, pkg.originalPriceUsd);
+      }
+      if (typeof pkg.discountPercent === 'number' && Number.isFinite(pkg.discountPercent)) {
+        out.discountPercent = Math.min(95, Math.max(0, Math.round(pkg.discountPercent)));
+      }
+      if (typeof pkg.months === 'number' && Number.isFinite(pkg.months)) {
+        out.months = Math.min(36, Math.max(1, Math.round(pkg.months)));
+      }
+      if (pkg.popular === true) out.popular = true;
+      return out;
+    });
+
+  const payload: Record<string, unknown> = {
+    id,
+    slug: String(product.slug || id).slice(0, 128),
+    title: String(product.title || 'Untitled').slice(0, 120),
+    subtitle: String(product.subtitle || '').slice(0, 200),
+    publisher: String(product.publisher || 'Sakura').slice(0, 80),
+    category,
+    stockStatus: product.stockStatus === 'out_of_stock' ? 'out_of_stock' : 'in_stock',
+    locked: Boolean(product.locked),
+    deleted: Boolean(options?.forceDeleted ?? product.deleted),
+    deliveryNote: String(product.deliveryNote || '').slice(0, 120),
+    needsServerId: Boolean(product.needsServerId),
+    playerIdLabel: String(product.playerIdLabel || 'Player ID').slice(0, 80),
+    playerIdPlaceholder: String(product.playerIdPlaceholder || '').slice(0, 120),
+    currencyUnit: String(product.currencyUnit || 'Credits').slice(0, 60),
+    artworkVariant,
+    packages: cleanPackages,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (product.serverIdPlaceholder) {
+    payload.serverIdPlaceholder = String(product.serverIdPlaceholder).slice(0, 60);
+  }
+  if (
+    product.billingMode === 'standard' ||
+    product.billingMode === 'monthly' ||
+    product.billingMode === 'fixed_yearly' ||
+    product.billingMode === 'boost_link'
+  ) {
+    payload.billingMode = product.billingMode;
+  }
+  if (typeof product.discountPercent === 'number' && Number.isFinite(product.discountPercent)) {
+    payload.discountPercent = Math.min(95, Math.max(0, Math.round(product.discountPercent)));
+  }
+  if (product.imageUrl && product.imageUrl.length <= 350000) {
+    payload.imageUrl = product.imageUrl;
+  }
+  if (product.discountTag) {
+    payload.discountTag = String(product.discountTag).slice(0, 20);
+  }
+  if (product.demoDeliveryEmail) {
+    payload.demoDeliveryEmail = String(product.demoDeliveryEmail).slice(0, 160);
+  }
+  if (product.demoDeliveryPassword) {
+    payload.demoDeliveryPassword = String(product.demoDeliveryPassword).slice(0, 120);
+  }
+  if (typeof options?.sortOrder === 'number' && Number.isFinite(options.sortOrder)) {
+    payload.sortOrder = options.sortOrder;
+  }
+
+  return payload;
+}
+
+function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unknown> {
+  const cleanBanners = (Array.isArray(config.heroBanners) ? config.heroBanners : [])
+    .slice(0, 10)
+    .map((b, idx) => ({
+      id: String(b.id || `banner_${idx + 1}`).slice(0, 64),
+      kicker: String(b.kicker || '').slice(0, 120),
+      headline: String(b.headline || '').slice(0, 160),
+      description: String(b.description || '').slice(0, 320),
+      promoCode: String(b.promoCode || '').slice(0, 32),
+      discountText: String(b.discountText || '').slice(0, 60),
+      ctaLabel: String(b.ctaLabel || '').slice(0, 60),
+      targetProductId: String(b.targetProductId || '').slice(0, 64),
+      imageUrl: String(b.imageUrl || '').slice(0, 350000),
+    }));
+
+  return {
+    footerSafetyKm: String(config.footerSafetyKm || '').slice(0, 600),
+    footerSafetyEn: String(config.footerSafetyEn || '').slice(0, 600),
+    footerNoteKm: String(config.footerNoteKm || '').slice(0, 200),
+    footerNoteEn: String(config.footerNoteEn || '').slice(0, 200),
+    telegramUrl: String(config.telegramUrl || '').slice(0, 200),
+    telegramHandle: String(config.telegramHandle || '').slice(0, 64),
+    heroBanners: cleanBanners,
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function mergeCatalogWithOverrides(
+  defaults: ProductItem[],
+  cloudDocs: Array<ProductItem & { sortOrder?: number }>,
+): ProductItem[] {
+  const defaultIds = new Set(defaults.map((p) => p.id));
+  const cloudById = new Map<string, ProductItem & { sortOrder?: number }>();
+  for (const item of cloudDocs) {
+    cloudById.set(item.id, item);
+  }
+
+  const mergedDefaults: ProductItem[] = [];
+  for (const base of defaults) {
+    const override = cloudById.get(base.id);
+    if (!override) {
+      mergedDefaults.push(base);
+    } else if (!override.deleted) {
+      mergedDefaults.push({ ...base, ...override });
+    }
+  }
+
+  const customItems = cloudDocs
+    .filter((item) => !defaultIds.has(item.id) && !item.deleted)
+    .sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
+
+  return [...customItems, ...mergedDefaults];
+}
+
+export default function App() {
+  const [locale, setLocale] = useState<Locale>(() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_LOCALE_KEY);
+      return saved === 'en' ? 'en' : 'km';
+    } catch {
+      return 'km';
+    }
+  });
+  const t = COPY[locale];
+
+  const [view, setView] = useState<AppView>('store');
+  const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'deposit'>('overview');
+  const [stockFilter, setStockFilter] = useState<StockFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
+  const [activePromoCode, setActivePromoCode] = useState('');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const [firebaseUser, setFirebaseUser] = useState<UserProfileData | null>(null);
+  const [telegramUser, setTelegramUser] = useState<UserProfileData | null>(() =>
+    safeReadJson<UserProfileData | null>(STORAGE_TG_USER_KEY, null),
+  );
+  const activeUser = firebaseUser ?? telegramUser;
+
+  const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
+    safeReadJson<OrderRecord[]>(STORAGE_ORDERS_KEY, []),
+  );
+  const [cloudOrders, setCloudOrders] = useState<OrderRecord[]>([]);
+  const orders = firebaseUser ? cloudOrders : localOrders;
+
+  const [localTx, setLocalTx] = useState<WalletTransaction[]>(() =>
+    safeReadJson<WalletTransaction[]>(STORAGE_TG_TX_KEY, []),
+  );
+  const [cloudTx, setCloudTx] = useState<WalletTransaction[]>([]);
+  const transactions = firebaseUser ? cloudTx : localTx;
+
+  const [products, setProducts] = useState<ProductItem[]>(() => {
+    const cached = safeReadJson<ProductItem[] | null>(STORAGE_PRODUCTS_KEY, null);
+    if (Array.isArray(cached) && cached.length > 0) {
+      return mergeCatalogWithOverrides(CATALOG_PRODUCTS, cached);
+    }
+    return CATALOG_PRODUCTS;
+  });
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() =>
+    safeReadJson<SiteConfig>(STORAGE_SITE_CONFIG_KEY, DEFAULT_SITE_CONFIG),
+  );
+  const [savingAdmin, setSavingAdmin] = useState(false);
+
+  const [restockAlerts, setRestockAlerts] = useState<string[]>(() =>
+    safeReadJson<string[]>(STORAGE_NOTIFY_KEY, []),
+  );
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const isAdmin = Boolean(
+    firebaseUser &&
+      auth.currentUser?.emailVerified &&
+      isAuthorizedAdminEmail(firebaseUser.email),
+  );
+
+  // Persist locale, local orders, alerts, and telegram demo session
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    try {
+      window.localStorage.setItem(STORAGE_LOCALE_KEY, locale);
+    } catch {
+      // ignore
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(localOrders));
+    } catch {
+      // ignore
+    }
+  }, [localOrders]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_NOTIFY_KEY, JSON.stringify(restockAlerts));
+    } catch {
+      // ignore
+    }
+  }, [restockAlerts]);
+
+  useEffect(() => {
+    try {
+      if (telegramUser) {
+        window.localStorage.setItem(STORAGE_TG_USER_KEY, JSON.stringify(telegramUser));
+      } else {
+        window.localStorage.removeItem(STORAGE_TG_USER_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [telegramUser]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_TG_TX_KEY, JSON.stringify(localTx));
+    } catch {
+      // ignore
+    }
+  }, [localTx]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
+    } catch {
+      // If inline base64 images exceed localStorage quota, cache metadata without giant data URIs
+      try {
+        const slim = products.map((p) =>
+          p.imageUrl && p.imageUrl.startsWith('data:') && p.imageUrl.length > 40000
+            ? { ...p, imageUrl: undefined }
+            : p,
+        );
+        window.localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(slim));
+      } catch {
+        // ignore quota errors; Firestore is the source of truth
+      }
+    }
+  }, [products]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_SITE_CONFIG_KEY, JSON.stringify(siteConfig));
+    } catch {
+      // ignore quota errors; Firestore is the source of truth
+    }
+  }, [siteConfig]);
+
+  // Load public catalog products (including locked/deleted overrides) & siteConfig from Firestore on boot
+  useEffect(() => {
+    let active = true;
+
+    async function loadCloudCatalog() {
+      try {
+        const [productsSnap, configSnap] = await Promise.all([
+          getDocs(query(collection(db, 'products'), limit(100))),
+          getDoc(doc(db, 'siteConfig', 'main')),
+        ]);
+
+        if (!active) return;
+
+        if (!productsSnap.empty) {
+          const cloudDocs: Array<ProductItem & { sortOrder?: number }> = productsSnap.docs.map(
+            (d) => {
+              const data = d.data();
+              return {
+                id: String(data.id ?? d.id),
+                slug: String(data.slug ?? d.id),
+                title: String(data.title ?? ''),
+                subtitle: String(data.subtitle ?? ''),
+                publisher: String(data.publisher ?? 'Sakura'),
+                category: VALID_CATEGORIES.has(data.category as ProductItem['category'])
+                  ? (data.category as ProductItem['category'])
+                  : 'games',
+                stockStatus: data.stockStatus === 'out_of_stock' ? 'out_of_stock' : 'in_stock',
+                locked: Boolean(data.locked),
+                deleted: Boolean(data.deleted),
+                deliveryNote: String(data.deliveryNote ?? ''),
+                needsServerId: Boolean(data.needsServerId),
+                playerIdLabel: String(data.playerIdLabel ?? 'Player ID'),
+                playerIdPlaceholder: String(data.playerIdPlaceholder ?? ''),
+                serverIdPlaceholder: data.serverIdPlaceholder
+                  ? String(data.serverIdPlaceholder)
+                  : undefined,
+                currencyUnit: String(data.currencyUnit ?? 'Credits'),
+                billingMode: data.billingMode as ProductItem['billingMode'],
+                discountPercent:
+                  typeof data.discountPercent === 'number' ? data.discountPercent : undefined,
+                imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+                artworkVariant: VALID_ARTWORK_VARIANTS.has(
+                  data.artworkVariant as ProductItem['artworkVariant'],
+                )
+                  ? (data.artworkVariant as ProductItem['artworkVariant'])
+                  : 'moba',
+                discountTag: data.discountTag ? String(data.discountTag) : undefined,
+                demoDeliveryEmail: data.demoDeliveryEmail
+                  ? String(data.demoDeliveryEmail)
+                  : undefined,
+                demoDeliveryPassword: data.demoDeliveryPassword
+                  ? String(data.demoDeliveryPassword)
+                  : undefined,
+                packages: Array.isArray(data.packages) ? data.packages : [],
+                sortOrder: typeof data.sortOrder === 'number' ? data.sortOrder : undefined,
+              };
+            },
+          );
+          setProducts(mergeCatalogWithOverrides(CATALOG_PRODUCTS, cloudDocs));
+        }
+
+        if (configSnap.exists()) {
+          const cfg = configSnap.data();
+          setSiteConfig({
+            footerSafetyKm: String(cfg.footerSafetyKm ?? DEFAULT_SITE_CONFIG.footerSafetyKm),
+            footerSafetyEn: String(cfg.footerSafetyEn ?? DEFAULT_SITE_CONFIG.footerSafetyEn),
+            footerNoteKm: String(cfg.footerNoteKm ?? DEFAULT_SITE_CONFIG.footerNoteKm),
+            footerNoteEn: String(cfg.footerNoteEn ?? DEFAULT_SITE_CONFIG.footerNoteEn),
+            telegramUrl: String(cfg.telegramUrl ?? DEFAULT_SITE_CONFIG.telegramUrl),
+            telegramHandle: String(cfg.telegramHandle ?? DEFAULT_SITE_CONFIG.telegramHandle),
+            heroBanners: Array.isArray(cfg.heroBanners)
+              ? (cfg.heroBanners as PromoBanner[])
+              : DEFAULT_SITE_CONFIG.heroBanners,
+          });
+        }
+      } catch (err) {
+        console.error('Failed to load cloud catalog/config:', err);
+      }
+    }
+
+    void loadCloudCatalog();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Listen to Firebase Auth state & load user profile / orders / transactions
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (!fbUser) {
+        setFirebaseUser(null);
+        setCloudOrders([]);
+        setCloudTx([]);
+        return;
+      }
+
+      const userPath = `users/${fbUser.uid}`;
+      const ordersPath = `users/${fbUser.uid}/orders`;
+      const txPath = `users/${fbUser.uid}/walletTransactions`;
+
+      try {
+        const userRef = doc(db, 'users', fbUser.uid);
+        const snap = await getDoc(userRef);
+
+        if (snap.exists()) {
+          const data = snap.data();
+          setFirebaseUser({
+            uid: fbUser.uid,
+            displayName: String(data.displayName ?? fbUser.displayName ?? 'Sakura Member'),
+            email: String(data.email ?? fbUser.email ?? ''),
+            photoUrl: String(data.photoUrl ?? fbUser.photoURL ?? ''),
+            provider: 'google',
+            walletBalanceUsd: Number(data.walletBalanceUsd ?? 0),
+          });
+        } else {
+          const newProfile: UserProfileData = {
+            uid: fbUser.uid,
+            displayName: (fbUser.displayName ?? 'Sakura Member').slice(0, 100),
+            email: (fbUser.email ?? '').slice(0, 200),
+            photoUrl: (fbUser.photoURL ?? '').slice(0, 500),
+            provider: 'google',
+            walletBalanceUsd: 0,
+          };
+          await setDoc(userRef, {
+            ...newProfile,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          setFirebaseUser(newProfile);
+        }
+      } catch (err) {
+        console.error('Failed to load or initialize user profile:', err);
+        setFirebaseUser({
+          uid: fbUser.uid,
+          displayName: (fbUser.displayName ?? 'Sakura Member').slice(0, 100),
+          email: (fbUser.email ?? '').slice(0, 200),
+          photoUrl: (fbUser.photoURL ?? '').slice(0, 500),
+          provider: 'google',
+          walletBalanceUsd: 0,
+        });
+        return;
+      }
+
+      // Load recent orders (bounded, path-scoped to authenticated user)
+      try {
+        const ordersSnap = await getDocs(
+          query(collection(db, ordersPath), orderBy('createdAt', 'desc'), limit(40)),
+        );
+        const loadedOrders: OrderRecord[] = ordersSnap.docs.map((d) => {
+          const item = d.data();
+          const ts = item.createdAt?.toDate ? item.createdAt.toDate() : null;
+          return {
+            id: String(item.id),
+            productId: String(item.productId),
+            productTitle: String(item.productTitle),
+            packageLabel: String(item.packageLabel),
+            playerId: String(item.playerId),
+            serverId: item.serverId ? String(item.serverId) : undefined,
+            telegramUsername: item.telegramUsername ? String(item.telegramUsername) : undefined,
+            quantity: Number(item.quantity),
+            subtotalUsd: Number(item.subtotalUsd),
+            discountUsd: Number(item.discountUsd),
+            totalUsd: Number(item.totalUsd),
+            promoCode: item.promoCode ? String(item.promoCode) : undefined,
+            paymentMethod: (item.paymentMethod === 'khqr' || item.paymentMethod === 'wallet'
+              ? item.paymentMethod
+              : 'aba') as PaymentMethodId,
+            buyerName: item.buyerName ? String(item.buyerName) : undefined,
+            verifiedName: item.verifiedName ? String(item.verifiedName) : undefined,
+            monthsSelected:
+              typeof item.monthsSelected === 'number' ? item.monthsSelected : undefined,
+            status:
+              item.status === 'pending' ||
+              item.status === 'checking' ||
+              item.status === 'completed'
+                ? item.status
+                : 'confirmed',
+            createdAt: ts
+              ? ts.toLocaleString('en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })
+              : 'Just now',
+          };
+        });
+        setCloudOrders(loadedOrders);
+      } catch (err) {
+        console.error('Failed to list orders at', ordersPath, err);
+        setCloudOrders([]);
+      }
+
+      // Load recent wallet transactions (bounded, path-scoped to authenticated user)
+      try {
+        const txSnap = await getDocs(
+          query(collection(db, txPath), orderBy('createdAt', 'desc'), limit(40)),
+        );
+        const loadedTx: WalletTransaction[] = txSnap.docs.map((d) => {
+          const item = d.data();
+          const ts = item.createdAt?.toDate ? item.createdAt.toDate() : null;
+          return {
+            id: String(item.id),
+            type: item.type === 'deposit' ? 'deposit' : 'purchase',
+            method: (item.method === 'khqr' || item.method === 'wallet'
+              ? item.method
+              : 'aba') as PaymentMethodId,
+            amountUsd: Number(item.amountUsd),
+            description: String(item.description),
+            createdAt: ts
+              ? ts.toLocaleString('en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })
+              : 'Just now',
+          };
+        });
+        setCloudTx(loadedTx);
+      } catch (err) {
+        console.error('Failed to list wallet transactions at', txPath, err);
+        setCloudTx([]);
+      }
+
+      void userPath;
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    window.setTimeout(() => {
+      setToastMessage((current) => (current === message ? null : current));
+    }, 2800);
+  };
+
+  const storefrontProducts = useMemo(
+    () => products.filter((item) => !item.deleted && !item.locked),
+    [products],
+  );
+
+  const stockCounts = useMemo(() => countByStock(storefrontProducts), [storefrontProducts]);
+
+  const filteredProducts = useMemo(
+    () =>
+      filterProducts(storefrontProducts, {
+        stockFilter,
+        categoryFilter,
+        query: searchQuery,
+      }),
+    [storefrontProducts, stockFilter, categoryFilter, searchQuery],
+  );
+
+  const banners =
+    locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
+
+  const categoryTabs: Array<{ id: CategoryFilter; label: string; icon?: string }> = [
+    { id: 'all', label: t.catalog.all },
+    { id: 'games', label: t.catalog.catGames, icon: MASCOT_SCOOTER_URL },
+    { id: 'pro_apps', label: t.catalog.catProApps, icon: MASCOT_RECEIPT_URL },
+    { id: 'boost', label: t.catalog.catBoost, icon: MASCOT_ROCKET_URL },
+    { id: 'giftcards', label: t.catalog.catGiftCards, icon: MASCOT_WALLET_URL },
+    { id: 'membership', label: t.catalog.catMembership, icon: MASCOT_SCOOTER_URL },
+  ];
+
+  const handleOpenProduct = (product: ProductItem, promoCode = '') => {
+    if (product.locked || product.deleted) return;
+    if (product.stockStatus === 'out_of_stock') {
+      handleToggleRestockAlert(product);
+      return;
+    }
+    setActivePromoCode(promoCode);
+    setSelectedProduct(product);
+    setView('topup');
+  };
+
+  const handleClaimPromo = (banner: PromoBanner) => {
+    const target =
+      storefrontProducts.find((item) => item.id === banner.targetProductId) ??
+      storefrontProducts[0];
+    if (target) handleOpenProduct(target, banner.promoCode);
+  };
+
+  const handleToggleRestockAlert = (product: ProductItem) => {
+    setRestockAlerts((prev) => {
+      if (prev.includes(product.id)) {
+        showToast(t.toasts.alertRemoved(product.title));
+        return prev.filter((id) => id !== product.id);
+      }
+      showToast(t.toasts.alertAdded(product.title));
+      return [...prev, product.id];
+    });
+  };
+
+  const handleGoogleLogin = async () => {
+    const result = await signInWithPopup(auth, googleProvider);
+    setTelegramUser(null);
+    showToast(t.toasts.loginSuccess(result.user.displayName ?? 'Sakura Member'));
+  };
+
+  const handleTelegramLogin = async (displayName: string, handle: string) => {
+    const safeUid = `tg_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
+    const profile: UserProfileData = {
+      uid: safeUid,
+      displayName,
+      email: handle,
+      photoUrl: '',
+      provider: 'telegram',
+      walletBalanceUsd: telegramUser?.walletBalanceUsd ?? 0,
+    };
+    setTelegramUser(profile);
+    showToast(t.toasts.loginSuccess(displayName));
+  };
+
+  const handleSignOut = async () => {
+    if (firebaseUser) {
+      await firebaseSignOut(auth);
+    }
+    setTelegramUser(null);
+    setView('store');
+    showToast(t.toasts.logoutSuccess);
+  };
+
+  const handleDeposit = async (
+    amountUsd: number,
+    method: Exclude<PaymentMethodId, 'wallet'>,
+  ) => {
+    if (!activeUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+
+    const txId = `TX-${Date.now()}`;
+    const desc = t.profile.depositTxDesc(method);
+    const nextBalance = applyWalletDeposit(activeUser.walletBalanceUsd, amountUsd);
+    const nowLabel = new Date().toLocaleString(locale === 'km' ? 'km-KH' : 'en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: 'short',
+    });
+
+    if (firebaseUser) {
+      const path = `users/${firebaseUser.uid}`;
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'users', firebaseUser.uid), {
+          walletBalanceUsd: nextBalance,
+          updatedAt: serverTimestamp(),
+        });
+        batch.set(doc(db, 'users', firebaseUser.uid, 'walletTransactions', txId), {
+          id: txId,
+          ownerId: firebaseUser.uid,
+          type: 'deposit',
+          method,
+          amountUsd,
+          description: desc,
+          createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+
+        setFirebaseUser({ ...firebaseUser, walletBalanceUsd: nextBalance });
+        setCloudTx((prev) => [
+          { id: txId, type: 'deposit', method, amountUsd, description: desc, createdAt: nowLabel },
+          ...prev,
+        ]);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    } else if (telegramUser) {
+      setTelegramUser({ ...telegramUser, walletBalanceUsd: nextBalance });
+      setLocalTx((prev) => [
+        { id: txId, type: 'deposit', method, amountUsd, description: desc, createdAt: nowLabel },
+        ...prev,
+      ]);
+    }
+
+    showToast(t.profile.depositSuccess(formatUsd(amountUsd)));
+  };
+
+  const notifyTelegramNewOrder = async (order: OrderRecord) => {
+    try {
+      const resp = await fetch('/api/telegram/notify-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: order.id,
+          productId: order.productId,
+          productTitle: order.productTitle,
+          packageLabel: order.packageLabel,
+          playerId: order.playerId,
+          serverId: order.serverId,
+          telegramUsername: order.telegramUsername,
+          verifiedName: order.verifiedName,
+          buyerName: order.buyerName ?? activeUser?.displayName,
+          quantity: order.quantity,
+          totalUsd: order.totalUsd,
+          paymentMethod: order.paymentMethod,
+          createdAt: order.createdAt,
+        }),
+      });
+      if (resp.ok) {
+        const data = (await resp.json()) as { sent?: boolean };
+        if (data.sent) {
+          showToast(
+            locale === 'km'
+              ? 'បានផ្ញើការបញ្ជាទិញទៅ Telegram រួចរាល់!'
+              : 'Order notification sent to Telegram!',
+          );
+        }
+      }
+    } catch {
+      // Non-blocking: order remains saved even if Telegram bot isn't configured yet
+    }
+  };
+
+  const handleSaveProduct = async (product: ProductItem, isNew: boolean): Promise<boolean> => {
+    if (!isAdmin) return false;
+    setSavingAdmin(true);
+    try {
+      const cleanId = sanitizeProductId(product.id);
+      const normalized: ProductItem = {
+        ...product,
+        id: cleanId,
+        deleted: false,
+      };
+      const sortOrder = isNew ? -Date.now() : undefined;
+      await setDoc(
+        doc(db, 'products', cleanId),
+        serializeProductForFirestore(normalized, { sortOrder }),
+      );
+      setProducts((prev) => {
+        const exists = prev.some((item) => item.id === cleanId);
+        if (exists) {
+          return prev.map((item) => (item.id === cleanId ? normalized : item));
+        }
+        return [normalized, ...prev];
+      });
+      showToast(t.admin.savedToast);
+      return true;
+    } catch (err) {
+      console.error('Failed to save product:', err);
+      showToast(
+        locale === 'km'
+          ? 'រក្សាទុកទំនិញមិនបានសម្រេច។ សូមពិនិត្យសិទ្ធិ Admin ឬទំហំរូបភាព។'
+          : 'Failed to save product. Please verify admin access or image size.',
+      );
+      return false;
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleToggleLockProduct = async (product: ProductItem): Promise<void> => {
+    if (!isAdmin) return;
+    setSavingAdmin(true);
+    try {
+      const nextLocked = !product.locked;
+      const updated: ProductItem = { ...product, locked: nextLocked, deleted: false };
+      await setDoc(doc(db, 'products', sanitizeProductId(product.id)), serializeProductForFirestore(updated));
+      setProducts((prev) =>
+        prev.map((item) => (item.id === product.id ? updated : item)),
+      );
+      if (nextLocked && selectedProduct?.id === product.id && view === 'topup') {
+        setSelectedProduct(null);
+        setView('store');
+      }
+      showToast(
+        nextLocked
+          ? locale === 'km'
+            ? `បានឡុកលាក់ «${product.title}» ពីទំព័រហាង`
+            : `Locked and hidden "${product.title}" from storefront`
+          : locale === 'km'
+            ? `បានបើកបង្ហាញ «${product.title}» ឡើងវិញ`
+            : `Unlocked "${product.title}" on storefront`,
+      );
+    } catch (err) {
+      console.error('Failed to toggle product lock:', err);
+      showToast(
+        locale === 'km' ? 'មិនអាចប្តូរស្ថានភាពឡុកបានទេ។' : 'Could not update lock state.',
+      );
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteProduct = async (product: ProductItem): Promise<void> => {
+    if (!isAdmin) return;
+    setSavingAdmin(true);
+    try {
+      const cleanId = sanitizeProductId(product.id);
+      // Persist tombstone so default catalog items stay permanently deleted across refreshes
+      await setDoc(
+        doc(db, 'products', cleanId),
+        serializeProductForFirestore({ ...product, id: cleanId, deleted: true }, { forceDeleted: true }),
+      );
+      setProducts((prev) => prev.filter((item) => item.id !== product.id));
+      if (selectedProduct?.id === product.id) {
+        setSelectedProduct(null);
+      }
+      showToast(
+        locale === 'km'
+          ? `បានលុប «${product.title}» ចេញជាអចិន្ត្រៃយ៍`
+          : `Deleted "${product.title}" permanently`,
+      );
+    } catch (err) {
+      console.error('Failed to delete product:', err);
+      showToast(
+        locale === 'km' ? 'លុបទំនិញមិនបានសម្រេច។' : 'Failed to delete product.',
+      );
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleSaveSiteConfig = async (next: SiteConfig): Promise<boolean> => {
+    if (!isAdmin) return false;
+    setSavingAdmin(true);
+    try {
+      await setDoc(doc(db, 'siteConfig', 'main'), serializeSiteConfigForFirestore(next));
+      setSiteConfig(next);
+      showToast(t.admin.savedToast);
+      return true;
+    } catch (err) {
+      console.error('Failed to save siteConfig:', err);
+      showToast(
+        locale === 'km'
+          ? 'រក្សាទុកការកំណត់មិនបានសម្រេច។ សូមពិនិត្យទំហំរូបភាព។'
+          : 'Failed to save site settings. Please check image sizes.',
+      );
+      return false;
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleResetDefaults = async (): Promise<void> => {
+    if (!isAdmin) return;
+    setSavingAdmin(true);
+    try {
+      const snap = await getDocs(query(collection(db, 'products'), limit(100)));
+      const batch = writeBatch(db);
+      for (const d of snap.docs) {
+        batch.delete(d.ref);
+      }
+      batch.set(
+        doc(db, 'siteConfig', 'main'),
+        serializeSiteConfigForFirestore(DEFAULT_SITE_CONFIG),
+      );
+      await batch.commit();
+      setProducts(CATALOG_PRODUCTS);
+      setSiteConfig(DEFAULT_SITE_CONFIG);
+      try {
+        window.localStorage.removeItem(STORAGE_PRODUCTS_KEY);
+        window.localStorage.removeItem(STORAGE_SITE_CONFIG_KEY);
+      } catch {
+        // ignore
+      }
+      showToast(
+        locale === 'km'
+          ? 'បានកំណត់ទំនិញ និងការកំណត់ទៅដើមវិញ'
+          : 'Catalog and settings reset to defaults',
+      );
+    } catch (err) {
+      console.error('Failed to reset defaults:', err);
+      showToast(
+        locale === 'km' ? 'មិនអាចកំណត់ទៅដើមវិញបានទេ។' : 'Could not reset defaults.',
+      );
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleOrderComplete = async (order: OrderRecord) => {
+    const isWalletPay = order.paymentMethod === 'wallet';
+    const txId = `TX-${Date.now()}`;
+    const txDesc = `${order.productTitle} · ${order.packageLabel}`;
+
+    if (firebaseUser) {
+      const path = `users/${firebaseUser.uid}/orders/${order.id}`;
+      try {
+        const batch = writeBatch(db);
+        const orderPayload: Record<string, unknown> = {
+          id: order.id,
+          ownerId: firebaseUser.uid,
+          productId: order.productId,
+          productTitle: order.productTitle,
+          packageLabel: order.packageLabel,
+          playerId: order.playerId,
+          quantity: order.quantity,
+          subtotalUsd: order.subtotalUsd,
+          discountUsd: order.discountUsd,
+          totalUsd: order.totalUsd,
+          paymentMethod: order.paymentMethod,
+          status: 'confirmed',
+          createdAt: serverTimestamp(),
+        };
+        if (order.serverId) orderPayload.serverId = order.serverId;
+        if (order.telegramUsername) {
+          orderPayload.telegramUsername = order.telegramUsername.slice(0, 64);
+        }
+        if (order.promoCode) orderPayload.promoCode = order.promoCode;
+        if (order.buyerName) orderPayload.buyerName = order.buyerName.slice(0, 100);
+        if (order.verifiedName) orderPayload.verifiedName = order.verifiedName.slice(0, 80);
+        if (typeof order.monthsSelected === 'number') {
+          orderPayload.monthsSelected = order.monthsSelected;
+        }
+
+        batch.set(doc(db, 'users', firebaseUser.uid, 'orders', order.id), orderPayload);
+
+        let nextBal = firebaseUser.walletBalanceUsd;
+        if (isWalletPay) {
+          const deducted = applyWalletDeduction(firebaseUser.walletBalanceUsd, order.totalUsd);
+          if (deducted !== null) {
+            nextBal = deducted;
+            batch.update(doc(db, 'users', firebaseUser.uid), {
+              walletBalanceUsd: nextBal,
+              updatedAt: serverTimestamp(),
+            });
+            batch.set(doc(db, 'users', firebaseUser.uid, 'walletTransactions', txId), {
+              id: txId,
+              ownerId: firebaseUser.uid,
+              type: 'purchase',
+              method: 'wallet',
+              amountUsd: order.totalUsd,
+              description: txDesc,
+              createdAt: serverTimestamp(),
+            });
+          }
+        }
+        await batch.commit();
+
+        setCloudOrders((prev) => [order, ...prev]);
+        if (isWalletPay) {
+          setFirebaseUser({ ...firebaseUser, walletBalanceUsd: nextBal });
+          setCloudTx((prev) => [
+            {
+              id: txId,
+              type: 'purchase',
+              method: 'wallet',
+              amountUsd: order.totalUsd,
+              description: txDesc,
+              createdAt: order.createdAt,
+            },
+            ...prev,
+          ]);
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+      void notifyTelegramNewOrder(order);
+      return;
+    }
+
+    // Local / Telegram demo flow
+    setLocalOrders((prev) => [order, ...prev]);
+    if (isWalletPay && telegramUser) {
+      const deducted = applyWalletDeduction(telegramUser.walletBalanceUsd, order.totalUsd);
+      if (deducted !== null) {
+        setTelegramUser({ ...telegramUser, walletBalanceUsd: deducted });
+        setLocalTx((prev) => [
+          {
+            id: txId,
+            type: 'purchase',
+            method: 'wallet',
+            amountUsd: order.totalUsd,
+            description: txDesc,
+            createdAt: order.createdAt,
+          },
+          ...prev,
+        ]);
+      }
+    }
+    void notifyTelegramNewOrder(order);
+  };
+
+  const handleOpenProfile = (tab: 'overview' | 'deposit' = 'overview') => {
+    if (!activeUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setProfileInitialTab(tab);
+    setView('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goHome = () => {
+    setView('store');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClearOrders = () => {
+    if (firebaseUser) return;
+    setLocalOrders([]);
+    showToast(t.toasts.historyCleared);
+  };
+
+  return (
+    <div id="top" className="min-h-screen bg-[#FFF9FB] text-[#2A1121]">
+      {/* Translucent Frosted-Glass Top Bar with Transparent HD Buttons */}
+      <header className="sticky top-0 z-40 border-b border-white/75 bg-gradient-to-r from-[#FFF0F6]/78 via-[#FFF9FB]/74 to-[#FFF0F6]/78 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(179,18,83,0.28)]">
+        <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-3 px-3 sm:gap-6 sm:px-6">
+          {/* Zone 1: HD Logo + Wordmark */}
+          <button
+            type="button"
+            onClick={goHome}
+            className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C9145C]"
+          >
+            <SakuraLogoMark size={34} className="shrink-0 sm:h-9 sm:w-9" />
+            <span className="hd-wordmark font-display text-lg font-bold tracking-tight sm:text-xl">
+              Sakura TopUp
+            </span>
+          </button>
+
+          {/* Zone 2: Transparent frosted-glass nav links (Desktop) */}
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-2 lg:flex"
+          >
+            <button
+              type="button"
+              onClick={goHome}
+              className={`min-h-[38px] cursor-pointer rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                view === 'store' ? 'btn-glass-top-active' : 'btn-glass-top text-[#5C3147]'
+              }`}
+            >
+              {t.nav.home}
+            </button>
+            <a
+              href="#promos"
+              onClick={() => {
+                if (view !== 'store') setView('store');
+              }}
+              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+            >
+              {t.nav.promos}
+            </a>
+            <a
+              href="#catalog"
+              onClick={() => {
+                if (view !== 'store') setView('store');
+              }}
+              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+            >
+              {t.nav.catalog}
+            </a>
+            <a
+              href="#support"
+              onClick={() => {
+                if (view !== 'store') setView('store');
+              }}
+              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+            >
+              {t.nav.support}
+            </a>
+          </nav>
+
+          {/* Zone 3: Language flag switcher + Wallet/History + Login/Profile (never overlaps on mobile!) */}
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Real SVG Flag Switcher */}
+            <button
+              type="button"
+              data-testid="lang-switcher"
+              onClick={() => setLocale((prev) => (prev === 'km' ? 'en' : 'km'))}
+              aria-label={locale === 'km' ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}
+              className="btn-glass-top inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-[#6B1D42] whitespace-nowrap sm:px-3"
+            >
+              {locale === 'km' ? <FlagCambodia className="h-3.5 w-5" /> : <FlagUK className="h-3.5 w-5" />}
+              <span className="font-display">{locale === 'km' ? 'KM' : 'EN'}</span>
+            </button>
+
+            {/* Desktop Orders / Wallet quick button */}
+            {activeUser ? (
+              <button
+                type="button"
+                onClick={() => handleOpenProfile('deposit')}
+                className="btn-glass-top hidden min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold tabular-nums text-[#9B134C] whitespace-nowrap sm:inline-flex"
+              >
+                <Wallet className="h-3.5 w-3.5 text-[#C9145C]" />
+                <span>{formatUsd(activeUser.walletBalanceUsd)}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(true)}
+                className="btn-glass-top hidden min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#6B1D42] whitespace-nowrap sm:inline-flex"
+              >
+                <ShoppingBag className="h-3.5 w-3.5 text-[#C9145C]" />
+                <span>
+                  {t.nav.history}
+                  {orders.length > 0 ? ` (${orders.length})` : ''}
+                </span>
+              </button>
+            )}
+
+            {/* Login / Profile button */}
+            {activeUser ? (
+              <button
+                type="button"
+                onClick={() => handleOpenProfile('overview')}
+                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
+                  view === 'profile' ? 'btn-glass-top-active' : 'btn-glass-top text-[#2A1121]'
+                }`}
+              >
+                <User className="h-3.5 w-3.5 text-[#C9145C]" />
+                <span className="max-w-[82px] truncate sm:max-w-[110px]">
+                  {activeUser.displayName}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="header-login-btn"
+                onClick={() => setAuthModalOpen(true)}
+                className="btn-glass-top inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#9B134C] whitespace-nowrap sm:px-3.5"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[#C9145C]" />
+                <span>{t.nav.login}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Dynamic Full-Page Router */}
+      <main>
+        {view === 'topup' && selectedProduct && (
+          <TopUpPageView
+            product={selectedProduct}
+            initialPromoCode={activePromoCode}
+            user={activeUser}
+            t={t}
+            onBack={goHome}
+            onOrderComplete={handleOrderComplete}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenDeposit={() => handleOpenProfile('deposit')}
+            onOpenLogin={() => setAuthModalOpen(true)}
+          />
+        )}
+
+        {view === 'profile' && activeUser && (
+          <ProfilePageView
+            user={activeUser}
+            orders={orders}
+            transactions={transactions}
+            initialTab={profileInitialTab}
+            isAdmin={isAdmin}
+            t={t}
+            onBack={goHome}
+            onDeposit={handleDeposit}
+            onSignOut={handleSignOut}
+            onOpenAdmin={() => {
+              if (isAdmin) {
+                setView('admin');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          />
+        )}
+
+        {view === 'admin' && isAdmin && firebaseUser && (
+          <AdminPanelView
+            products={products}
+            siteConfig={siteConfig}
+            orders={orders}
+            adminEmail={firebaseUser.email}
+            saving={savingAdmin}
+            t={t}
+            onBack={() => setView('profile')}
+            onSaveProduct={handleSaveProduct}
+            onToggleLockProduct={handleToggleLockProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onSaveSiteConfig={handleSaveSiteConfig}
+            onResetDefaults={handleResetDefaults}
+          />
+        )}
+
+        {view === 'store' && (
+          <>
+            {/* 1. HD Discount Promotional Banner */}
+            <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
+
+            {/* 2. Seamless Zero-Gap Horizontal Product Strip */}
+            <SeamlessMarquee
+              products={storefrontProducts}
+              t={t}
+              onSelectProduct={(p) => handleOpenProduct(p)}
+            />
+
+            {/* 3. Organized Product Catalog with In-Stock / Out-of-Stock Menu */}
+            <section
+              id="catalog"
+              aria-labelledby="catalog-heading"
+              className="mx-auto max-w-[1200px] px-3 py-5 sm:px-6 sm:py-7"
+            >
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2
+                    id="catalog-heading"
+                    className="font-display text-lg font-bold leading-[1.35] tracking-tight text-[#2A1121] sm:text-2xl"
+                  >
+                    {t.catalog.heading}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] leading-[1.5] text-[#6E455C] sm:text-xs">
+                    {t.catalog.subheading}
+                  </p>
+                </div>
+
+                {/* Search input */}
+                <div className="relative w-full sm:w-[250px]">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A4718B]"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label={t.catalog.searchPlaceholder}
+                    placeholder={t.catalog.searchPlaceholder}
+                    className="min-h-[38px] w-full rounded-xl border border-[#EAC0D4] bg-white pr-3 pl-9 text-xs text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                  />
+                </div>
+              </div>
+
+              {/* Filter Toolbar: Stock Menu + Category Tabs */}
+              <div className="mt-4 flex flex-col gap-2.5 border-y border-[#F4D2E2] py-2.5 md:flex-row md:items-center md:justify-between">
+                <div
+                  role="group"
+                  aria-label={t.catalog.stockMenuAria}
+                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#F3C8DB] bg-[#FFF0F6] p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={stockFilter === 'all'}
+                    onClick={() => setStockFilter('all')}
+                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
+                      stockFilter === 'all'
+                        ? 'btn-hd-primary text-white'
+                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
+                    }`}
+                  >
+                    {t.catalog.all} ({stockCounts.all})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={stockFilter === 'in_stock'}
+                    onClick={() => setStockFilter('in_stock')}
+                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
+                      stockFilter === 'in_stock'
+                        ? 'btn-hd-primary text-white'
+                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
+                    }`}
+                  >
+                    {t.catalog.inStock} ({stockCounts.inStock})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={stockFilter === 'out_of_stock'}
+                    onClick={() => setStockFilter('out_of_stock')}
+                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
+                      stockFilter === 'out_of_stock'
+                        ? 'btn-hd-primary text-white'
+                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
+                    }`}
+                  >
+                    {t.catalog.outOfStock} ({stockCounts.outOfStock})
+                  </button>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label={t.catalog.catMenuAria}
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {categoryTabs.map((tab) => {
+                    const active = categoryFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setCategoryFilter(tab.id)}
+                        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+                          active
+                            ? 'border border-[#D81B68] bg-[#FCE4EF] text-[#9B134C] shadow-xs'
+                            : 'border border-transparent bg-white/70 text-[#6E455C] hover:border-[#F3C8DB] hover:bg-[#FFF0F6] hover:text-[#2A1121]'
+                        }`}
+                      >
+                        {tab.icon && (
+                          <img
+                            src={tab.icon}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-5 w-5 shrink-0 object-contain"
+                          />
+                        )}
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Ultra-compact tightly-packed x3 Product Grid (click anywhere on card -> Top-Up!) */}
+              {filteredProducts.length === 0 ? (
+                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#EAC0D4] bg-white px-6 py-10 text-center">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
+                    <Search className="h-4 w-4" />
+                  </div>
+                  <h3 className="mt-3 text-sm font-semibold text-[#2A1121]">
+                    {t.catalog.emptyTitle}
+                  </h3>
+                  <p className="mt-1 text-xs text-[#6E455C]">{t.catalog.emptyDesc}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStockFilter('all');
+                      setCategoryFilter('all');
+                      setSearchQuery('');
+                    }}
+                    className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844]"
+                  >
+                    {t.catalog.showAll}
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6">
+                  {filteredProducts.map((product) => {
+                    const isOut = product.stockStatus === 'out_of_stock';
+                    const minPrice = getStartingPrice(product);
+                    const isNotified = restockAlerts.includes(product.id);
+                    const iceTier = getIceBorderTier(product.discountPercent);
+                    const iceClass = iceTier === 'red' ? 'ice-box-red' : 'ice-box-white';
+
+                    return (
+                      <article
+                        key={product.id}
+                        data-testid={`product-card-${product.id}`}
+                        className={`${iceClass} group flex flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleOpenProduct(product)}
+                          className="flex h-full w-full cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C9145C]"
+                          aria-label={product.title}
+                        >
+                          <div className="relative w-full overflow-hidden">
+                            <ProductArtwork product={product} muted={isOut} />
+                            {(product.discountPercent ?? 0) > 0 && (
+                              <span
+                                className={`absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 font-display text-[9px] font-bold text-white shadow-sm sm:text-[10px] ${
+                                  iceTier === 'red' ? 'bg-[#E11D48]' : 'bg-[#6E455C]/85'
+                                }`}
+                              >
+                                -{product.discountPercent}%
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-1 flex-col p-2 sm:p-2.5">
+                            <h3 className="line-clamp-2 min-h-[2.3em] font-display text-[11px] font-bold leading-[1.28] text-[#2A1121] sm:text-xs">
+                              {product.title}
+                            </h3>
+
+                            <div className="mt-1 flex items-center justify-between gap-1 text-[9px] sm:text-[10px]">
+                              <span className="font-display text-[11px] font-bold tabular-nums text-[#C9145C] sm:text-xs">
+                                {formatUsd(minPrice)}
+                              </span>
+                              <span
+                                className={`inline-flex shrink-0 items-center gap-0.5 font-semibold ${
+                                  isOut ? 'text-[#9B2C4A]' : 'text-[#0E7250]'
+                                }`}
+                              >
+                                {isOut ? (
+                                  isNotified ? (
+                                    <BellRing className="h-2.5 w-2.5" />
+                                  ) : (
+                                    <Bell className="h-2.5 w-2.5" />
+                                  )
+                                ) : null}
+                                <span className="truncate">
+                                  {isOut
+                                    ? isNotified
+                                      ? t.catalog.notified
+                                      : t.catalog.outOfStock
+                                    : t.catalog.inStock}
+                                </span>
+                              </span>
+                            </div>
+
+                            {!isOut && (
+                              <div className="mt-1.5 hidden w-full items-center justify-center gap-1 rounded-lg bg-[#D81B68] py-1 text-[10px] font-semibold text-white transition-colors group-hover:bg-[#B81457] sm:flex">
+                                <ShoppingCart className="h-2.5 w-2.5 shrink-0" />
+                                <span>{t.catalog.buyNow}</span>
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 4. Trust & Payment Support Section */}
+            <section
+              id="support"
+              aria-labelledby="support-heading"
+              className="border-t border-[#F4D0E0] bg-gradient-to-b from-[#FFF3F8] to-[#FFF9FB]"
+            >
+              <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:py-14">
+                <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                  <div>
+                    <h2
+                      id="support-heading"
+                      className="font-display text-2xl font-bold leading-[1.35] text-[#2A1121]"
+                    >
+                      {t.support.heading}
+                    </h2>
+                    <p className="mt-1 text-sm text-[#6E455C]">{t.support.subheading}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <AbaRealLogo className="h-8" />
+                    <KhqrRealLogo className="h-8" />
+                  </div>
+                </div>
+
+                <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[#2A1121]">
+                        {t.support.fastTitle}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                        {t.support.fastDesc}
+                      </p>
+                    </div>
+                    <img
+                      src={MASCOT_SCOOTER_URL}
+                      alt=""
+                      aria-hidden="true"
+                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[#2A1121]">
+                        {t.support.safeTitle}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                        {t.support.safeDesc}
+                      </p>
+                    </div>
+                    <img
+                      src={MASCOT_WALLET_URL}
+                      alt=""
+                      aria-hidden="true"
+                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[#2A1121]">
+                        {t.support.helpTitle}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                        {t.support.helpDesc}
+                      </p>
+                    </div>
+                    <img
+                      src={MASCOT_RECEIPT_URL}
+                      alt=""
+                      aria-hidden="true"
+                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+
+      {/* Half-width crystalline Ice Divider Line above Footer */}
+      <div className="bg-gradient-to-b from-[#FFF9FB] to-white pt-8 pb-4">
+        <div className="ice-divider-half" aria-hidden="true" />
+      </div>
+
+      {/* Redesigned Footer: strictly ABA & KHQR logos, editable safety text, real Telegram support link */}
+      <footer className="bg-white">
+        <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
+          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+            <div className="max-w-lg space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <SakuraLogoMark size={30} />
+                <span className="hd-wordmark font-display text-lg font-bold">Sakura TopUp</span>
+                <span aria-hidden="true" className="text-[#D9A7BC]">
+                  ·
+                </span>
+                <span className="text-xs text-[#6E455C]">
+                  {locale === 'km' ? siteConfig.footerNoteKm : siteConfig.footerNoteEn}
+                </span>
+              </div>
+              <p
+                data-testid="footer-safety-text"
+                className="text-xs leading-[1.7] text-[#6E455C]"
+              >
+                {locale === 'km' ? siteConfig.footerSafetyKm : siteConfig.footerSafetyEn}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-start gap-4 md:items-end">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-[11px] font-semibold text-[#7B4D66]">
+                  {t.support.onlyAcceptedLabel}:
+                </span>
+                <AbaRealLogo className="h-8" />
+                <KhqrRealLogo className="h-8" />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={siteConfig.telegramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="footer-telegram-btn"
+                  className="btn-hd-secondary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-bold text-[#0E5E8A] whitespace-nowrap"
+                >
+                  <TelegramLogoSvg className="h-4 w-4 shrink-0" />
+                  <span>
+                    {t.support.contactTelegram} ({siteConfig.telegramHandle})
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F4CFE0] pt-4 text-[11px] text-[#7B4D66]">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5" />
+              {t.support.hours}
+            </span>
+            <span>© 2026 Sakura TopUp</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Auth Modal (Gmail / Telegram) */}
+      <AuthModal
+        open={authModalOpen}
+        t={t}
+        onClose={() => setAuthModalOpen(false)}
+        onGoogleLogin={handleGoogleLogin}
+        onTelegramLogin={handleTelegramLogin}
+      />
+
+      {/* Order History Drawer */}
+      <OrderHistoryDrawer
+        open={historyOpen}
+        orders={orders}
+        t={t}
+        onClose={() => setHistoryOpen(false)}
+        onClearOrders={handleClearOrders}
+        canClear={!firebaseUser}
+      />
+
+      {/* Transient feedback toast positioned clear of top bar and full-page actions */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-5 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-[#F0BDD3] bg-[#2A1121] px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_28px_-10px_rgba(42,17,33,0.45)] sm:right-6"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF85B8]" />
+          <span className="truncate">{toastMessage}</span>
+        </div>
+      )}
+    </div>
+  );
+}

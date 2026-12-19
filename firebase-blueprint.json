@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile and top-up wallet balance",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["google", "telegram"]
+        },
+        "walletBalanceUsd": {
+          "type": "number",
+          "description": "Current USD wallet balance bounded to 0..100000"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoUrl",
+        "provider",
+        "walletBalanceUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable wallet deposit or top-up purchase ledger entry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["deposit", "purchase"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["khqr", "aba", "wallet"]
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "type", "method", "amountUsd", "description", "createdAt"]
+    },
+    "TopUpOrder": {
+      "title": "TopUpOrder",
+      "description": "Game/digital top-up order record with Telegram handle and fulfillment status",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serverId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "telegramUsername": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "verifiedName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "monthsSelected": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "subtotalUsd": {
+          "type": "number"
+        },
+        "discountUsd": {
+          "type": "number"
+        },
+        "totalUsd": {
+          "type": "number"
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["khqr", "aba", "wallet"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "pending", "checking", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "productId",
+        "productTitle",
+        "packageLabel",
+        "playerId",
+        "quantity",
+        "subtotalUsd",
+        "discountUsd",
+        "totalUsd",
+        "paymentMethod",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront catalog product managed by admins, supporting lock/hide and delete tombstones",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["games", "pro_apps", "boost", "giftcards", "membership"]
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["in_stock", "out_of_stock"]
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "deleted": {
+          "type": "boolean"
+        },
+        "deliveryNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "needsServerId": {
+          "type": "boolean"
+        },
+        "playerIdLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "playerIdPlaceholder": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serverIdPlaceholder": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "currencyUnit": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "billingMode": {
+          "type": "string",
+          "enum": ["standard", "monthly", "fixed_yearly", "boost_link"]
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 350000
+        },
+        "artworkVariant": {
+          "type": "string",
+          "enum": [
+            "moba",
+            "royale",
+            "rpg",
+            "giftcard",
+            "valorant",
+            "roblox",
+            "steam",
+            "starlight",
+            "music",
+            "pro_apps",
+            "boost",
+            "telegram"
+          ]
+        },
+        "discountTag": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "demoDeliveryEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "demoDeliveryPassword": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "packages": {
+          "type": "array"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "subtitle",
+        "publisher",
+        "category",
+        "stockStatus",
+        "deliveryNote",
+        "needsServerId",
+        "playerIdLabel",
+        "playerIdPlaceholder",
+        "currencyUnit",
+        "artworkVariant",
+        "packages",
+        "updatedAt"
+      ]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public hero banners, footer copy, and Telegram support contact",
+      "type": "object",
+      "properties": {
+        "footerSafetyKm": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "footerSafetyEn": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "footerNoteKm": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "footerNoteEn": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "telegramUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "telegramHandle": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "heroBanners": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "footerSafetyKm",
+        "footerSafetyEn",
+        "footerNoteKm",
+        "footerNoteEn",
+        "telegramUrl",
+        "telegramHandle",
+        "heroBanners",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and wallet balance document"
+    },
+    "/users/{userId}/walletTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Owner-only immutable wallet deposit and purchase ledger"
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/TopUpOrder" },
+      "description": "Owner-only top-up orders"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public catalog products managed by verified admins with lock and delete tombstones"
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Public store configuration (hero banners, footer copy, Telegram link)"
+    }
+  }
+}

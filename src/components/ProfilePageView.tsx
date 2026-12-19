@@ -1,0 +1,515 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+  Wallet,
+} from 'lucide-react';
+import { MASCOT_WALLET_URL } from '../data/catalog';
+import type { Translations } from '../lib/i18n';
+import {
+  formatUsd,
+  type OrderRecord,
+  type OrderStatus,
+  type PaymentMethodId,
+  type UserProfileData,
+  type WalletTransaction,
+} from '../utils/storeLogic';
+import {
+  GoogleLogoSvg,
+  PaymentLogo,
+  TelegramLogoSvg,
+} from './BrandLogo';
+import { DeliveryStatusTrack } from './DeliveryStatusTrack';
+import { QrPaymentOverlay } from './QrPaymentOverlay';
+
+interface ProfilePageViewProps {
+  user: UserProfileData;
+  orders: OrderRecord[];
+  transactions: WalletTransaction[];
+  initialTab?: 'overview' | 'deposit';
+  isAdmin?: boolean;
+  t: Translations;
+  onBack: () => void;
+  onDeposit: (amountUsd: number, method: Exclude<PaymentMethodId, 'wallet'>) => Promise<void>;
+  onSignOut: () => Promise<void> | void;
+  onOpenAdmin?: () => void;
+}
+
+const PRESET_AMOUNTS = [5, 10, 20, 50, 100];
+const DEPOSIT_METHODS: Array<{ id: Exclude<PaymentMethodId, 'wallet'>; name: string }> = [
+  { id: 'aba', name: 'ABA QR / Pay' },
+  { id: 'khqr', name: 'KHQR Bakong' },
+];
+
+export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
+  user,
+  orders,
+  transactions,
+  initialTab = 'overview',
+  isAdmin = false,
+  t,
+  onBack,
+  onDeposit,
+  onSignOut,
+  onOpenAdmin,
+}) => {
+  const [tab, setTab] = useState<'overview' | 'deposit'>(initialTab);
+  const [selectedAmount, setSelectedAmount] = useState<number>(10);
+  const [customAmount, setCustomAmount] = useState<string>('');
+  const [depositMethod, setDepositMethod] = useState<Exclude<PaymentMethodId, 'wallet'>>('aba');
+  const [submitting, setSubmitting] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [liveStatuses, setLiveStatuses] = useState<Record<string, OrderStatus>>({});
+  const isKm = t.nav.home === 'ទំព័រដើម';
+
+  useEffect(() => {
+    if (orders.length === 0) return;
+    let active = true;
+    const ids = orders.slice(0, 12).map((o) => o.id).join(',');
+    const loadStatuses = async () => {
+      try {
+        const res = await fetch(`/api/orders/status?ids=${encodeURIComponent(ids)}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          statuses?: Record<string, { status: OrderStatus }>;
+        };
+        if (active && data.statuses) {
+          const map: Record<string, OrderStatus> = {};
+          for (const [k, v] of Object.entries(data.statuses)) {
+            map[k] = v.status;
+          }
+          setLiveStatuses(map);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    void loadStatuses();
+    const timer = window.setInterval(() => {
+      void loadStatuses();
+    }, 6000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [orders]);
+
+  const effectiveAmount = (() => {
+    const parsed = parseFloat(customAmount);
+    if (!Number.isNaN(parsed) && parsed > 0) {
+      return Math.min(5000, Math.round(parsed * 100) / 100);
+    }
+    return selectedAmount;
+  })();
+
+  const handleConfirmDeposit = async () => {
+    if (effectiveAmount <= 0 || submitting) return;
+    setSubmitting(true);
+    try {
+      await onDeposit(effectiveAmount, depositMethod);
+      setQrOpen(false);
+      setCustomAmount('');
+      setTab('overview');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section
+      aria-label={t.profile.title}
+      className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8"
+    >
+      {/* Top navigation row */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span>{t.profile.backToStore}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#9B1C1C] whitespace-nowrap"
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          <span>{t.auth.signOut}</span>
+        </button>
+      </div>
+
+      {/* Hero Profile + Wallet Card */}
+      <div className="overflow-hidden rounded-[30px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-6 shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] sm:p-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            {user.photoUrl ? (
+              <img
+                src={user.photoUrl}
+                alt={user.displayName}
+                referrerPolicy="no-referrer"
+                className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
+              />
+            ) : (
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
+                <User className="h-8 w-8" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#8C1D4E]">
+                {user.provider === 'google' ? (
+                  <GoogleLogoSvg className="h-4 w-4" />
+                ) : (
+                  <TelegramLogoSvg className="h-4 w-4" />
+                )}
+                <span>
+                  {user.provider === 'google'
+                    ? t.profile.providerGoogle
+                    : t.profile.providerTelegram}
+                </span>
+              </div>
+              <h1 className="mt-1 truncate font-display text-2xl font-bold text-[#2A1121]">
+                {user.displayName}
+              </h1>
+              <p className="truncate text-xs text-[#6E455C]">{user.email}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-[24px] border border-white/80 bg-white/75 p-4 backdrop-blur-md sm:gap-4 sm:px-6">
+            <img
+              src={MASCOT_WALLET_URL}
+              alt=""
+              aria-hidden="true"
+              className="animate-mascot-bob hidden h-16 w-auto shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.18)] sm:block"
+            />
+            <div>
+              <div className="text-[11px] font-semibold text-[#7B4D66]">
+                {t.profile.availableBalance}
+              </div>
+              <div
+                data-testid="wallet-balance-display"
+                className="font-display text-3xl font-bold tabular-nums text-[#C9145C]"
+              >
+                {formatUsd(user.walletBalanceUsd)}
+              </div>
+            </div>
+            <div className="h-10 w-px bg-[#F2C8DA]" aria-hidden="true" />
+            <div>
+              <div className="text-[11px] font-semibold text-[#7B4D66]">
+                {t.profile.ordersCountLabel}
+              </div>
+              <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121]">
+                {orders.length}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Dedicated Menu Tabs: Deposit Funds / Profile Overview */}
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => setTab('deposit')}
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold whitespace-nowrap transition-all ${
+              tab === 'deposit' ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+            }`}
+          >
+            <Plus className="h-4 w-4" />
+            <span>{t.profile.depositBtn}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('overview')}
+            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold whitespace-nowrap transition-all ${
+              tab === 'overview' ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+            }`}
+          >
+            <Wallet className="h-4 w-4" />
+            <span>{t.profile.title}</span>
+          </button>
+          {isAdmin && onOpenAdmin && (
+            <button
+              type="button"
+              data-testid="open-admin-btn"
+              onClick={onOpenAdmin}
+              className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#9B134C] whitespace-nowrap transition-all"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>{t.profile.adminPanelBtn}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* DEPOSIT MENU */}
+      {tab === 'deposit' && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 rounded-[28px] border border-[#F3C4D8] bg-white p-6 lg:col-span-7">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#2A1121]">
+                {t.profile.depositMenuTitle}
+              </h2>
+              <p className="mt-1 text-sm text-[#6E455C]">{t.profile.depositMenuSub}</p>
+            </div>
+
+            <div>
+              <div className="mb-2.5 text-xs font-bold text-[#5C3147]">
+                {t.profile.chooseAmount}
+              </div>
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                {PRESET_AMOUNTS.map((amt) => {
+                  const active = !customAmount && selectedAmount === amt;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => {
+                        setCustomAmount('');
+                        setSelectedAmount(amt);
+                      }}
+                      className={`min-h-[48px] cursor-pointer rounded-2xl border font-display text-base font-bold tabular-nums transition-all ${
+                        active
+                          ? 'border-[#D81B68] bg-gradient-to-b from-[#FFF0F6] to-[#FFE0ED] text-[#C9145C] shadow-sm'
+                          : 'border-[#F3CFE0] bg-[#FFFBFD] text-[#2A1121] hover:border-[#E48EB5]'
+                      }`}
+                    >
+                      ${amt}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-3">
+                <label
+                  htmlFor="custom-deposit-input"
+                  className="mb-1 block text-xs font-semibold text-[#5C3147]"
+                >
+                  {t.profile.customAmount}
+                </label>
+                <input
+                  id="custom-deposit-input"
+                  type="number"
+                  min={1}
+                  max={5000}
+                  step="0.01"
+                  value={customAmount}
+                  onChange={(e) => setCustomAmount(e.target.value)}
+                  placeholder="10.00"
+                  className="min-h-[46px] w-full max-w-xs rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-display text-sm font-semibold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2.5 text-xs font-bold text-[#5C3147]">{t.profile.chooseBank}</div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {DEPOSIT_METHODS.map((pm) => {
+                  const active = depositMethod === pm.id;
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setDepositMethod(pm.id)}
+                      className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                        active
+                          ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE]'
+                          : 'border-[#F3CFE0] bg-white hover:border-[#E48EB5]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <PaymentLogo method={pm.id} />
+                        <span className="text-sm font-bold text-[#2A1121]">{pm.name}</span>
+                      </div>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          active
+                            ? 'border-[#D81B68] bg-[#D81B68] text-white'
+                            : 'border-[#E6B8CC] bg-white'
+                        }`}
+                      >
+                        {active && <Check className="h-3 w-3" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 text-center lg:col-span-5">
+            <div className="flex w-full flex-col items-center space-y-3 rounded-[24px] border border-[#F2C3D7] bg-white p-6 shadow-sm">
+              <img
+                src={MASCOT_WALLET_URL}
+                alt=""
+                aria-hidden="true"
+                className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.18)]"
+              />
+              <PaymentLogo method={depositMethod} className="h-9" />
+              <div className="text-xs font-medium text-[#7B4D66]">
+                {t.profile.depositMenuTitle}
+              </div>
+              <div className="font-display text-3xl font-bold tabular-nums text-[#C9145C]">
+                {formatUsd(effectiveAmount)}
+              </div>
+              <p className="max-w-[240px] text-xs leading-relaxed text-[#6E455C]">
+                {t.topup.scanPrompt}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="deposit-pay-btn"
+              disabled={submitting || effectiveAmount <= 0}
+              onClick={() => setQrOpen(true)}
+              className="btn-hd-primary mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              <Wallet className="h-4 w-4" />
+              <span>
+                {t.topup.payBtn} {formatUsd(effectiveAmount)}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <QrPaymentOverlay
+        open={qrOpen}
+        seed={`deposit-${user.uid}-${effectiveAmount}-${depositMethod}`}
+        amountText={formatUsd(effectiveAmount)}
+        merchant="Sakura Wallet"
+        method={depositMethod}
+        title={t.topup.qrOverlayTitle}
+        hint={t.topup.qrScanHint}
+        cancelLabel={t.topup.cancelBtn}
+        confirmLabel={t.topup.confirmPaidBtn}
+        submitting={submitting}
+        onCancel={() => setQrOpen(false)}
+        onConfirm={handleConfirmDeposit}
+      />
+
+      {/* PROFILE OVERVIEW: TRANSACTIONS + ORDERS */}
+      {tab === 'overview' && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#2A1121]">
+              {t.profile.transactionsTitle}
+            </h2>
+            {transactions.length === 0 ? (
+              <div className="mt-4 rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
+                {t.profile.noTransactions}
+              </div>
+            ) : (
+              <div className="mt-4 space-y-2.5">
+                {transactions.map((tx) => {
+                  const isDeposit = tx.type === 'deposit';
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            isDeposit
+                              ? 'bg-[#E6F8F1] text-[#0D7A56]'
+                              : 'bg-[#FFF0F6] text-[#C9145C]'
+                          }`}
+                        >
+                          {isDeposit ? (
+                            <ArrowDownLeft className="h-4 w-4" />
+                          ) : (
+                            <ArrowUpRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-[#2A1121]">
+                            {tx.description}
+                          </div>
+                          <div className="text-[11px] text-[#7B4D66]">{tx.createdAt}</div>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div
+                          className={`font-display text-sm font-bold tabular-nums ${
+                            isDeposit ? 'text-[#0D7A56]' : 'text-[#C9145C]'
+                          }`}
+                        >
+                          {isDeposit ? '+' : '-'}
+                          {formatUsd(tx.amountUsd)}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#2A1121]">
+              {t.profile.recentOrdersTitle}
+            </h2>
+            {orders.length === 0 ? (
+              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
+                <ShoppingBag className="mb-2 h-5 w-5 text-[#C9145C]" />
+                {t.profile.noOrders}
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {orders.slice(0, 6).map((order) => (
+                  <div
+                    key={`${order.id}-${order.createdAt}`}
+                    className="space-y-2.5 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-[#C9145C]">
+                            {order.id}
+                          </span>
+                          {order.telegramUsername && (
+                            <span className="font-mono text-[11px] font-semibold text-[#0284C7]">
+                              {order.telegramUsername}
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-sm font-semibold text-[#2A1121]">
+                          {order.productTitle}
+                        </div>
+                        <div className="text-[11px] text-[#7B4D66]">
+                          {order.packageLabel} × {order.quantity}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-display text-sm font-bold tabular-nums text-[#2A1121]">
+                          {formatUsd(order.totalUsd)}
+                        </div>
+                        <PaymentLogo
+                          method={order.paymentMethod}
+                          className="mt-1 !h-5 !min-w-[42px] !text-[9px]"
+                        />
+                      </div>
+                    </div>
+                    <DeliveryStatusTrack
+                      status={liveStatuses[order.id] ?? order.status}
+                      isKm={isKm}
+                      compact
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

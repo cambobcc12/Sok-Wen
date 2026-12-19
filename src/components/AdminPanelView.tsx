@@ -1,0 +1,1384 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  ImagePlus,
+  Loader2,
+  Lock,
+  Package,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Send,
+  Settings2,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  Unlock,
+  X,
+} from 'lucide-react';
+import { auth } from '../lib/firebase';
+import type { Translations } from '../lib/i18n';
+import {
+  formatUsd,
+  getIceBorderTier,
+  type BillingMode,
+  type OrderRecord,
+  type OrderStatus,
+  type ProductCategory,
+  type ProductItem,
+  type PromoBanner,
+  type SiteConfig,
+  type StockStatus,
+  type TopUpPackage,
+} from '../utils/storeLogic';
+import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
+import { DeliveryStatusTrack } from './DeliveryStatusTrack';
+
+interface AdminPanelViewProps {
+  products: ProductItem[];
+  siteConfig: SiteConfig;
+  orders: OrderRecord[];
+  adminEmail: string;
+  saving?: boolean;
+  t: Translations;
+  onBack: () => void;
+  onSaveProduct: (product: ProductItem, isNew: boolean) => Promise<boolean>;
+  onToggleLockProduct: (product: ProductItem) => Promise<void>;
+  onDeleteProduct: (product: ProductItem) => Promise<void>;
+  onSaveSiteConfig: (next: SiteConfig) => Promise<boolean>;
+  onResetDefaults: () => Promise<void>;
+}
+
+interface TelegramStatusInfo {
+  hasToken: boolean;
+  hasChatId: boolean;
+  configured: boolean;
+  webhookUrl: string;
+  pollingActive: boolean;
+  trackedOrders: number;
+  appUrlConfigured: boolean;
+}
+
+interface ServerTrackedOrder {
+  id: string;
+  productTitle: string;
+  packageLabel: string;
+  playerId: string;
+  serverId?: string;
+  verifiedName?: string;
+  telegramUsername: string;
+  buyerName?: string;
+  quantity: number;
+  totalUsd: number;
+  paymentMethod: string;
+  status: OrderStatus;
+  createdAtIso: string;
+}
+
+type AdminTab = 'products' | 'site' | 'orders';
+
+/** Compress an uploaded image file to a compact JPEG data URL suitable for Firestore docs (<150KB). */
+function compressImageFile(file: File, maxWidth: number, quality = 0.72): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error('File read failed'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function createEmptyProduct(): ProductItem {
+  const id = `item-${Date.now()}`;
+  return {
+    id,
+    slug: id,
+    title: '',
+    subtitle: '',
+    publisher: '',
+    category: 'games',
+    stockStatus: 'in_stock',
+    locked: false,
+    deleted: false,
+    deliveryNote: 'ចូលភ្លាម 1–3 នាទី',
+    needsServerId: false,
+    playerIdLabel: 'Player ID',
+    playerIdPlaceholder: '123456789',
+    currencyUnit: 'Diamonds',
+    billingMode: 'standard',
+    discountPercent: 0,
+    artworkVariant: 'moba',
+    packages: [{ id: `pkg-${Date.now()}`, label: 'Standard Pack', priceUsd: 1.99, popular: true }],
+  };
+}
+
+export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
+  products,
+  siteConfig,
+  orders,
+  adminEmail,
+  saving = false,
+  t,
+  onBack,
+  onSaveProduct,
+  onToggleLockProduct,
+  onDeleteProduct,
+  onSaveSiteConfig,
+  onResetDefaults,
+}) => {
+  const isKm = t.nav.home === 'ទំព័រដើម';
+  const [tab, setTab] = useState<AdminTab>('products');
+  const [editing, setEditing] = useState<ProductItem | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [draftSite, setDraftSite] = useState<SiteConfig>(siteConfig);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Telegram Bot + Live Orders state
+  const [tgStatus, setTgStatus] = useState<TelegramStatusInfo | null>(null);
+  const [tgMessage, setTgMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
+  const [serverOrders, setServerOrders] = useState<ServerTrackedOrder[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraftSite(siteConfig);
+  }, [siteConfig]);
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const token = await auth.currentUser?.getIdToken();
+    return token
+      ? {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        }
+      : { 'Content-Type': 'application/json' };
+  }, []);
+
+  const loadAdminOrdersAndBot = useCallback(async () => {
+    try {
+      const headers = await getAuthHeaders();
+      const [statusRes, ordersRes] = await Promise.all([
+        fetch('/api/admin/telegram-status', { headers }),
+        fetch('/api/admin/orders', { headers }),
+      ]);
+      if (statusRes.ok) {
+        const sData = (await statusRes.json()) as { ok?: boolean } & TelegramStatusInfo;
+        if (sData.ok) {
+          setTgStatus({
+            hasToken: Boolean(sData.hasToken),
+            hasChatId: Boolean(sData.hasChatId),
+            configured: Boolean(sData.configured),
+            webhookUrl: sData.webhookUrl ?? '',
+            pollingActive: Boolean(sData.pollingActive),
+            trackedOrders: Number(sData.trackedOrders ?? 0),
+            appUrlConfigured: Boolean(sData.appUrlConfigured),
+          });
+        }
+      }
+      if (ordersRes.ok) {
+        const oData = (await ordersRes.json()) as { ok?: boolean; orders?: ServerTrackedOrder[] };
+        if (oData.ok && Array.isArray(oData.orders)) {
+          setServerOrders(oData.orders);
+        }
+      }
+    } catch {
+      // ignore transient error
+    }
+  }, [getAuthHeaders]);
+
+  useEffect(() => {
+    if (tab !== 'orders') return;
+    void loadAdminOrdersAndBot();
+    const timer = window.setInterval(() => {
+      void loadAdminOrdersAndBot();
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [tab, loadAdminOrdersAndBot]);
+
+  const handleTestTelegramBot = async () => {
+    setTgBusy(true);
+    setTgMessage(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/telegram-test', { method: 'POST', headers });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (data.ok) {
+        setTgMessage({
+          ok: true,
+          text: isKm
+            ? 'បានផ្ញើសារសាកល្បងទៅ Telegram ជោគជ័យ! សូមពិនិត្យ Telegram របស់អ្នក។'
+            : 'Test message sent! Check your Telegram chat.',
+        });
+      } else {
+        setTgMessage({
+          ok: false,
+          text: data.error ?? 'Failed to send test message.',
+        });
+      }
+    } catch {
+      setTgMessage({ ok: false, text: 'Could not reach server.' });
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const handleRegisterWebhook = async () => {
+    setTgBusy(true);
+    setTgMessage(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/admin/telegram-set-webhook', { method: 'POST', headers });
+      const data = (await res.json()) as { ok?: boolean; webhookUrl?: string; error?: string };
+      if (data.ok) {
+        setTgMessage({
+          ok: true,
+          text: isKm
+            ? `បានភ្ជាប់ Webhook ជោគជ័យ៖ ${data.webhookUrl}`
+            : `Webhook registered: ${data.webhookUrl}`,
+        });
+        await loadAdminOrdersAndBot();
+      } else {
+        setTgMessage({ ok: false, text: data.error ?? 'Failed to register webhook.' });
+      }
+    } catch {
+      setTgMessage({ ok: false, text: 'Could not reach server.' });
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const handleUpdateOrderStatus = async (
+    order: {
+      id: string;
+      productTitle: string;
+      packageLabel: string;
+      playerId: string;
+      telegramUsername?: string;
+      quantity: number;
+      totalUsd: number;
+      paymentMethod: string;
+    },
+    nextStatus: 'checking' | 'completed',
+  ) => {
+    setBusyId(order.id);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          status: nextStatus,
+          productTitle: order.productTitle,
+          packageLabel: order.packageLabel,
+          playerId: order.playerId,
+          telegramUsername: order.telegramUsername ?? '@customer',
+          quantity: order.quantity,
+          totalUsd: order.totalUsd,
+          paymentMethod: order.paymentMethod,
+        }),
+      });
+      if (res.ok) {
+        await loadAdminOrdersAndBot();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleCopyText = (key: string, text: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedId(key);
+    window.setTimeout(() => {
+      setCopiedId((cur) => (cur === key ? null : cur));
+    }, 1500);
+  };
+
+  const visibleProducts = products.filter((p) => !p.deleted);
+
+  // Merge server tracked orders with user's local/Firestore orders so admin sees every order
+  const mergedOrders: Array<{
+    id: string;
+    productTitle: string;
+    packageLabel: string;
+    playerId: string;
+    serverId?: string;
+    telegramUsername?: string;
+    buyerName?: string;
+    quantity: number;
+    totalUsd: number;
+    paymentMethod: string;
+    status: OrderStatus;
+    createdAt: string;
+  }> = (() => {
+    const map = new Map<string, (typeof mergedOrders)[number]>();
+    for (const o of serverOrders) {
+      map.set(o.id, {
+        id: o.id,
+        productTitle: o.productTitle,
+        packageLabel: o.packageLabel,
+        playerId: o.playerId,
+        serverId: o.serverId,
+        telegramUsername: o.telegramUsername,
+        buyerName: o.buyerName,
+        quantity: o.quantity,
+        totalUsd: o.totalUsd,
+        paymentMethod: o.paymentMethod,
+        status: o.status,
+        createdAt: new Date(o.createdAtIso).toLocaleString(isKm ? 'km-KH' : 'en-US', {
+          month: 'short',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      });
+    }
+    for (const o of orders) {
+      if (!map.has(o.id)) {
+        map.set(o.id, {
+          id: o.id,
+          productTitle: o.productTitle,
+          packageLabel: o.packageLabel,
+          playerId: o.playerId,
+          serverId: o.serverId,
+          telegramUsername: o.telegramUsername,
+          buyerName: o.buyerName,
+          quantity: o.quantity,
+          totalUsd: o.totalUsd,
+          paymentMethod: o.paymentMethod,
+          status: o.status,
+          createdAt: o.createdAt,
+        });
+      }
+    }
+    return Array.from(map.values());
+  })();
+
+  const handleOpenAdd = () => {
+    setIsNew(true);
+    setEditing(createEmptyProduct());
+  };
+
+  const handleOpenEdit = (item: ProductItem) => {
+    setIsNew(false);
+    setEditing({
+      ...item,
+      packages: item.packages.map((p) => ({ ...p })),
+    });
+  };
+
+  const handleProductImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !editing) return;
+    setUploadingId('product');
+    try {
+      const dataUrl = await compressImageFile(file, 420, 0.72);
+      setEditing((prev) => (prev ? { ...prev, imageUrl: dataUrl } : prev));
+    } finally {
+      setUploadingId(null);
+      event.target.value = '';
+    }
+  };
+
+  const handleBannerImageUpload = async (
+    bannerId: string,
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploadingId(bannerId);
+    try {
+      const dataUrl = await compressImageFile(file, 860, 0.7);
+      setDraftSite((prev) => ({
+        ...prev,
+        heroBanners: prev.heroBanners.map((b) =>
+          b.id === bannerId ? { ...b, imageUrl: dataUrl } : b,
+        ),
+      }));
+    } finally {
+      setUploadingId(null);
+      event.target.value = '';
+    }
+  };
+
+  const handleSaveEditingProduct = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editing || !editing.title.trim()) return;
+    const cleanPackages = editing.packages.filter((p) => p.label.trim().length > 0);
+    const finalized: ProductItem = {
+      ...editing,
+      title: editing.title.trim(),
+      subtitle: editing.subtitle.trim() || editing.currencyUnit,
+      publisher: editing.publisher.trim() || 'Sakura Store',
+      locked: Boolean(editing.locked),
+      deleted: false,
+      discountPercent: Math.max(0, Math.min(90, Number(editing.discountPercent ?? 0))),
+      packages:
+        cleanPackages.length > 0
+          ? cleanPackages
+          : [{ id: `pkg-${Date.now()}`, label: 'Standard Pack', priceUsd: 1.0, popular: true }],
+    };
+
+    const ok = await onSaveProduct(finalized, isNew);
+    if (ok) {
+      setEditing(null);
+    }
+  };
+
+  const updatePackage = (idx: number, patch: Partial<TopUpPackage>) => {
+    setEditing((prev) => {
+      if (!prev) return prev;
+      const nextPkgs = prev.packages.map((p, i) => (i === idx ? { ...p, ...patch } : p));
+      return { ...prev, packages: nextPkgs };
+    });
+  };
+
+  const addPackageRow = () => {
+    setEditing((prev) =>
+      prev
+        ? {
+            ...prev,
+            packages: [
+              ...prev.packages,
+              { id: `pkg-${Date.now()}`, label: '', priceUsd: 1.99, discountPercent: prev.discountPercent ?? 0 },
+            ],
+          }
+        : prev,
+    );
+  };
+
+  const removePackageRow = (idx: number) => {
+    setEditing((prev) =>
+      prev
+        ? { ...prev, packages: prev.packages.filter((_, i) => i !== idx) }
+        : prev,
+    );
+  };
+
+  const updateBanner = (bannerId: string, patch: Partial<PromoBanner>) => {
+    setDraftSite((prev) => ({
+      ...prev,
+      heroBanners: prev.heroBanners.map((b) => (b.id === bannerId ? { ...b, ...patch } : b)),
+    }));
+  };
+
+  const addBanner = () => {
+    const newBanner: PromoBanner = {
+      id: `banner-${Date.now()}`,
+      kicker: 'ប្រូម៉ូសិនថ្មី',
+      headline: 'បញ្ចុះតម្លៃពិសេស',
+      description: 'ទូទាត់ងាយស្រួលតាម ABA និង KHQR Bakong។',
+      promoCode: 'SAKURA10',
+      discountText: '-10%',
+      ctaLabel: 'ទិញឥឡូវនេះ',
+      targetProductId: visibleProducts[0]?.id ?? 'mlbb',
+      imageUrl: '/src/assets/images/hero_promo_sakura_1797696017566.jpg',
+    };
+    setDraftSite((prev) => ({ ...prev, heroBanners: [...prev.heroBanners, newBanner] }));
+  };
+
+  const removeBanner = (bannerId: string) => {
+    setDraftSite((prev) => ({
+      ...prev,
+      heroBanners: prev.heroBanners.filter((b) => b.id !== bannerId),
+    }));
+  };
+
+  return (
+    <section
+      aria-label={t.admin.title}
+      data-testid="admin-panel"
+      className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8"
+    >
+      {/* Top row */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap"
+        >
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span>{t.admin.backToProfile}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            void onResetDefaults();
+          }}
+          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-semibold text-[#9B1C1C] whitespace-nowrap disabled:opacity-50"
+        >
+          <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+          <span>{t.admin.resetDefaults}</span>
+        </button>
+      </div>
+
+      {/* Header card */}
+      <div className="rounded-[28px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-sm">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="font-display text-2xl font-bold text-[#2A1121]">{t.admin.title}</h1>
+              <p className="text-xs text-[#6E455C]">
+                {t.admin.subtitle} ({adminEmail})
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'products', label: t.admin.tabProducts, Icon: Package },
+                { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
+                { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold whitespace-nowrap ${
+                  tab === id ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* TAB 1: PRODUCTS CRUD + PERSISTENT LOCK/HIDE */}
+      {tab === 'products' && (
+        <div className="mt-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#6E455C]">
+              <span className="ice-box-red rounded-lg px-2.5 py-1 text-[#B91C1C]">
+                {t.admin.redIceHint}
+              </span>
+              <span className="ice-box-white rounded-lg px-2.5 py-1 text-[#5C3147]">
+                {t.admin.whiteIceHint}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-semibold text-[#B45309]">
+                <Lock className="h-3 w-3" />
+                <span>
+                  {isKm ? 'ចុចរូបសោ ដើម្បីឡុក/លាក់ទំនិញជាអចិន្ត្រៃយ៍' : 'Tap lock to hide permanently'}
+                </span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="btn-hd-primary inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{t.admin.addProduct}</span>
+            </button>
+          </div>
+
+          {editing && (
+            <form
+              onSubmit={(e) => {
+                void handleSaveEditingProduct(e);
+              }}
+              className="rounded-[26px] border border-[#E7B5CD] bg-white p-5 shadow-[0_14px_34px_-22px_rgba(179,18,83,0.28)] sm:p-6"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="font-display text-lg font-bold text-[#2A1121]">
+                  {isNew ? t.admin.addProduct : t.admin.editProduct}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Title</label>
+                  <input
+                    required
+                    type="text"
+                    value={editing.title}
+                    onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Subtitle</label>
+                  <input
+                    type="text"
+                    value={editing.subtitle}
+                    onChange={(e) => setEditing({ ...editing, subtitle: e.target.value })}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Publisher</label>
+                  <input
+                    type="text"
+                    value={editing.publisher}
+                    onChange={(e) => setEditing({ ...editing, publisher: e.target.value })}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Category</label>
+                  <select
+                    value={editing.category}
+                    onChange={(e) => {
+                      const cat = e.target.value as ProductCategory;
+                      setEditing({
+                        ...editing,
+                        category: cat,
+                        artworkVariant:
+                          cat === 'pro_apps' ? 'pro_apps' : cat === 'boost' ? 'boost' : editing.artworkVariant,
+                      });
+                    }}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
+                  >
+                    <option value="games">Games</option>
+                    <option value="pro_apps">Pro Apps</option>
+                    <option value="boost">Boost Services</option>
+                    <option value="giftcards">Gift Cards</option>
+                    <option value="membership">Membership</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Artwork Style</label>
+                  <select
+                    value={editing.artworkVariant}
+                    onChange={(e) =>
+                      setEditing({
+                        ...editing,
+                        artworkVariant: e.target.value as ProductItem['artworkVariant'],
+                      })
+                    }
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
+                  >
+                    <option value="moba">MOBA / Arena</option>
+                    <option value="royale">Battle Royale</option>
+                    <option value="rpg">Fantasy RPG</option>
+                    <option value="telegram">Telegram</option>
+                    <option value="pro_apps">Pro Apps</option>
+                    <option value="boost">Social Boost</option>
+                    <option value="giftcard">Gift Card</option>
+                    <option value="valorant">Battle Pass</option>
+                    <option value="steam">Riot / Steam</option>
+                    <option value="roblox">Roblox</option>
+                    <option value="starlight">Starlight VIP</option>
+                    <option value="music">Music / Media</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Billing Mode</label>
+                  <select
+                    value={editing.billingMode ?? 'standard'}
+                    onChange={(e) =>
+                      setEditing({ ...editing, billingMode: e.target.value as BillingMode })
+                    }
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
+                  >
+                    <option value="standard">Standard (Game ID)</option>
+                    <option value="monthly">Pro App (Monthly Picker)</option>
+                    <option value="fixed_yearly">Pro App (Fixed 1-Year)</option>
+                    <option value="boost_link">Boost (Link / @username)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Stock Status</label>
+                  <select
+                    value={editing.stockStatus}
+                    onChange={(e) =>
+                      setEditing({ ...editing, stockStatus: e.target.value as StockStatus })
+                    }
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
+                  >
+                    <option value="in_stock">In Stock</option>
+                    <option value="out_of_stock">Out of Stock</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ស្ថានភាពបង្ហាញលើហាង (Lock)' : 'Store Visibility (Lock)'}
+                  </label>
+                  <select
+                    value={editing.locked ? 'locked' : 'visible'}
+                    onChange={(e) =>
+                      setEditing({ ...editing, locked: e.target.value === 'locked' })
+                    }
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
+                  >
+                    <option value="visible">{isKm ? 'បង្ហាញលើហាង (Open)' : 'Visible in store'}</option>
+                    <option value="locked">{isKm ? 'បានឡុក / លាក់ពីហាង (Locked)' : 'Locked / Hidden'}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    Discount % (Ice: {getIceBorderTier(editing.discountPercent) === 'red' ? 'Red' : 'White'})
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={90}
+                    value={editing.discountPercent ?? 0}
+                    onChange={(e) =>
+                      setEditing({ ...editing, discountPercent: Number(e.target.value) })
+                    }
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Currency Unit</label>
+                  <input
+                    type="text"
+                    value={editing.currencyUnit}
+                    onChange={(e) => setEditing({ ...editing, currencyUnit: e.target.value })}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                  />
+                </div>
+
+                {/* Upload image from device */}
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    Product Image
+                  </label>
+                  <label className="btn-hd-secondary inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-[#7D1844]">
+                    <ImagePlus className="h-4 w-4" />
+                    <span>
+                      {uploadingId === 'product' ? 'Compressing...' : t.admin.uploadImage}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        void handleProductImageUpload(e);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-end">
+                  <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 text-xs font-semibold text-[#5C3147]">
+                    <input
+                      type="checkbox"
+                      checked={editing.needsServerId}
+                      onChange={(e) =>
+                        setEditing({ ...editing, needsServerId: e.target.checked })
+                      }
+                      className="h-4 w-4 accent-[#D81B68]"
+                    />
+                    <span>{isKm ? 'ត្រូវការ Server / Zone ID' : 'Requires Server / Zone ID'}</span>
+                  </label>
+                </div>
+
+                {editing.category === 'pro_apps' && (
+                  <>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                        Demo Delivery Gmail
+                      </label>
+                      <input
+                        type="email"
+                        value={editing.demoDeliveryEmail ?? ''}
+                        onChange={(e) =>
+                          setEditing({ ...editing, demoDeliveryEmail: e.target.value })
+                        }
+                        className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                        Demo Delivery Password
+                      </label>
+                      <input
+                        type="text"
+                        value={editing.demoDeliveryPassword ?? ''}
+                        onChange={(e) =>
+                          setEditing({ ...editing, demoDeliveryPassword: e.target.value })
+                        }
+                        className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {editing.imageUrl && (
+                <div className="mt-3 flex items-center gap-3">
+                  <img
+                    src={editing.imageUrl}
+                    alt=""
+                    className="h-16 w-24 rounded-xl border border-[#EAC0D4] object-cover"
+                  />
+                  <span className="text-[11px] text-[#7B4D66]">{t.admin.imageHint}</span>
+                </div>
+              )}
+
+              {/* Packages editor */}
+              <div className="mt-5 border-t border-[#F4D2E2] pt-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#2A1121]">Packages</span>
+                  <button
+                    type="button"
+                    onClick={addPackageRow}
+                    className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#7D1844]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Package
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {editing.packages.map((pkg, idx) => (
+                    <div key={pkg.id} className="grid grid-cols-12 items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Label"
+                        value={pkg.label}
+                        onChange={(e) => updatePackage(idx, { label: e.target.value })}
+                        className="col-span-5 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Price $"
+                        value={pkg.priceUsd}
+                        onChange={(e) =>
+                          updatePackage(idx, { priceUsd: Number(e.target.value) })
+                        }
+                        className="col-span-3 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
+                      />
+                      <input
+                        type="number"
+                        placeholder="Disc %"
+                        value={pkg.discountPercent ?? 0}
+                        onChange={(e) =>
+                          updatePackage(idx, { discountPercent: Number(e.target.value) })
+                        }
+                        className="col-span-2 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removePackageRow(idx)}
+                        className="col-span-2 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-hd-primary inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl px-5 text-xs font-bold text-white disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  <span>{saving ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : t.admin.saveProduct}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="btn-hd-secondary inline-flex min-h-[42px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844]"
+                >
+                  {t.admin.cancel}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleProducts.map((item) => {
+              const tier = getIceBorderTier(item.discountPercent);
+              const isLocked = Boolean(item.locked);
+              return (
+                <div
+                  key={item.id}
+                  data-testid={`admin-product-${item.id}`}
+                  className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${
+                    isLocked
+                      ? 'border-2 border-[#F59E0B]/70 bg-[#FFFBEB]/90'
+                      : tier === 'red'
+                        ? 'ice-box-red'
+                        : 'ice-box-white'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                      <span className="uppercase text-[#7B4D66]">{item.category}</span>
+                      <span
+                        className={
+                          item.stockStatus === 'in_stock' ? 'text-[#0E7250]' : 'text-[#9B1C1C]'
+                        }
+                      >
+                        {item.stockStatus === 'in_stock' ? 'In Stock' : 'Out'}
+                      </span>
+                      {isLocked && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[#B45309]">
+                          <Lock className="h-2.5 w-2.5" />
+                          {isKm ? 'បានឡុក' : 'LOCKED'}
+                        </span>
+                      )}
+                      {(item.discountPercent ?? 0) > 0 && (
+                        <span className="text-[#D61C4E]">-{item.discountPercent}%</span>
+                      )}
+                    </div>
+                    <div className={`truncate text-sm font-bold ${isLocked ? 'text-[#92400E]' : 'text-[#2A1121]'}`}>
+                      {item.title}
+                    </div>
+                    <div className="text-[11px] text-[#7B4D66]">
+                      {item.packages.length} pkg · {item.billingMode ?? 'standard'}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      data-testid={`lock-product-${item.id}`}
+                      onClick={() => {
+                        void onToggleLockProduct(item);
+                      }}
+                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition-colors ${
+                        isLocked
+                          ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#B45309]'
+                          : 'border-[#EAC0D4] bg-white text-[#7D1844] hover:bg-[#FFF0F6]'
+                      }`}
+                      title={isLocked ? (isKm ? 'ដោះសោបង្ហាញវិញ' : 'Unlock & show') : (isKm ? 'ឡុក/លាក់ពីហាង' : 'Lock & hide')}
+                      aria-label={isLocked ? `Unlock ${item.title}` : `Lock ${item.title}`}
+                    >
+                      {isLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(item)}
+                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                      aria-label={`Edit ${item.title}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        void onDeleteProduct(item);
+                      }}
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                      aria-label={`Delete ${item.title}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: HERO BANNERS FILE UPLOAD & FOOTER TEXT */}
+      {tab === 'site' && (
+        <div className="mt-6 space-y-6">
+          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-[#2A1121]">
+                {t.admin.bannersTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={addBanner}
+                className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#7D1844]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Banner
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {draftSite.heroBanners.map((b) => (
+                <div
+                  key={b.id}
+                  className="grid grid-cols-1 gap-4 rounded-2xl border border-[#F3CFE0] bg-[#FFFBFD] p-4 md:grid-cols-12"
+                >
+                  <div className="space-y-2 md:col-span-4">
+                    <img
+                      src={b.imageUrl}
+                      alt={b.headline}
+                      className="aspect-[16/9] w-full rounded-xl border border-[#EAC0D4] object-cover"
+                    />
+                    <label className="btn-hd-secondary inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-[#7D1844]">
+                      <ImagePlus className="h-4 w-4" />
+                      <span>
+                        {uploadingId === b.id ? 'Compressing...' : t.admin.uploadImage}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          void handleBannerImageUpload(b.id, e);
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-8">
+                    <input
+                      type="text"
+                      value={b.kicker}
+                      onChange={(e) => updateBanner(b.id, { kicker: e.target.value })}
+                      placeholder="Kicker"
+                      className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={b.discountText}
+                      onChange={(e) => updateBanner(b.id, { discountText: e.target.value })}
+                      placeholder="-20%"
+                      className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={b.headline}
+                      onChange={(e) => updateBanner(b.id, { headline: e.target.value })}
+                      placeholder="Headline"
+                      className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs sm:col-span-2"
+                    />
+                    <textarea
+                      rows={2}
+                      value={b.description}
+                      onChange={(e) => updateBanner(b.id, { description: e.target.value })}
+                      placeholder="Description"
+                      className="rounded-xl border border-[#EAC0D4] bg-white p-2.5 text-xs sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={b.promoCode}
+                      onChange={(e) => updateBanner(b.id, { promoCode: e.target.value })}
+                      placeholder="Promo Code"
+                      className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 font-mono text-xs"
+                    />
+                    {draftSite.heroBanners.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeBanner(b.id)}
+                        className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-3 text-xs font-semibold text-[#9B1C1C]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            <h2 className="mb-4 font-display text-lg font-bold text-[#2A1121]">
+              {t.admin.footerTitle}
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  Footer Safety Description (KM)
+                </label>
+                <textarea
+                  rows={3}
+                  value={draftSite.footerSafetyKm}
+                  onChange={(e) => setDraftSite({ ...draftSite, footerSafetyKm: e.target.value })}
+                  className="w-full rounded-xl border border-[#EAC0D4] p-3 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  Footer Safety Description (EN)
+                </label>
+                <textarea
+                  rows={3}
+                  value={draftSite.footerSafetyEn}
+                  onChange={(e) => setDraftSite({ ...draftSite, footerSafetyEn: e.target.value })}
+                  className="w-full rounded-xl border border-[#EAC0D4] p-3 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  Telegram Support URL
+                </label>
+                <input
+                  type="url"
+                  value={draftSite.telegramUrl}
+                  onChange={(e) => setDraftSite({ ...draftSite, telegramUrl: e.target.value })}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  Telegram Handle
+                </label>
+                <input
+                  type="text"
+                  value={draftSite.telegramHandle}
+                  onChange={(e) => setDraftSite({ ...draftSite, telegramHandle: e.target.value })}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-xs"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                void onSaveSiteConfig(draftSite);
+              }}
+              className="btn-hd-primary mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-6 text-sm font-bold text-white disabled:opacity-60"
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              <span>{t.admin.saveSiteBtn}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: TELEGRAM BOT FULFILLMENT & ORDERS LIST */}
+      {tab === 'orders' && (
+        <div className="mt-6 space-y-5">
+          {/* Telegram Bot Connection Card */}
+          <div className="rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] to-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <TelegramLogoSvg className="mt-0.5 h-9 w-9 shrink-0" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
+                    {isKm ? 'Telegram Bot ជូនដំណឹងការបញ្ជាទិញ' : 'Telegram Order Notification Bot'}
+                  </h2>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#0369A1]">
+                    {tgStatus?.configured
+                      ? isKm
+                        ? `បានភ្ជាប់រួចរាល់ · ពេលភ្ញៀវទិញនឹងលោត ID + Username + ប៊ូតុង ២ មក Telegram (${tgStatus.webhookUrl ? 'Webhook Active' : tgStatus.pollingActive ? 'Live Polling Active' : 'Ready'})`
+                        : `Connected · New orders arrive with ID, Telegram username & inline buttons (${tgStatus.webhookUrl ? 'Webhook Active' : tgStatus.pollingActive ? 'Live Polling Active' : 'Ready'}).`
+                      : isKm
+                        ? 'សូមបន្ថែម TELEGRAM_BOT_TOKEN និង TELEGRAM_ADMIN_CHAT_ID នៅក្នុង AI Studio → Secrets ដើម្បីឱ្យសារលោតចូល Bot Telegram។'
+                        : 'Add TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID in AI Studio → Secrets to receive live order alerts.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={tgBusy}
+                  onClick={() => {
+                    void loadAdminOrdersAndBot();
+                  }}
+                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#0C4A6E]"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${tgBusy ? 'animate-spin' : ''}`} />
+                  <span>{isKm ? 'ទាញថ្មី' : 'Refresh'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={tgBusy || !tgStatus?.configured}
+                  onClick={() => {
+                    void handleTestTelegramBot();
+                  }}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-3.5 text-xs font-bold text-white transition hover:bg-[#0369A1] disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{isKm ? 'សាកល្បង Bot' : 'Test Bot'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={tgBusy || !tgStatus?.hasToken || !tgStatus?.appUrlConfigured}
+                  onClick={() => {
+                    void handleRegisterWebhook();
+                  }}
+                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#0C4A6E] disabled:opacity-50"
+                >
+                  <span>{isKm ? 'ភ្ជាប់ Webhook' : 'Register Webhook'}</span>
+                </button>
+              </div>
+            </div>
+
+            {tgMessage && (
+              <div
+                className={`mt-3 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  tgMessage.ok
+                    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+                    : 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                }`}
+              >
+                {tgMessage.text}
+              </div>
+            )}
+          </div>
+
+          {/* Orders List with Delivery Truck Tracker & 2 Synced Buttons */}
+          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            {mergedOrders.length === 0 ? (
+              <p className="py-10 text-center text-sm text-[#6E455C]">{t.admin.noOrders}</p>
+            ) : (
+              <div className="space-y-4">
+                {mergedOrders.map((order) => {
+                  const idFull = order.serverId
+                    ? `${order.playerId} (${order.serverId})`
+                    : order.playerId;
+                  const isDone = order.status === 'completed';
+                  const isChecking = order.status === 'checking';
+                  const isBusy = busyId === order.id;
+
+                  return (
+                    <div
+                      key={`${order.id}-${order.createdAt}`}
+                      className="space-y-3 rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <span className="font-mono font-bold text-[#C9145C]">{order.id}</span>
+                            <span className="text-[#7B4D66]">{order.createdAt}</span>
+                            {order.buyerName && (
+                              <span className="font-semibold text-[#5C3147]">· {order.buyerName}</span>
+                            )}
+                          </div>
+                          <div className="text-sm font-bold text-[#2A1121]">
+                            {order.productTitle} — {order.packageLabel} × {order.quantity}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAC0D4] bg-white px-2 py-0.5 font-mono font-semibold text-[#2A1121]">
+                              <span>ID: {idFull}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyText(`id-${order.id}`, order.playerId)}
+                                className="cursor-pointer text-[#C9145C] hover:text-[#9B134C]"
+                                title="Copy Player ID"
+                              >
+                                {copiedId === `id-${order.id}` ? (
+                                  <Check className="h-3 w-3 text-[#059669]" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            </span>
+                            {order.telegramUsername && (
+                              <a
+                                href={`https://t.me/${encodeURIComponent(order.telegramUsername.replace(/^@+/, ''))}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2 py-0.5 font-mono font-semibold text-[#0284C7] hover:underline"
+                              >
+                                <TelegramLogoSvg className="h-3.5 w-3.5" />
+                                <span>{order.telegramUsername}</span>
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <PaymentLogo
+                            method={
+                              order.paymentMethod === 'khqr' || order.paymentMethod === 'wallet'
+                                ? order.paymentMethod
+                                : 'aba'
+                            }
+                            className="h-6"
+                          />
+                          <span className="font-display text-base font-bold tabular-nums text-[#C9145C]">
+                            {formatUsd(order.totalUsd)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <DeliveryStatusTrack status={order.status} isKm={isKm} compact />
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!isDone && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy || isChecking}
+                              onClick={() => {
+                                void handleUpdateOrderStatus(order, 'checking');
+                              }}
+                              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F59E0B] bg-[#FFFBEB] px-3 text-xs font-bold text-[#B45309] transition hover:bg-[#FEF3C7] disabled:opacity-55"
+                            >
+                              <Truck className="h-3.5 w-3.5" />
+                              <span>
+                                {isKm ? 'ទំនិញរបស់អ្នកកំពុងទិញ' : 'Mark Checking'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => {
+                                void handleUpdateOrderStatus(order, 'completed');
+                              }}
+                              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#059669] px-3 text-xs font-bold text-white transition hover:bg-[#047857] disabled:opacity-55"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>{isKm ? 'រួចរាល់' : 'Mark Completed'}</span>
+                            </button>
+                          </>
+                        )}
+                        {isDone && (
+                          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-xs font-bold text-[#047857]">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>
+                              {isKm
+                                ? 'User ម្នាក់នេះអ្នកបានទិញឱ្យរួចហើយ'
+                                : 'Already fulfilled for this user'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

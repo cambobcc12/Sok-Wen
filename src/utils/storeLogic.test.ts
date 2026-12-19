@@ -1,0 +1,260 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyWalletDeduction,
+  applyWalletDeposit,
+  calculatePriceBreakdown,
+  canPayWithWallet,
+  checkAccountFormat,
+  countByStock,
+  filterProducts,
+  formatUsd,
+  generateOrderId,
+  getEffectiveDiscountPercent,
+  getIceBorderTier,
+  getOrderDeliveryMeta,
+  getStartingPrice,
+  normalizeTelegramUsername,
+  validateTopUpForm,
+  type ProductItem,
+} from './storeLogic';
+
+const sampleProducts: ProductItem[] = [
+  {
+    id: 'mlbb',
+    slug: 'mobile-legends',
+    title: 'Mobile Legends',
+    subtitle: 'បញ្ចូលពេជ្រ Bang Bang',
+    publisher: 'Moonton',
+    category: 'games',
+    stockStatus: 'in_stock',
+    deliveryNote: 'ចូលភ្លាម 1–3 នាទី',
+    needsServerId: true,
+    playerIdLabel: 'Player ID',
+    playerIdPlaceholder: '123456789',
+    serverIdPlaceholder: '2045',
+    currencyUnit: 'Diamonds',
+    artworkVariant: 'moba',
+    packages: [
+      { id: 'p1', label: '86 Diamonds', priceUsd: 1.5 },
+      { id: 'p2', label: '172 Diamonds', priceUsd: 2.9 },
+    ],
+  },
+  {
+    id: 'ff',
+    slug: 'free-fire',
+    title: 'Free Fire',
+    subtitle: 'ពេជ្រ Garena',
+    publisher: 'Garena',
+    category: 'games',
+    stockStatus: 'out_of_stock',
+    deliveryNote: 'អស់ស្តុបបណ្តោះអាសន្ន',
+    needsServerId: false,
+    playerIdLabel: 'Player ID',
+    playerIdPlaceholder: '987654321',
+    currencyUnit: 'Diamonds',
+    artworkVariant: 'royale',
+    packages: [{ id: 'p3', label: '100 Diamonds', priceUsd: 1.0 }],
+  },
+  {
+    id: 'steam',
+    slug: 'steam-card',
+    title: 'Steam Gift Card',
+    subtitle: 'កាតកាដូឌីជីថល',
+    publisher: 'Valve',
+    category: 'giftcards',
+    stockStatus: 'in_stock',
+    deliveryNote: 'ផ្ញើកូដភ្លាមៗ',
+    needsServerId: false,
+    playerIdLabel: 'អ៊ីមែលទទួលកូដ',
+    playerIdPlaceholder: 'name@example.com',
+    currencyUnit: 'USD Code',
+    artworkVariant: 'giftcard',
+    packages: [{ id: 'p4', label: '$10 Steam Wallet', priceUsd: 10.0 }],
+  },
+];
+
+test('countByStock returns accurate counts', () => {
+  assert.deepEqual(countByStock(sampleProducts), {
+    all: 3,
+    inStock: 2,
+    outOfStock: 1,
+  });
+});
+
+test('filterProducts filters by stock status, category, and search query', () => {
+  const inStockOnly = filterProducts(sampleProducts, {
+    stockFilter: 'in_stock',
+    categoryFilter: 'all',
+    query: '',
+  });
+  assert.equal(inStockOnly.length, 2);
+
+  const outOfStockOnly = filterProducts(sampleProducts, {
+    stockFilter: 'out_of_stock',
+    categoryFilter: 'all',
+    query: '',
+  });
+  assert.deepEqual(
+    outOfStockOnly.map((item) => item.id),
+    ['ff'],
+  );
+
+  const searchMatch = filterProducts(sampleProducts, {
+    stockFilter: 'all',
+    categoryFilter: 'giftcards',
+    query: 'valve',
+  });
+  assert.deepEqual(
+    searchMatch.map((item) => item.id),
+    ['steam'],
+  );
+});
+
+test('getStartingPrice picks lowest package price', () => {
+  assert.equal(getStartingPrice(sampleProducts[0]), 1.5);
+  assert.equal(formatUsd(getStartingPrice(sampleProducts[0])), '$1.50');
+});
+
+test('calculatePriceBreakdown applies valid promos and enforces minimum spend', () => {
+  const valid10 = calculatePriceBreakdown(5.0, 2, 'sakura10');
+  assert.equal(valid10.subtotalUsd, 10.0);
+  assert.equal(valid10.discountUsd, 1.0);
+  assert.equal(valid10.totalUsd, 9.0);
+  assert.equal(valid10.appliedCode, 'SAKURA10');
+  assert.equal(valid10.promoError, null);
+
+  const underMin = calculatePriceBreakdown(4.0, 1, 'PINK20');
+  assert.equal(underMin.discountUsd, 0);
+  assert.equal(underMin.appliedCode, null);
+  assert.ok(underMin.promoError);
+
+  const invalid = calculatePriceBreakdown(5.0, 1, 'NOPE99');
+  assert.equal(invalid.totalUsd, 5.0);
+  assert.ok(invalid.promoError);
+});
+
+test('validateTopUpForm enforces Player ID and optional Server ID', () => {
+  assert.equal(
+    validateTopUpForm({ playerId: '12', serverId: '', needsServerId: true }).valid,
+    false,
+  );
+  assert.equal(
+    validateTopUpForm({ playerId: '123456', serverId: '', needsServerId: true }).valid,
+    false,
+  );
+  assert.equal(
+    validateTopUpForm({ playerId: '123456', serverId: '2045', needsServerId: true }).valid,
+    true,
+  );
+  assert.equal(
+    validateTopUpForm({ playerId: '123456', needsServerId: false }).valid,
+    true,
+  );
+});
+
+test('generateOrderId produces deterministic SK-XXXX format', () => {
+  assert.match(generateOrderId(42), /^SK-\d{4}$/);
+  assert.equal(generateOrderId(42), 'SK-1042');
+});
+
+test('wallet helpers enforce deposit bounds and non-negative deductions', () => {
+  assert.equal(applyWalletDeposit(5, 10), 15);
+  assert.equal(applyWalletDeposit(0, 9999), 5000);
+  assert.equal(canPayWithWallet(10, 4.2), true);
+  assert.equal(canPayWithWallet(3, 4.2), false);
+  assert.equal(applyWalletDeduction(10, 4.2), 5.8);
+  assert.equal(applyWalletDeduction(3, 4.2), null);
+});
+
+test('getIceBorderTier selects red ice for >= 15% and white ice below 15%', () => {
+  assert.equal(getIceBorderTier(20), 'red');
+  assert.equal(getIceBorderTier(15), 'red');
+  assert.equal(getIceBorderTier(14), 'white');
+  assert.equal(getIceBorderTier(0), 'white');
+  assert.equal(getIceBorderTier(undefined), 'white');
+});
+
+test('getEffectiveDiscountPercent honors explicit value or calculates from original price', () => {
+  assert.equal(getEffectiveDiscountPercent(8, 10, 22), 22);
+  assert.equal(getEffectiveDiscountPercent(8, 10), 20);
+  assert.equal(getEffectiveDiscountPercent(5, undefined), 0);
+});
+
+test('checkAccountFormat validates standard IDs and boost URLs honestly', () => {
+  const validGame = checkAccountFormat({
+    billingMode: 'standard',
+    playerId: '123456789',
+    serverId: '2045',
+    needsServerId: true,
+  });
+  assert.equal(validGame.ok, true);
+  assert.equal(validGame.displayLabel, '123456789 (2045)');
+
+  const invalidBoost = checkAccountFormat({
+    billingMode: 'boost_link',
+    playerId: 'abc',
+    needsServerId: false,
+  });
+  assert.equal(invalidBoost.ok, false);
+
+  const validBoost = checkAccountFormat({
+    billingMode: 'boost_link',
+    playerId: '@sakura_kh',
+    needsServerId: false,
+  });
+  assert.equal(validBoost.ok, true);
+});
+
+test('countByStock and filterProducts hide locked and deleted items from storefront', () => {
+  const mixed: ProductItem[] = [
+    ...sampleProducts,
+    { ...sampleProducts[0], id: 'locked_item', locked: true },
+    { ...sampleProducts[2], id: 'deleted_item', deleted: true },
+  ];
+
+  assert.deepEqual(countByStock(mixed), {
+    all: 3,
+    inStock: 2,
+    outOfStock: 1,
+  });
+  assert.deepEqual(countByStock(mixed, true), {
+    all: 4,
+    inStock: 3,
+    outOfStock: 1,
+  });
+
+  const storefront = filterProducts(mixed, {
+    stockFilter: 'all',
+    categoryFilter: 'all',
+    query: '',
+  });
+  assert.equal(storefront.some((p) => p.id === 'locked_item'), false);
+  assert.equal(storefront.some((p) => p.id === 'deleted_item'), false);
+
+  const adminList = filterProducts(mixed, {
+    stockFilter: 'all',
+    categoryFilter: 'all',
+    query: '',
+    includeLocked: true,
+  });
+  assert.equal(adminList.some((p) => p.id === 'locked_item'), true);
+  assert.equal(adminList.some((p) => p.id === 'deleted_item'), false);
+});
+
+test('normalizeTelegramUsername accepts handles and t.me URLs and rejects invalid values', () => {
+  assert.equal(normalizeTelegramUsername('@sakura_kh'), '@sakura_kh');
+  assert.equal(normalizeTelegramUsername('sakura_kh'), '@sakura_kh');
+  assert.equal(normalizeTelegramUsername('https://t.me/sakura_kh?start=1'), '@sakura_kh');
+  assert.equal(normalizeTelegramUsername('ab'), null);
+  assert.equal(normalizeTelegramUsername('bad handle!'), null);
+});
+
+test('getOrderDeliveryMeta maps order status to truck progress percentages', () => {
+  assert.equal(getOrderDeliveryMeta('pending').percent, 14);
+  assert.equal(getOrderDeliveryMeta('confirmed').percent, 14);
+  assert.equal(getOrderDeliveryMeta('checking').percent, 50);
+  assert.equal(getOrderDeliveryMeta('completed').percent, 100);
+});
+
+

@@ -1,0 +1,8 @@
+{
+  "name": "Remix Sakura TopUp",
+  "description": "វេបសាយបញ្ចូលពេជ្រហ្គេម និងកាតឌីជីថលរហ័សទាន់ចិត្ត ជាមួយការរចនាពណ៌ផ្កាឈូក HD និងការទូទាត់ងាយស្រួល។",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,410 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'rokikacambo@gmail.com',
+          'swen93562@gmail.com',
+          'rovistarbot@gmail.com'
+        ];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'photoUrl',
+          'provider',
+          'walletBalanceUsd',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoUrl',
+          'provider',
+          'walletBalanceUsd',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() <= 200
+        && data.photoUrl is string
+        && data.photoUrl.size() <= 500
+        && data.provider is string
+        && data.provider in ['google', 'telegram']
+        && data.walletBalanceUsd is number
+        && data.walletBalanceUsd >= 0
+        && data.walletBalanceUsd <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: WalletTransaction
+    function isValidWalletTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'type',
+          'method',
+          'amountUsd',
+          'description',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'type',
+          'method',
+          'amountUsd',
+          'description',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == txId
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.type is string
+        && data.type in ['deposit', 'purchase']
+        && data.method is string
+        && data.method in ['khqr', 'aba', 'wallet']
+        && data.amountUsd is number
+        && data.amountUsd > 0
+        && data.amountUsd <= 5000
+        && data.description is string
+        && data.description.size() >= 1
+        && data.description.size() <= 180
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Validation blueprint: TopUpOrder
+    function isValidTopUpOrder(data, userId, orderId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'productId',
+          'productTitle',
+          'packageLabel',
+          'playerId',
+          'quantity',
+          'subtotalUsd',
+          'discountUsd',
+          'totalUsd',
+          'paymentMethod',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'productId',
+          'productTitle',
+          'packageLabel',
+          'playerId',
+          'serverId',
+          'telegramUsername',
+          'buyerName',
+          'verifiedName',
+          'monthsSelected',
+          'quantity',
+          'subtotalUsd',
+          'discountUsd',
+          'totalUsd',
+          'promoCode',
+          'paymentMethod',
+          'status',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == orderId
+        && data.id.size() <= 64
+        && isValidId(data.id)
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.productId is string
+        && data.productId.size() <= 64
+        && isValidId(data.productId)
+        && data.productTitle is string
+        && data.productTitle.size() >= 1
+        && data.productTitle.size() <= 120
+        && data.packageLabel is string
+        && data.packageLabel.size() >= 1
+        && data.packageLabel.size() <= 120
+        && data.playerId is string
+        && data.playerId.size() >= 1
+        && data.playerId.size() <= 80
+        && (!('serverId' in data) || (data.serverId is string && data.serverId.size() <= 40))
+        && (!('telegramUsername' in data) || (data.telegramUsername is string && data.telegramUsername.size() <= 64))
+        && (!('buyerName' in data) || (data.buyerName is string && data.buyerName.size() <= 100))
+        && (!('verifiedName' in data) || (data.verifiedName is string && data.verifiedName.size() <= 80))
+        && (!('monthsSelected' in data) || (data.monthsSelected is number && data.monthsSelected >= 1 && data.monthsSelected <= 36))
+        && data.quantity is number
+        && data.quantity >= 1
+        && data.quantity <= 20
+        && data.subtotalUsd is number
+        && data.subtotalUsd >= 0
+        && data.subtotalUsd <= 10000
+        && data.discountUsd is number
+        && data.discountUsd >= 0
+        && data.discountUsd <= 10000
+        && data.totalUsd is number
+        && data.totalUsd >= 0
+        && data.totalUsd <= 10000
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
+        && data.paymentMethod is string
+        && data.paymentMethod in ['khqr', 'aba', 'wallet']
+        && data.status is string
+        && data.status in ['confirmed', 'pending', 'checking', 'completed']
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Validation blueprint: Public Product
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll([
+          'id',
+          'slug',
+          'title',
+          'subtitle',
+          'publisher',
+          'category',
+          'stockStatus',
+          'deliveryNote',
+          'needsServerId',
+          'playerIdLabel',
+          'playerIdPlaceholder',
+          'currencyUnit',
+          'artworkVariant',
+          'packages',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'slug',
+          'title',
+          'subtitle',
+          'publisher',
+          'category',
+          'stockStatus',
+          'locked',
+          'deleted',
+          'deliveryNote',
+          'needsServerId',
+          'playerIdLabel',
+          'playerIdPlaceholder',
+          'serverIdPlaceholder',
+          'currencyUnit',
+          'billingMode',
+          'discountPercent',
+          'imageUrl',
+          'artworkVariant',
+          'discountTag',
+          'demoDeliveryEmail',
+          'demoDeliveryPassword',
+          'packages',
+          'sortOrder',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == productId
+        && isValidId(data.id)
+        && data.slug is string
+        && data.slug.size() >= 1
+        && data.slug.size() <= 128
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.subtitle is string
+        && data.subtitle.size() <= 200
+        && data.publisher is string
+        && data.publisher.size() <= 80
+        && data.category is string
+        && data.category in ['games', 'pro_apps', 'boost', 'giftcards', 'membership']
+        && data.stockStatus is string
+        && data.stockStatus in ['in_stock', 'out_of_stock']
+        && (!('locked' in data) || data.locked is bool)
+        && (!('deleted' in data) || data.deleted is bool)
+        && data.deliveryNote is string
+        && data.deliveryNote.size() <= 120
+        && data.needsServerId is bool
+        && data.playerIdLabel is string
+        && data.playerIdLabel.size() <= 80
+        && data.playerIdPlaceholder is string
+        && data.playerIdPlaceholder.size() <= 120
+        && (!('serverIdPlaceholder' in data) || (data.serverIdPlaceholder is string && data.serverIdPlaceholder.size() <= 60))
+        && data.currencyUnit is string
+        && data.currencyUnit.size() <= 60
+        && (!('billingMode' in data) || (data.billingMode is string && data.billingMode in ['standard', 'monthly', 'fixed_yearly', 'boost_link']))
+        && (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 95))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000))
+        && data.artworkVariant is string
+        && data.artworkVariant in ['moba', 'royale', 'rpg', 'giftcard', 'valorant', 'roblox', 'steam', 'starlight', 'music', 'pro_apps', 'boost', 'telegram']
+        && (!('discountTag' in data) || (data.discountTag is string && data.discountTag.size() <= 20))
+        && (!('demoDeliveryEmail' in data) || (data.demoDeliveryEmail is string && data.demoDeliveryEmail.size() <= 160))
+        && (!('demoDeliveryPassword' in data) || (data.demoDeliveryPassword is string && data.demoDeliveryPassword.size() <= 120))
+        && data.packages is list
+        && data.packages.size() <= 40
+        && (data.packages.size() == 0 || data.packages[0] is map)
+        && (!('sortOrder' in data) || data.sortOrder is number)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Validation blueprint: Public SiteConfig
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'footerSafetyKm',
+          'footerSafetyEn',
+          'footerNoteKm',
+          'footerNoteEn',
+          'telegramUrl',
+          'telegramHandle',
+          'heroBanners',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'footerSafetyKm',
+          'footerSafetyEn',
+          'footerNoteKm',
+          'footerNoteEn',
+          'telegramUrl',
+          'telegramHandle',
+          'heroBanners',
+          'updatedAt'
+        ])
+        && data.footerSafetyKm is string
+        && data.footerSafetyKm.size() <= 600
+        && data.footerSafetyEn is string
+        && data.footerSafetyEn.size() <= 600
+        && data.footerNoteKm is string
+        && data.footerNoteKm.size() <= 200
+        && data.footerNoteEn is string
+        && data.footerNoteEn.size() <= 200
+        && data.telegramUrl is string
+        && data.telegramUrl.size() <= 200
+        && data.telegramHandle is string
+        && data.telegramHandle.size() <= 64
+        && data.heroBanners is list
+        && data.heroBanners.size() <= 10
+        && (data.heroBanners.size() == 0 || data.heroBanners[0] is map)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Public catalog products (anyone can read; only verified allowlisted admins can write/lock/delete)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming(), productId);
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming(), productId);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Public site configuration (banners, footer copy, Telegram support link)
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming());
+      allow delete: if false;
+    }
+
+    // Owner-only private user profile & wallet balance (PII strictly isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().walletBalanceUsd == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().provider == existing().provider
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']))
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceUsd', 'updatedAt'])
+            && math.abs(incoming().walletBalanceUsd - existing().walletBalanceUsd) <= 5000
+          )
+        );
+
+      allow delete: if false;
+
+      // Subcollection: immutable wallet transactions (Master Gate checks parent exists)
+      match /walletTransactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(txId)
+          && isOwner(userId)
+          && isValidWalletTransaction(incoming(), userId, txId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+
+      // Subcollection: top-up orders (Master Gate checks parent exists)
+      match /orders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidTopUpOrder(incoming(), userId, orderId)
+          && incoming().status == 'confirmed'
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}
