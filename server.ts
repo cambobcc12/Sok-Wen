@@ -16,7 +16,7 @@ import {
   retrieveKhqrPayment,
   retrieveKhqrUsage,
   simulateKhqrPaymentStatus,
-} from './server/khqrpay';
+} from './server/khqrpay.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

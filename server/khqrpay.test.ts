@@ -8,7 +8,7 @@ import {
   type KhqrManualReviewRecord,
   type KhqrOrderRecord,
   type KhqrOrderStore,
-} from './khqrpay';
+} from './khqrpay.ts';
 
 const TEST_SECRET = 'whsec_test_secret_with-dash_and_underscore_98765';
 
