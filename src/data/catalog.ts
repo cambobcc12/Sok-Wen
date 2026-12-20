@@ -1,3 +1,4 @@
+import sakuraGiftCardArt from '../assets/images/gift_card_sakura_1797756944817.jpg';
 import {
   DEFAULT_PROMO_CODES,
   type ProductItem,
@@ -233,6 +234,27 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
       { id: 'ff-310', label: '310 Diamonds', priceUsd: 2.8, originalPriceUsd: 3.15, discountPercent: 11, popular: true },
       { id: 'ff-520', label: '520 Diamonds', priceUsd: 4.65, originalPriceUsd: 5.2, discountPercent: 11 },
       { id: 'ff-weekly', label: 'Weekly Membership', bonus: '450 ពេជ្រ', priceUsd: 1.85, originalPriceUsd: 2.1, discountPercent: 12 },
+    ],
+  },
+  {
+    id: 'love-gift-card',
+    slug: 'sakura-love-gift-card',
+    title: 'កាតកាដូស្នេហា (Gift Card)',
+    subtitle: 'ជ្រើសសេវាកម្មផ្ញើកាដូ & សរសេរសារជូនសង្សារ',
+    publisher: 'Sakura TopUp',
+    category: 'giftcards',
+    stockStatus: 'in_stock',
+    deliveryNote: 'ចេញរូបកាតស្អាត & លីងផ្ញើភ្លាមៗ',
+    needsServerId: false,
+    playerIdLabel: 'ឈ្មោះអ្នកទទួល',
+    playerIdPlaceholder: 'ឧទាហរណ៍ អូន / Dara',
+    currencyUnit: 'Gift Card',
+    billingMode: 'standard',
+    discountPercent: 0,
+    imageUrl: sakuraGiftCardArt,
+    artworkVariant: 'giftcard',
+    packages: [
+      { id: 'gc-any', label: 'រើសសេវាកម្ម & តម្លៃដោយខ្លួនឯង', priceUsd: 5.0, popular: true },
     ],
   },
   {

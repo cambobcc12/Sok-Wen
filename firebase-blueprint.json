@@ -371,6 +371,85 @@
         "heroBanners",
         "updatedAt"
       ]
+    },
+    "GiftCard": {
+      "title": "GiftCard",
+      "description": "Immutable shareable romantic gift card created after checkout and readable only by exact random giftId",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "serviceTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "recipientHandle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["sakura", "velvet", "champagne"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["khqr", "aba", "wallet"]
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "serviceId",
+        "serviceTitle",
+        "packageLabel",
+        "amountUsd",
+        "senderName",
+        "recipientName",
+        "message",
+        "theme",
+        "paymentMethod",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -393,6 +472,10 @@
     "/siteConfig/{configId}": {
       "schema": { "$ref": "#/entities/SiteConfig" },
       "description": "Public store configuration (hero banners, footer copy, Telegram link)"
+    },
+    "/giftCards/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftCard" },
+      "description": "Immutable shareable romantic gift cards readable strictly by exact unguessable ID (no listing)"
     }
   }
 }

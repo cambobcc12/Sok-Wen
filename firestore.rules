@@ -336,6 +336,72 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // Validation blueprint: Shareable Romantic GiftCard
+    function isValidGiftCard(data, giftId) {
+      return data.keys().hasAll([
+          'id',
+          'serviceId',
+          'serviceTitle',
+          'packageLabel',
+          'amountUsd',
+          'senderName',
+          'recipientName',
+          'message',
+          'theme',
+          'paymentMethod',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'serviceId',
+          'serviceTitle',
+          'packageLabel',
+          'amountUsd',
+          'senderName',
+          'recipientName',
+          'recipientHandle',
+          'message',
+          'theme',
+          'paymentMethod',
+          'paymentReference',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == giftId
+        && data.id.size() >= 8
+        && data.id.size() <= 64
+        && isValidId(data.id)
+        && data.serviceId is string
+        && data.serviceId.size() >= 1
+        && data.serviceId.size() <= 64
+        && data.serviceTitle is string
+        && data.serviceTitle.size() >= 1
+        && data.serviceTitle.size() <= 120
+        && data.packageLabel is string
+        && data.packageLabel.size() >= 1
+        && data.packageLabel.size() <= 120
+        && data.amountUsd is number
+        && data.amountUsd > 0
+        && data.amountUsd <= 5000
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 80
+        && data.recipientName is string
+        && data.recipientName.size() >= 1
+        && data.recipientName.size() <= 80
+        && (!('recipientHandle' in data) || (data.recipientHandle is string && data.recipientHandle.size() <= 80))
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 500
+        && data.theme is string
+        && data.theme in ['sakura', 'velvet', 'champagne']
+        && data.paymentMethod is string
+        && data.paymentMethod in ['khqr', 'aba', 'wallet']
+        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 80))
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
     // Public catalog products (anyone can read; only verified allowlisted admins can write/lock/delete)
     match /products/{productId} {
       allow get: if isValidId(productId);
@@ -352,6 +418,14 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming());
       allow update: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming());
       allow delete: if false;
+    }
+
+    // Shareable romantic gift cards: exact-link read only (no listing/scraping), immutable once created
+    match /giftCards/{giftId} {
+      allow get: if isValidId(giftId) && giftId.size() >= 8;
+      allow list: if false;
+      allow create: if isValidId(giftId) && isValidGiftCard(incoming(), giftId);
+      allow update, delete: if false;
     }
 
     // Owner-only private user profile & wallet balance (PII strictly isolated)

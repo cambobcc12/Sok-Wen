@@ -82,6 +82,9 @@ import { ProfilePageView } from './components/ProfilePageView';
 import { PromoCarousel } from './components/PromoCarousel';
 import { SeamlessMarquee } from './components/SeamlessMarquee';
 import { TopUpPageView } from './components/TopUpPageView';
+import { GiftCardStudioView } from './components/GiftCardStudioView';
+import { GiftCardViewer } from './components/GiftCardViewer';
+import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
 const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
@@ -91,7 +94,7 @@ const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
 const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v3';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
 
-type AppView = 'store' | 'topup' | 'profile' | 'admin';
+type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -331,6 +334,15 @@ export default function App() {
   const t = COPY[locale];
 
   const [view, setView] = useState<AppView>('store');
+  const [sharedGiftId] = useState<string | null>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('gift')?.trim() ?? '';
+      return /^[a-zA-Z0-9_-]{8,64}$/.test(param) ? param : null;
+    } catch {
+      return null;
+    }
+  });
+  const [previewGiftCard, setPreviewGiftCard] = useState<GiftCardRecord | null>(null);
   const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'deposit'>('overview');
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
@@ -733,6 +745,11 @@ export default function App() {
 
   const handleOpenProduct = (product: ProductItem, promoCode = '') => {
     if (product.locked || product.deleted) return;
+    if (product.id === 'love-gift-card') {
+      setView('gift_studio');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (product.stockStatus === 'out_of_stock') {
       handleToggleRestockAlert(product);
       return;
@@ -1365,6 +1382,30 @@ export default function App() {
     showToast(t.toasts.historyCleared);
   };
 
+  // Strictly isolated recipient view for shared Gift Card links (no store header/catalog/top-up nav!)
+  if (sharedGiftId) {
+    return <GiftCardViewer giftId={sharedGiftId} isKm={locale === 'km'} />;
+  }
+
+  if (previewGiftCard) {
+    return (
+      <div className="relative">
+        <GiftCardViewer
+          giftId={previewGiftCard.id}
+          initialCard={previewGiftCard}
+          isKm={locale === 'km'}
+        />
+        <button
+          type="button"
+          onClick={() => setPreviewGiftCard(null)}
+          className="fixed top-4 right-4 z-50 cursor-pointer rounded-full border border-white/60 bg-white/85 px-4 py-2 text-xs font-bold text-[#7D1844] shadow-lg backdrop-blur-md hover:bg-white"
+        >
+          {locale === 'km' ? 'បិទមើលសាកល្បង' : 'Exit Preview'}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div id="top" className="min-h-screen bg-[#FFF9FB] text-[#2A1121]">
       {/* Translucent Frosted-Glass Top Bar with Transparent HD Buttons */}
@@ -1494,6 +1535,25 @@ export default function App() {
 
       {/* Main Dynamic Full-Page Router */}
       <main>
+        {view === 'gift_studio' && (
+          <GiftCardStudioView
+            services={storefrontProducts}
+            user={activeUser}
+            isKm={locale === 'km'}
+            onBack={goHome}
+            onOpenGiftPreview={(card) => setPreviewGiftCard(card)}
+            onDeductWalletAndRecordOrder={async (ord) => {
+              await handleOrderComplete({
+                ...ord,
+                status: 'pending',
+              });
+            }}
+            onOpenLogin={() => setAuthModalOpen(true)}
+            onOpenDeposit={() => handleOpenProfile('deposit')}
+            onToast={showToast}
+          />
+        )}
+
         {view === 'topup' && selectedProduct && (
           <TopUpPageView
             product={selectedProduct}
