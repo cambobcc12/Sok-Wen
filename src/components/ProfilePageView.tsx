@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -27,7 +27,7 @@ import {
   TelegramLogoSvg,
 } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
-import { QrPaymentOverlay } from './QrPaymentOverlay';
+import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 
 interface ProfilePageViewProps {
   user: UserProfileData;
@@ -66,6 +66,8 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   const [depositMethod, setDepositMethod] = useState<Exclude<PaymentMethodId, 'wallet'>>('aba');
   const [submitting, setSubmitting] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
+  const [depositRefId, setDepositRefId] = useState('');
+  const depositHandledRef = useRef(false);
   const [liveStatuses, setLiveStatuses] = useState<Record<string, OrderStatus>>({});
   const isKm = t.nav.home === 'ទំព័រដើម';
 
@@ -110,8 +112,24 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
     return selectedAmount;
   })();
 
-  const handleConfirmDeposit = async () => {
-    if (effectiveAmount <= 0 || submitting) return;
+  const depositDraft = useMemo<KhqrOrderDraft | undefined>(() => {
+    if (!qrOpen || !depositRefId || effectiveAmount <= 0) return undefined;
+    return {
+      referenceId: depositRefId,
+      amount: effectiveAmount,
+      currency: 'USD',
+      productTitle: 'Sakura Wallet Deposit',
+      packageLabel: `${formatUsd(effectiveAmount)} Wallet Top-Up`,
+      playerId: user.uid,
+      telegramUsername: user.provider === 'telegram' ? user.email : '',
+      buyerName: user.displayName,
+      quantity: 1,
+    };
+  }, [qrOpen, depositRefId, effectiveAmount, user.uid, user.provider, user.email, user.displayName]);
+
+  const handleConfirmDeposit = useCallback(async () => {
+    if (effectiveAmount <= 0 || submitting || depositHandledRef.current) return;
+    depositHandledRef.current = true;
     setSubmitting(true);
     try {
       await onDeposit(effectiveAmount, depositMethod);
@@ -121,7 +139,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [effectiveAmount, submitting, onDeposit, depositMethod]);
 
   return (
     <section
@@ -368,7 +386,11 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               type="button"
               data-testid="deposit-pay-btn"
               disabled={submitting || effectiveAmount <= 0}
-              onClick={() => setQrOpen(true)}
+              onClick={() => {
+                depositHandledRef.current = false;
+                setDepositRefId(`WAL-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`);
+                setQrOpen(true);
+              }}
               className="btn-hd-primary mt-5 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold text-white disabled:opacity-60"
             >
               <Wallet className="h-4 w-4" />
@@ -391,8 +413,15 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
         cancelLabel={t.topup.cancelBtn}
         confirmLabel={t.topup.confirmPaidBtn}
         submitting={submitting}
-        onCancel={() => setQrOpen(false)}
-        onConfirm={handleConfirmDeposit}
+        isKm={isKm}
+        orderDraft={depositDraft}
+        onCancel={() => {
+          setQrOpen(false);
+          depositHandledRef.current = false;
+        }}
+        onConfirm={() => {
+          void handleConfirmDeposit();
+        }}
       />
 
       {/* PROFILE OVERVIEW: TRANSACTIONS + ORDERS */}
