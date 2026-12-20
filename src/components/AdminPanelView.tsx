@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Gift,
   ImagePlus,
   KeyRound,
   Loader2,
@@ -46,6 +47,7 @@ import {
 } from '../utils/storeLogic';
 import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
+import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
 
 interface AdminPanelViewProps {
   products: ProductItem[];
@@ -130,7 +132,7 @@ interface KhqrStatusInfo {
   manualReviews: KhqrManualReview[];
 }
 
-type AdminTab = 'products' | 'site' | 'promos' | 'orders' | 'integrations';
+type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'integrations';
 
 /** Compress an uploaded image file to a compact JPEG data URL suitable for Firestore docs (<150KB). */
 function compressImageFile(file: File, maxWidth: number, quality = 0.72): Promise<string> {
@@ -750,6 +752,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {(
               [
                 { id: 'products', label: t.admin.tabProducts, Icon: Package },
+                { id: 'tg_gifts', label: isKm ? `Telegram Gifts (${(siteConfig.customTelegramGifts ?? []).length})` : `TG Gifts (${(siteConfig.customTelegramGifts ?? []).length})`, Icon: Gift },
                 { id: 'promos', label: isKm ? `គូប៉ុង (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
@@ -1630,6 +1633,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {tab === 'tg_gifts' && (
+        <AdminTelegramGiftsTab
+          siteConfig={siteConfig}
+          isKm={isKm}
+          saving={saving}
+          onSaveSiteConfig={onSaveSiteConfig}
+        />
       )}
 
       {/* TAB 3: TELEGRAM BOT FULFILLMENT & ORDERS LIST */}

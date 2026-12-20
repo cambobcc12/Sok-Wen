@@ -4,6 +4,7 @@ import {
   BellRing,
   CheckCircle2,
   Clock,
+  Gift,
   LogIn,
   Search,
   ShoppingBag,
@@ -32,7 +33,6 @@ import {
   CATALOG_PRODUCTS,
   DEFAULT_SITE_CONFIG,
   MASCOT_RECEIPT_URL,
-  MASCOT_ROCKET_URL,
   MASCOT_SCOOTER_URL,
   MASCOT_WALLET_URL,
 } from './data/catalog';
@@ -48,13 +48,12 @@ import { COPY, type Locale } from './lib/i18n';
 import {
   applyWalletDeduction,
   applyWalletDeposit,
-  countByStock,
   DEFAULT_PROMO_CODES,
   filterProducts,
   formatUsd,
   getIceBorderTier,
   getStartingPrice,
-  type CategoryFilter,
+  type CustomTelegramGift,
   type OrderRecord,
   type OrderStatus,
   type PaymentMethodId,
@@ -62,7 +61,6 @@ import {
   type PromoBanner,
   type PromoCodeRule,
   type SiteConfig,
-  type StockFilter,
   type UserProfileData,
   type WalletTransaction,
 } from './utils/storeLogic';
@@ -85,6 +83,7 @@ import { TopUpPageView } from './components/TopUpPageView';
 import { GiftCardStudioView } from './components/GiftCardStudioView';
 import { GiftCardViewer } from './components/GiftCardViewer';
 import { DuckSplashLoader } from './components/DuckSplashLoader';
+import { TelegramMarketView } from './components/TelegramMarketView';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -97,7 +96,7 @@ const STORAGE_LEGACY_PRODUCTS_KEY = 'sakura_topup_products_v3';
 const STORAGE_DELETED_IDS_KEY = 'sakura_topup_deleted_ids_v1';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
 
-type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio';
+type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio' | 'telegram_market';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -286,6 +285,72 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     })
     .filter((p) => p.code.length >= 2);
 
+  const cleanSafeMediaUrl = (raw: unknown): string | undefined => {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim().slice(0, 600);
+    if (!trimmed) return undefined;
+    if (trimmed.startsWith('/api/telegram/')) return trimmed;
+    if (trimmed.startsWith('https://')) return trimmed;
+    return undefined;
+  };
+
+  const cleanSafeHex = (raw: unknown): string | undefined => {
+    if (typeof raw !== 'string') return undefined;
+    const trimmed = raw.trim();
+    return /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ? trimmed : undefined;
+  };
+
+  const cleanCustomGifts = (
+    Array.isArray(config.customTelegramGifts) ? config.customTelegramGifts : []
+  )
+    .slice(0, 50)
+    .map((g, idx) => {
+      const id = String(g.id || `tg_gift_${idx + 1}`).slice(0, 80);
+      const priceUsd = Number(g.priceUsd);
+      const item: Record<string, unknown> = {
+        id,
+        inputCode: String(g.inputCode || id).slice(0, 200),
+        kind: g.kind === 'nft_gift' ? 'nft_gift' : 'star_gift',
+        title: String(g.title || 'Telegram Gift').slice(0, 120),
+        emoji: String(g.emoji || '🎁').slice(0, 16),
+        priceUsd:
+          Number.isFinite(priceUsd) && priceUsd >= 0
+            ? Math.min(100000, Math.round(priceUsd * 100) / 100)
+            : 0,
+        active: Boolean(g.active),
+      };
+      if (typeof g.stars === 'number' && Number.isFinite(g.stars)) {
+        item.stars = Math.max(0, Math.round(g.stars));
+      }
+      const animUrl = cleanSafeMediaUrl(g.animationUrl);
+      if (animUrl) item.animationUrl = animUrl;
+      if (
+        g.animationFormat === 'tgs' ||
+        g.animationFormat === 'webm' ||
+        g.animationFormat === 'image'
+      ) {
+        item.animationFormat = g.animationFormat;
+      }
+      const thumbUrl = cleanSafeMediaUrl(g.thumbUrl);
+      if (thumbUrl) item.thumbUrl = thumbUrl;
+      const sourceUrl = cleanSafeMediaUrl(g.sourceUrl);
+      if (sourceUrl) item.sourceUrl = sourceUrl;
+      if (typeof g.attributes === 'string' && g.attributes.trim()) {
+        item.attributes = g.attributes.trim().slice(0, 300);
+      }
+      const centerColor = cleanSafeHex(g.backdropCenterColor);
+      if (centerColor) item.backdropCenterColor = centerColor;
+      const edgeColor = cleanSafeHex(g.backdropEdgeColor);
+      if (edgeColor) item.backdropEdgeColor = edgeColor;
+      const patternColor = cleanSafeHex(g.backdropPatternColor);
+      if (patternColor) item.backdropPatternColor = patternColor;
+      const textColor = cleanSafeHex(g.backdropTextColor);
+      if (textColor) item.backdropTextColor = textColor;
+      const patternUrl = cleanSafeMediaUrl(g.backdropPatternUrl);
+      if (patternUrl) item.backdropPatternUrl = patternUrl;
+      return item;
+    });
+
   return {
     footerSafetyKm: String(config.footerSafetyKm || '').slice(0, 600),
     footerSafetyEn: String(config.footerSafetyEn || '').slice(0, 600),
@@ -295,6 +360,7 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     telegramHandle: String(config.telegramHandle || '').slice(0, 64),
     heroBanners: cleanBanners,
     promoCodes: cleanPromoCodes,
+    customTelegramGifts: cleanCustomGifts,
     updatedAt: serverTimestamp(),
   };
 }
@@ -356,8 +422,6 @@ export default function App() {
   });
   const [previewGiftCard, setPreviewGiftCard] = useState<GiftCardRecord | null>(null);
   const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'deposit'>('overview');
-  const [stockFilter, setStockFilter] = useState<StockFilter>('all');
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
   const [activePromoCode, setActivePromoCode] = useState('');
@@ -605,6 +669,9 @@ export default function App() {
             promoCodes: Array.isArray(cfg.promoCodes)
               ? (cfg.promoCodes as PromoCodeRule[])
               : DEFAULT_SITE_CONFIG.promoCodes,
+            customTelegramGifts: Array.isArray(cfg.customTelegramGifts)
+              ? (cfg.customTelegramGifts as CustomTelegramGift[])
+              : [],
           });
         }
       } catch (err) {
@@ -784,29 +851,24 @@ export default function App() {
     [products],
   );
 
-  const stockCounts = useMemo(() => countByStock(storefrontProducts), [storefrontProducts]);
+  // Main "All Products" grid excludes the standalone Gift Card Studio item
+  const allGridProducts = useMemo(
+    () => storefrontProducts.filter((item) => item.id !== 'love-gift-card'),
+    [storefrontProducts],
+  );
 
   const filteredProducts = useMemo(
     () =>
-      filterProducts(storefrontProducts, {
-        stockFilter,
-        categoryFilter,
+      filterProducts(allGridProducts, {
+        stockFilter: 'all',
+        categoryFilter: 'all',
         query: searchQuery,
       }),
-    [storefrontProducts, stockFilter, categoryFilter, searchQuery],
+    [allGridProducts, searchQuery],
   );
 
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
-
-  const categoryTabs: Array<{ id: CategoryFilter; label: string; icon?: string }> = [
-    { id: 'all', label: t.catalog.all },
-    { id: 'games', label: t.catalog.catGames, icon: MASCOT_SCOOTER_URL },
-    { id: 'pro_apps', label: t.catalog.catProApps, icon: MASCOT_RECEIPT_URL },
-    { id: 'boost', label: t.catalog.catBoost, icon: MASCOT_ROCKET_URL },
-    { id: 'giftcards', label: t.catalog.catGiftCards, icon: MASCOT_WALLET_URL },
-    { id: 'membership', label: t.catalog.catMembership, icon: MASCOT_SCOOTER_URL },
-  ];
 
   const handleOpenProduct = (product: ProductItem, promoCode = '') => {
     if (product.locked || product.deleted) return;
@@ -1640,6 +1702,19 @@ export default function App() {
           />
         )}
 
+        {view === 'telegram_market' && (
+          <TelegramMarketView
+            isKm={locale === 'km'}
+            user={activeUser}
+            customTelegramGifts={siteConfig.customTelegramGifts}
+            onBack={goHome}
+            onOrderComplete={handleOrderComplete}
+            onOpenLogin={() => setAuthModalOpen(true)}
+            onOpenDeposit={() => handleOpenProfile('deposit')}
+            onToast={showToast}
+          />
+        )}
+
         {view === 'topup' && selectedProduct && (
           <TopUpPageView
             product={selectedProduct}
@@ -1741,83 +1816,48 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Filter Toolbar: Stock Menu + Category Tabs */}
-              <div className="mt-4 flex flex-col gap-2.5 border-y border-[#F4D2E2] py-2.5 md:flex-row md:items-center md:justify-between">
-                <div
-                  role="group"
-                  aria-label={t.catalog.stockMenuAria}
-                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#F3C8DB] bg-[#FFF0F6] p-1"
+              {/* Unified Clean Menu: All Products (no Gift Card) · Gift Cards · Telegram Gift & Fragment */}
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-y border-[#F4D2E2] py-2.5">
+                <button
+                  type="button"
+                  aria-pressed="true"
+                  className="btn-hd-primary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white whitespace-nowrap shrink-0"
                 >
-                  <button
-                    type="button"
-                    aria-pressed={stockFilter === 'all'}
-                    onClick={() => setStockFilter('all')}
-                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
-                      stockFilter === 'all'
-                        ? 'btn-hd-primary text-white'
-                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
-                    }`}
-                  >
-                    {t.catalog.all} ({stockCounts.all})
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={stockFilter === 'in_stock'}
-                    onClick={() => setStockFilter('in_stock')}
-                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
-                      stockFilter === 'in_stock'
-                        ? 'btn-hd-primary text-white'
-                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
-                    }`}
-                  >
-                    {t.catalog.inStock} ({stockCounts.inStock})
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={stockFilter === 'out_of_stock'}
-                    onClick={() => setStockFilter('out_of_stock')}
-                    className={`min-h-[32px] cursor-pointer rounded-lg px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 sm:px-3 sm:text-xs ${
-                      stockFilter === 'out_of_stock'
-                        ? 'btn-hd-primary text-white'
-                        : 'text-[#6E455C] hover:bg-white/70 hover:text-[#2A1121]'
-                    }`}
-                  >
-                    {t.catalog.outOfStock} ({stockCounts.outOfStock})
-                  </button>
-                </div>
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  <span>
+                    {locale === 'km'
+                      ? `ទំនិញទាំងអស់ (${allGridProducts.length})`
+                      : `All Products (${allGridProducts.length})`}
+                  </span>
+                </button>
 
-                <div
-                  role="group"
-                  aria-label={t.catalog.catMenuAria}
-                  className="flex flex-wrap items-center gap-1.5"
+                <button
+                  type="button"
+                  data-testid="menu-gift-card-btn"
+                  onClick={() => {
+                    setView('gift_studio');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#9B134C] whitespace-nowrap shrink-0"
                 >
-                  {categoryTabs.map((tab) => {
-                    const active = categoryFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setCategoryFilter(tab.id)}
-                        className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
-                          active
-                            ? 'border border-[#D81B68] bg-[#FCE4EF] text-[#9B134C] shadow-xs'
-                            : 'border border-transparent bg-white/70 text-[#6E455C] hover:border-[#F3C8DB] hover:bg-[#FFF0F6] hover:text-[#2A1121]'
-                        }`}
-                      >
-                        {tab.icon && (
-                          <img
-                            src={tab.icon}
-                            alt=""
-                            aria-hidden="true"
-                            className="h-5 w-5 shrink-0 object-contain"
-                          />
-                        )}
-                        <span>{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                  <Gift className="h-3.5 w-3.5 text-[#D81B68]" />
+                  <span>{locale === 'km' ? 'កាដូកាត' : 'Gift Cards'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="menu-telegram-market-btn"
+                  onClick={() => {
+                    setView('telegram_market');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#7DD3FC] bg-gradient-to-b from-[#F0F9FF] to-[#E0F2FE] px-4 text-xs font-bold text-[#0369A1] shadow-xs transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+                >
+                  <TelegramLogoSvg className="h-4 w-4 shrink-0" />
+                  <span>
+                    {locale === 'km' ? 'Telegram Gift & Fragment' : 'Telegram Gift & Fragment'}
+                  </span>
+                </button>
               </div>
 
               {/* Ultra-compact tightly-packed x3 Product Grid (click anywhere on card -> Top-Up!) */}
@@ -1842,11 +1882,7 @@ export default function App() {
                   <p className="mt-1 text-xs text-[#6E455C]">{t.catalog.emptyDesc}</p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setStockFilter('all');
-                      setCategoryFilter('all');
-                      setSearchQuery('');
-                    }}
+                    onClick={() => setSearchQuery('')}
                     className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844]"
                   >
                     {t.catalog.showAll}

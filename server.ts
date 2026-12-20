@@ -17,6 +17,14 @@ import {
   retrieveKhqrUsage,
   simulateKhqrPaymentStatus,
 } from './server/khqrpay.ts';
+import {
+  fetchAllowedNftAsset,
+  fetchFragmentUsernames,
+  fetchLiveTelegramGifts,
+  fetchNftGiftBackdrop,
+  fetchTelegramGiftFile,
+  lookupTelegramGiftByCode,
+} from './server/telegramMarket.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2629,6 +2637,79 @@ async function startServer() {
       const code = err instanceof KHQRPayError ? err.code : 'retrieve_failed';
       res.status(400).json({ ok: false, code, error: err instanceof Error ? err.message : code });
     }
+  });
+
+  // Live Telegram Gifts from official Bot API `getAvailableGifts` (sold-out auto-hidden)
+  app.get('/api/telegram/gifts', async (req, res) => {
+    const { token } = getTelegramConfig();
+    const force = req.query.refresh === '1' || req.query.refresh === 'true';
+    const result = await fetchLiveTelegramGifts(token, force);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : 503).json(result);
+  });
+
+  // Read-only safe proxy for Telegram gift sticker thumbnails (keeps bot token server-side)
+  app.get('/api/telegram/gift-file/:fileId', async (req, res) => {
+    const { token } = getTelegramConfig();
+    const fileId = String(req.params.fileId ?? '').trim();
+    const fileRes = await fetchTelegramGiftFile(token, fileId);
+    if (!fileRes.ok) {
+      res.status(fileRes.status).end();
+      return;
+    }
+    res.setHeader('Content-Type', fileRes.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(fileRes.bytes);
+  });
+
+  // Lookup a specific Telegram Gift by numeric Gift ID or https://t.me/nft/... link
+  app.post('/api/telegram/lookup-gift', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const { token } = getTelegramConfig();
+    const rawInput = String((req.body as Record<string, unknown> | undefined)?.input ?? '');
+    const result = await lookupTelegramGiftByCode(token, rawInput);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : 400).json(result);
+  });
+
+  // Allowlisted read-only proxy for NFT Telegram Gift assets (.tgs/.webm/image)
+  app.get('/api/telegram/nft-asset', async (req, res) => {
+    const rawUrl = String(req.query.u ?? '').trim();
+    const fileRes = await fetchAllowedNftAsset(rawUrl);
+    if (!fileRes.ok) {
+      res.status(fileRes.status).end();
+      return;
+    }
+    res.setHeader('Content-Type', fileRes.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(fileRes.bytes);
+  });
+
+  // Read-only official Telegram NFT backdrop gradient colors & symbol pattern URL
+  app.get('/api/telegram/nft-backdrop', async (req, res) => {
+    const source = String(req.query.source ?? '').trim();
+    const result = await fetchNftGiftBackdrop(source);
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false });
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.json({ ok: true, ...result.backdrop });
+  });
+
+  // Live Fragment.com collectible Telegram usernames (sold/unavailable auto-hidden on browse)
+  app.get('/api/fragment/usernames', async (req, res) => {
+    const q = String(req.query.q ?? '');
+    const filter = String(req.query.filter ?? 'sale');
+    const result = await fetchFragmentUsernames(q, filter);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : 503).json(result);
   });
 
   if (!isProduction) {

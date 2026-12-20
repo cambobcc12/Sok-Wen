@@ -96,6 +96,27 @@ export interface PromoCodeRule {
   active: boolean;
 }
 
+export interface CustomTelegramGift {
+  id: string;
+  inputCode: string;
+  kind: 'star_gift' | 'nft_gift';
+  title: string;
+  emoji: string;
+  priceUsd: number;
+  stars?: number;
+  animationUrl?: string;
+  animationFormat?: 'tgs' | 'webm' | 'image';
+  thumbUrl?: string;
+  sourceUrl?: string;
+  attributes?: string;
+  backdropCenterColor?: string;
+  backdropEdgeColor?: string;
+  backdropPatternColor?: string;
+  backdropTextColor?: string;
+  backdropPatternUrl?: string;
+  active: boolean;
+}
+
 export interface SiteConfig {
   footerSafetyKm: string;
   footerSafetyEn: string;
@@ -105,6 +126,7 @@ export interface SiteConfig {
   telegramHandle: string;
   heroBanners: PromoBanner[];
   promoCodes?: PromoCodeRule[];
+  customTelegramGifts?: CustomTelegramGift[];
 }
 
 export interface OrderRecord {
