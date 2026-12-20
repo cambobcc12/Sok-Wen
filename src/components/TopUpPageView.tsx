@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   CalendarDays,
   Check,
@@ -14,6 +15,7 @@ import {
   SearchCheck,
   ShieldCheck,
   ShoppingBag,
+  Snowflake,
   Tag,
   Truck,
   Wallet,
@@ -28,7 +30,9 @@ import {
   generateOrderId,
   getEffectiveDiscountPercent,
   getIceBorderTier,
+  isTelegramBoostProduct,
   normalizeTelegramUsername,
+  validateTelegramChannelLink,
   validateTopUpForm,
   type OrderRecord,
   type OrderStatus,
@@ -41,6 +45,7 @@ import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { ProductArtwork } from './ProductArtwork';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
+import { RedIceShatterCard } from './RedIceShatterCard';
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 
@@ -117,27 +122,77 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   const [qrOpen, setQrOpen] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState<string>('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [shatteredPkgIds, setShatteredPkgIds] = useState<Record<string, boolean>>({});
 
   const isKm = t.nav.home === 'ទំព័រដើម';
   const billingMode = product.billingMode ?? 'standard';
-  const isTelegramProduct = product.id.includes('telegram');
+  const titleSlugHay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
+  const isTelegramBoost = isTelegramBoostProduct(product);
+  const isTelegramProduct = product.id.includes('telegram') || isTelegramBoost;
+  const isTikTokProduct = titleSlugHay.includes('tiktok');
   // Telegram Stars & Premium are fulfilled manually via Telegram Bot buttons, not auto credentials
   const isProApp = product.category === 'pro_apps' && !isTelegramProduct;
-  const isBoost = billingMode === 'boost_link';
+  const isBoost =
+    billingMode === 'boost_link' ||
+    product.category === 'boost' ||
+    isTelegramBoost ||
+    isTikTokProduct;
   const supportsNameVerify =
     isTelegramProduct ||
+    isBoost ||
+    isTikTokProduct ||
     product.id === 'genshin' ||
     product.id === 'roblox' ||
-    product.id === 'tiktok-boost' ||
-    product.id === 'tiktok' ||
     product.id === 'mlbb' ||
     product.id === 'starlight-pass' ||
     product.id === 'free-fire' ||
     product.id === 'valorant';
 
+  const specialPackages = useMemo(() => {
+    const flagged = product.packages.filter((p) => p.specialDiscount === true);
+    if (flagged.length > 0) return flagged;
+    // Fallback for existing Firestore-saved products without explicit flags yet:
+    // highlight packages that actually have a real discount >= 15%
+    return product.packages.filter(
+      (p) =>
+        getEffectiveDiscountPercent(
+          p.priceUsd,
+          p.originalPriceUsd,
+          p.discountPercent ?? product.discountPercent,
+        ) >= 15,
+    );
+  }, [product.packages, product.discountPercent]);
+  const regularPackages = useMemo(() => {
+    const specialIds = new Set(specialPackages.map((p) => p.id));
+    return product.packages.filter((p) => !specialIds.has(p.id));
+  }, [product.packages, specialPackages]);
+  const unshatteredSpecialCount = specialPackages.filter((p) => !shatteredPkgIds[p.id]).length;
+
+  const telegramChannelCheck = useMemo(
+    () => (isTelegramBoost && playerId.trim().length > 0 ? validateTelegramChannelLink(playerId) : null),
+    [isTelegramBoost, playerId],
+  );
+
   useEffect(() => {
-    const defaultPkg = product.packages.find((p) => p.popular) ?? product.packages[0];
+    const flagged = product.packages.filter((p) => p.specialDiscount === true);
+    const specialSet = new Set(
+      (flagged.length > 0
+        ? flagged
+        : product.packages.filter(
+            (p) =>
+              getEffectiveDiscountPercent(
+                p.priceUsd,
+                p.originalPriceUsd,
+                p.discountPercent ?? product.discountPercent,
+              ) >= 15,
+          )
+      ).map((p) => p.id),
+    );
+    const reg = product.packages.filter((p) => !specialSet.has(p.id));
+    const defaultPool = reg.length > 0 ? reg : product.packages;
+    const defaultPkg = defaultPool.find((p) => p.popular) ?? defaultPool[0];
     setSelectedPackageId(defaultPkg?.id ?? '');
+    setShatteredPkgIds({});
     setPlayerId('');
     setServerId('');
     setQuantity(1);
@@ -307,10 +362,13 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     let ready = false;
     if (product.id === 'genshin') {
       ready = /^[1-9][0-9]{8,9}$/.test(idVal);
-    } else if (product.id === 'tiktok-boost' || product.id === 'tiktok') {
+    } else if (isTikTokProduct) {
       ready = idVal.replace(/^@+/, '').length >= 2 || /tiktok\.com\//i.test(idVal);
     } else if (product.id === 'roblox') {
       ready = /^[a-zA-Z0-9_]{3,20}$/.test(idVal.replace(/^@+/, ''));
+    } else if (isTelegramBoost) {
+      const check = validateTelegramChannelLink(idVal);
+      ready = check.valid && !check.isInvite;
     } else if (isTelegramProduct) {
       ready = idVal.replace(/^@+/, '').length >= 4 || /t\.me\//i.test(idVal);
     } else if (product.needsServerId) {
@@ -328,7 +386,9 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   }, [
     step,
     supportsNameVerify,
+    isTelegramBoost,
     isTelegramProduct,
+    isTikTokProduct,
     playerId,
     serverId,
     product.id,
@@ -377,7 +437,31 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       return;
     }
 
-    // Mode 2: Telegram products — single Telegram @username field (no duplicate box)
+    // Mode 2A: Telegram Channel Boost — STRICT channel link validation
+    if (isTelegramBoost) {
+      const check = validateTelegramChannelLink(playerId);
+      if (!check.valid || !check.normalized) {
+        setFormErrors({
+          playerIdError: isKm ? check.errorKm : check.errorEn,
+          serverIdError: null,
+          telegramError: null,
+        });
+        return;
+      }
+      setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
+      setPlayerId(check.normalized);
+      setTelegramUsername(check.normalized);
+      if (user && canPayWithWallet(user.walletBalanceUsd, pricing.totalUsd)) {
+        setPaymentMethod('wallet');
+      } else if (paymentMethod === 'wallet') {
+        setPaymentMethod('aba');
+      }
+      setStep('pay');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Mode 2B: Telegram products (Stars / Premium) — single Telegram @username field (no duplicate box)
     if (isTelegramProduct) {
       const normalizedTg = normalizeTelegramUsername(playerId);
       if (!normalizedTg) {
@@ -418,7 +502,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
 
     if (isBoost) {
       const check = checkAccountFormat({
-        billingMode,
+        billingMode: 'boost_link',
         playerId,
         serverId,
         needsServerId: false,
@@ -725,79 +809,176 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   </div>
                 )}
 
-                {isBoost && (
+                {isTelegramBoost && (
+                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#7DD3FC] bg-[#F0F9FF] px-3.5 py-2 text-xs font-medium text-[#0C4A6E]">
+                    <TelegramLogoSvg className="h-4 w-4 shrink-0" />
+                    <span>
+                      {isKm
+                        ? 'សូមដាក់លីងឆានែល Telegram ផ្ទាល់របស់អ្នក (ឧ. https://t.me/mychannel ឬ @mychannel)'
+                        : 'Enter your direct Telegram channel link (e.g. https://t.me/mychannel or @mychannel)'}
+                    </span>
+                  </div>
+                )}
+
+                {isBoost && !isTelegramBoost && (
                   <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#F5CBE0] bg-[#FFF4F9] px-3.5 py-2 text-xs font-medium text-[#8C1D4E]">
                     <Link2 className="h-4 w-4 shrink-0 text-[#C9145C]" />
                     <span>{t.topup.boostLinkNote}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {product.packages.map((pkg) => {
-                    const active = pkg.id === selectedPackage.id;
-                    const pct = getEffectiveDiscountPercent(
-                      pkg.priceUsd,
-                      pkg.originalPriceUsd,
-                      pkg.discountPercent ?? product.discountPercent,
-                    );
-                    const iceClass =
-                      getIceBorderTier(pct) === 'red' ? 'ice-box-red' : 'ice-box-white';
+                {/* TOP SECTION: SPECIAL DISCOUNT (SNOW-CAPPED TRANSPARENT BLUE ICE SHATTER!) */}
+                {specialPackages.length > 0 && (
+                  <div className="relative mb-5 overflow-hidden rounded-[24px] border-2 border-[#7DD3FC] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#F8FCFF] p-4 shadow-[0_16px_36px_-18px_rgba(14,165,233,0.55)]">
+                    {/* Snow cap frost strip along top edge */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 600 26"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute top-0 right-0 left-0 h-5 w-full opacity-95"
+                    >
+                      <path
+                        d="M0,0 L600,0 L600,10 C556,22 508,6 456,16 C402,26 350,5 298,17 C242,27 188,6 132,16 C82,25 36,6 0,14 Z"
+                        fill="#FFFFFF"
+                        fillOpacity="0.92"
+                      />
+                    </svg>
 
-                    return (
-                      <button
-                        key={pkg.id}
-                        type="button"
-                        onClick={() => setSelectedPackageId(pkg.id)}
-                        className={`flex min-h-[104px] cursor-pointer flex-col items-start justify-between rounded-2xl p-3.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] ${iceClass} ${
-                          active
-                            ? 'ring-2 ring-[#D81B68] bg-gradient-to-b from-[#FFF2F7] to-[#FFE2EE]'
-                            : 'hover:translate-y-[-1px]'
-                        }`}
-                      >
-                        <div className="flex w-full items-start justify-between gap-1.5">
-                          <span className="text-[13px] font-semibold leading-snug text-[#2A1121]">
-                            {pkg.label}
-                          </span>
-                          {active && (
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#D81B68] text-white">
-                              <Check className="h-2.5 w-2.5" />
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-2 w-full">
-                          <div className="flex items-center justify-between gap-1">
-                            {pkg.bonus ? (
-                              <span className="truncate text-[11px] font-medium text-[#8C1D4E]">
-                                {pkg.bonus}
-                              </span>
-                            ) : (
-                              <span />
-                            )}
-                            {pct > 0 && (
-                              <span
-                                className={`shrink-0 text-[10px] font-bold ${
-                                  pct >= 15 ? 'text-[#D61C4E]' : 'text-[#6E455C]'
-                                }`}
-                              >
-                                -{pct}%
-                              </span>
-                            )}
+                    <div className="relative z-10 mt-1 mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0369A1] text-white shadow-sm">
+                          <Snowflake className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <div className="font-display text-sm font-extrabold text-[#0C4A6E] sm:text-base">
+                            {isKm ? 'ការបញ្ចុះតម្លៃពិសេស (ទឹកកក)' : 'Special Ice Discount'}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                            <span className="font-display text-base font-bold tabular-nums text-[#C9145C]">
-                              {formatUsd(pkg.priceUsd)}
-                            </span>
-                            {pkg.originalPriceUsd && (
-                              <span className="font-display text-[11px] tabular-nums text-[#9B7287] line-through">
-                                {formatUsd(pkg.originalPriceUsd)}
-                              </span>
-                            )}
+                          <div className="text-[11px] font-medium text-[#0369A1]">
+                            {unshatteredSpecialCount > 0
+                              ? isKm
+                                ? 'ចុចលើកញ្ចក់ទឹកកកខៀវ ដើម្បីបំបែកមើលតម្លៃពិសេស!'
+                                : 'Tap any frozen blue ice box to shatter & reveal the special price!'
+                              : isKm
+                                ? 'បានបំបែកទឹកកករួចរាល់ — ជ្រើសរើសទិញបានភ្លាមៗ!'
+                                : 'Ice shattered — pick your special deal!'}
                           </div>
                         </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
+                        <Snowflake className="h-3 w-3" />
+                        <span>
+                          {unshatteredSpecialCount > 0
+                            ? isKm
+                              ? `នៅសល់ ${unshatteredSpecialCount} កញ្ចប់`
+                              : `${unshatteredSpecialCount} frozen`
+                            : isKm
+                              ? 'បើកអស់ហើយ'
+                              : 'Unlocked'}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {specialPackages.map((pkg) => (
+                        <RedIceShatterCard
+                          key={pkg.id}
+                          pkg={pkg}
+                          tone="blue"
+                          productDiscountPercent={product.discountPercent}
+                          active={pkg.id === selectedPackage.id}
+                          shattered={Boolean(shatteredPkgIds[pkg.id])}
+                          isKm={isKm}
+                          onShatterAndSelect={(id) => {
+                            setShatteredPkgIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+                            setSelectedPackageId(id);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* BOTTOM SECTION: REGULAR PACKAGES */}
+                {regularPackages.length > 0 && (
+                  <div>
+                    {specialPackages.length > 0 && (
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <h3 className="text-xs font-bold tracking-wide text-[#6E455C] uppercase">
+                          {isKm ? 'កញ្ចប់ធម្មតា' : 'Regular Packages'}
+                        </h3>
+                        <span className="text-[11px] text-[#8E6A7D]">
+                          {isKm ? `${regularPackages.length} កញ្ចប់` : `${regularPackages.length} packs`}
+                        </span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {regularPackages.map((pkg) => {
+                        const active = pkg.id === selectedPackage.id;
+                        const pct = getEffectiveDiscountPercent(
+                          pkg.priceUsd,
+                          pkg.originalPriceUsd,
+                          pkg.discountPercent ?? product.discountPercent,
+                        );
+                        const iceClass =
+                          getIceBorderTier(pct) === 'red' ? 'ice-box-red' : 'ice-box-white';
+
+                        return (
+                          <button
+                            key={pkg.id}
+                            type="button"
+                            onClick={() => setSelectedPackageId(pkg.id)}
+                            className={`flex min-h-[104px] cursor-pointer flex-col items-start justify-between rounded-2xl p-3.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] ${iceClass} ${
+                              active
+                                ? 'ring-2 ring-[#D81B68] bg-gradient-to-b from-[#FFF2F7] to-[#FFE2EE]'
+                                : 'hover:translate-y-[-1px]'
+                            }`}
+                          >
+                            <div className="flex w-full items-start justify-between gap-1.5">
+                              <span className="text-[13px] font-semibold leading-snug text-[#2A1121]">
+                                {pkg.label}
+                              </span>
+                              {active && (
+                                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#D81B68] text-white">
+                                  <Check className="h-2.5 w-2.5" />
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-2 w-full">
+                              <div className="flex items-center justify-between gap-1">
+                                {pkg.bonus ? (
+                                  <span className="truncate text-[11px] font-medium text-[#8C1D4E]">
+                                    {pkg.bonus}
+                                  </span>
+                                ) : (
+                                  <span />
+                                )}
+                                {pct > 0 && (
+                                  <span
+                                    className={`shrink-0 text-[10px] font-bold ${
+                                      pct >= 15 ? 'text-[#D61C4E]' : 'text-[#6E455C]'
+                                    }`}
+                                  >
+                                    -{pct}%
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+                                <span className="font-display text-base font-bold tabular-nums text-[#C9145C]">
+                                  {formatUsd(pkg.priceUsd)}
+                                </span>
+                                {pkg.originalPriceUsd && (
+                                  <span className="font-display text-[11px] tabular-nums text-[#9B7287] line-through">
+                                    {formatUsd(pkg.originalPriceUsd)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 2. Account Details:
@@ -835,7 +1016,19 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                           htmlFor="player-id-input"
                           className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
                         >
-                          {product.playerIdLabel}
+                          {isTelegramBoost
+                            ? isKm
+                              ? 'លីងឆានែល Telegram របស់អ្នក *'
+                              : 'Your Telegram Channel Link *'
+                            : isTikTokProduct
+                              ? isKm
+                                ? 'លីង TikTok ឬ @username របស់អ្នក *'
+                                : 'Your TikTok Link or @username *'
+                              : isBoost
+                                ? isKm
+                                  ? 'លីង / @username *'
+                                  : 'Link / @username *'
+                                : product.playerIdLabel}
                         </label>
                         <input
                           id="player-id-input"
@@ -848,12 +1041,59 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               setFormErrors((prev) => ({ ...prev, playerIdError: null }));
                             }
                           }}
-                          placeholder={product.playerIdPlaceholder}
-                          className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                          placeholder={
+                            isTelegramBoost
+                              ? isKm
+                                ? 'https://t.me/mychannel ឬ @mychannel'
+                                : 'https://t.me/mychannel or @mychannel'
+                              : isTikTokProduct
+                                ? isKm
+                                  ? 'https://tiktok.com/@username ឬ @username'
+                                  : 'https://tiktok.com/@username or @username'
+                                : product.playerIdPlaceholder
+                          }
+                          className={`min-h-[46px] w-full rounded-2xl border px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:bg-white focus:outline-none focus:ring-2 ${
+                            isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid
+                              ? 'border-[#DC2626] bg-[#FFF5F5] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
+                              : isTelegramBoost && telegramChannelCheck?.valid
+                                ? 'border-[#10B981] bg-[#F0FDF4] focus:border-[#10B981] focus:ring-[#10B981]/20'
+                                : 'border-[#EAC0D4] bg-[#FFFBFD] focus:border-[#D81B68] focus:ring-[#D81B68]/20'
+                          }`}
                         />
-                        {formErrors.playerIdError && (
-                          <p className="mt-1 text-xs font-medium text-[#B91C1C]">
-                            {formErrors.playerIdError}
+
+                        {/* Real-time strict Telegram Channel Boost link feedback */}
+                        {isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid && (
+                          <div
+                            role="alert"
+                            data-testid="telegram-channel-error"
+                            className="mt-2 flex items-start gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-semibold text-[#991B1B]"
+                          >
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                            <div className="space-y-0.5 leading-relaxed">
+                              <div>{isKm ? telegramChannelCheck.errorKm : telegramChannelCheck.errorEn}</div>
+                              <div className="font-mono text-[11px] font-medium text-[#B91C1C]">
+                                {isKm ? 'ឧទាហរណ៍ត្រឹមត្រូវ៖ https://t.me/sakura_channel ឬ @sakura_channel' : 'Valid example: https://t.me/sakura_channel or @sakura_channel'}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {isTelegramBoost && telegramChannelCheck?.valid && (
+                          <div
+                            data-testid="telegram-channel-valid"
+                            className="mt-2 flex items-center gap-2 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2 text-xs font-semibold text-[#166534]"
+                          >
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                            <span>
+                              {isKm ? 'លីងឆានែលត្រឹមត្រូវ៖ ' : 'Valid channel link: '}
+                              <span className="font-mono">{telegramChannelCheck.normalized}</span>
+                            </span>
+                          </div>
+                        )}
+
+                        {formErrors.playerIdError && !(isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid) && (
+                          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                            <span>{formErrors.playerIdError}</span>
                           </p>
                         )}
                       </div>

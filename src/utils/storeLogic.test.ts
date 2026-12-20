@@ -14,7 +14,9 @@ import {
   getIceBorderTier,
   getOrderDeliveryMeta,
   getStartingPrice,
+  isTelegramBoostProduct,
   normalizeTelegramUsername,
+  validateTelegramChannelLink,
   validateTopUpForm,
   type ProductItem,
 } from './storeLogic';
@@ -257,4 +259,64 @@ test('getOrderDeliveryMeta maps order status to truck progress percentages', () 
   assert.equal(getOrderDeliveryMeta('completed').percent, 100);
 });
 
+test('isTelegramBoostProduct detects Telegram channel boost services accurately', () => {
+  assert.equal(
+    isTelegramBoostProduct({
+      id: 'tg-boost-members',
+      slug: 'telegram-channel-boost',
+      title: 'Telegram Channel Members',
+      category: 'boost',
+      billingMode: 'boost_link',
+    }),
+    true,
+  );
+  assert.equal(
+    isTelegramBoostProduct({
+      id: 'telegram',
+      slug: 'telegram-stars-premium',
+      title: 'Telegram Stars & Premium',
+      category: 'pro_apps',
+      billingMode: 'standard',
+    }),
+    false,
+  );
+  assert.equal(
+    isTelegramBoostProduct({
+      id: 'tiktok-boost',
+      slug: 'tiktok-boost',
+      title: 'TikTok Boost',
+      category: 'boost',
+      billingMode: 'boost_link',
+    }),
+    false,
+  );
+});
 
+test('validateTelegramChannelLink strictly accepts valid Telegram channel links and rejects mistakes', () => {
+  const pub = validateTelegramChannelLink('https://t.me/sakura_channel');
+  assert.equal(pub.valid, true);
+  assert.equal(pub.normalized, 'https://t.me/sakura_channel');
+  assert.equal(pub.isInvite, false);
+
+  const shortUrl = validateTelegramChannelLink('t.me/my_group_kh');
+  assert.equal(shortUrl.valid, true);
+  assert.equal(shortUrl.normalized, 'https://t.me/my_group_kh');
+
+  const handle = validateTelegramChannelLink('@sakura_shop');
+  assert.equal(handle.valid, true);
+  assert.equal(handle.normalized, 'https://t.me/sakura_shop');
+
+  const invite = validateTelegramChannelLink('https://t.me/+AbCdEfGhIjKlMn');
+  assert.equal(invite.valid, true);
+  assert.equal(invite.isInvite, true);
+
+  assert.equal(validateTelegramChannelLink('https://tiktok.com/@someone').valid, false);
+  assert.equal(validateTelegramChannelLink('https://facebook.com/mypage').valid, false);
+  assert.equal(validateTelegramChannelLink('https://t.me/my channel').valid, false);
+  assert.equal(validateTelegramChannelLink('https://t.me/').valid, false);
+  assert.equal(validateTelegramChannelLink('https://t.me/ab').valid, false);
+  assert.equal(validateTelegramChannelLink('https://t.me/bad_handle_').valid, false);
+  assert.equal(validateTelegramChannelLink('012345678').valid, false);
+  assert.equal(validateTelegramChannelLink('random text').valid, false);
+  assert.match(validateTelegramChannelLink('https://tiktok.com/@x').errorKm ?? '', /ខុស/);
+});

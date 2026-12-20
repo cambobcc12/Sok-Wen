@@ -33,6 +33,7 @@ export interface TopUpPackage {
   discountPercent?: number;
   months?: number;
   popular?: boolean;
+  specialDiscount?: boolean;
 }
 
 export type OrderStatus = 'confirmed' | 'pending' | 'checking' | 'completed';
@@ -141,6 +142,230 @@ export function normalizeTelegramUsername(raw: string): string | null {
     return null;
   }
   return `@${cleaned}`;
+}
+
+export function isTelegramBoostProduct(
+  product: Pick<ProductItem, 'id' | 'slug' | 'title' | 'category' | 'billingMode'>,
+): boolean {
+  const hay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
+  const mentionsTelegram =
+    hay.includes('telegram') || hay.includes('តេឡេក្រាម') || /\btg\b/.test(hay);
+  const mentionsBoostOrChannel =
+    product.category === 'boost' ||
+    product.billingMode === 'boost_link' ||
+    hay.includes('boost') ||
+    hay.includes('channel') ||
+    hay.includes('ឆានែល') ||
+    hay.includes('member') ||
+    hay.includes('subscriber') ||
+    hay.includes('view') ||
+    hay.includes('បូស');
+  return mentionsTelegram && mentionsBoostOrChannel;
+}
+
+export interface TelegramChannelValidationResult {
+  valid: boolean;
+  normalized: string | null;
+  isInvite?: boolean;
+  errorKm: string | null;
+  errorEn: string | null;
+}
+
+/**
+ * Strict validator for Telegram channel / group links used on Telegram Boost services.
+ * Rejects wrong domains (TikTok, Facebook, etc.), spaces, malformed paths, and short/invalid handles.
+ */
+export function validateTelegramChannelLink(raw: string): TelegramChannelValidationResult {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      normalized: null,
+      errorKm: 'សូមបញ្ចូលលីងឆានែល Telegram របស់អ្នក (ឧ. https://t.me/mychannel ឬ @mychannel)។',
+      errorEn: 'Please enter your Telegram channel link (e.g. https://t.me/mychannel or @mychannel).',
+    };
+  }
+
+  if (/\s/.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: null,
+      errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! លីង Telegram មិនអាចមានដកឃ្លា (space) ទេ។',
+      errorEn: 'Invalid Telegram channel link! Links cannot contain spaces.',
+    };
+  }
+
+  const lower = trimmed.toLowerCase();
+  const wrongDomains = [
+    'tiktok.com',
+    'vm.tiktok.com',
+    'vt.tiktok.com',
+    'facebook.com',
+    'fb.com',
+    'fb.watch',
+    'instagram.com',
+    'youtube.com',
+    'youtu.be',
+    'twitter.com',
+    'x.com',
+    'whatsapp.com',
+  ];
+  if (wrongDomains.some((d) => lower.includes(d))) {
+    return {
+      valid: false,
+      normalized: null,
+      errorKm:
+        'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! នេះមិនមែនជាលីង Telegram ទេ — សូមដាក់លីង t.me/ឈ្មោះឆានែល។',
+      errorEn:
+        'Wrong channel link! That is not a Telegram link — please use https://t.me/yourchannel.',
+    };
+  }
+
+  // Case 1: Full URL or t.me/ / telegram.me/ prefix
+  const hasScheme = /^https?:\/\//i.test(trimmed);
+  const looksLikeDomain = /^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(trimmed);
+  if (hasScheme || looksLikeDomain) {
+    let url: URL;
+    try {
+      url = new URL(hasScheme ? trimmed : `https://${trimmed}`);
+    } catch {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! ទម្រង់ URL មិនត្រឹមត្រូវ (ឧ. https://t.me/mychannel)។',
+        errorEn: 'Invalid Telegram channel URL format (e.g. https://t.me/mychannel).',
+      };
+    }
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (host !== 't.me' && host !== 'telegram.me' && host !== 'telegram.dog') {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: `លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! គេហទំព័រ "${host}" មិនមែនជា Telegram ទេ (ត្រូវប្រើ https://t.me/...)។`,
+        errorEn: `Wrong domain "${host}"! Telegram channel links must use https://t.me/...`,
+      };
+    }
+
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (segments.length === 0) {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! ខ្វះឈ្មោះឆានែលបន្ទាប់ពី t.me/ (ឧ. https://t.me/mychannel)។',
+        errorEn: 'Missing channel name after t.me/ (e.g. https://t.me/mychannel).',
+      };
+    }
+
+    const first = segments[0];
+    // Private invite link: https://t.me/+AbCdEfGhIjK or https://t.me/joinchat/AbCdEfGh
+    if (first.startsWith('+')) {
+      const code = first.slice(1);
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(code)) {
+        return {
+          valid: true,
+          normalized: `https://t.me/+${code}`,
+          isInvite: true,
+          errorKm: null,
+          errorEn: null,
+        };
+      }
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! កូដ Invite ឆានែលឯកជនមិនពេញលេញទេ។',
+        errorEn: 'Invalid private Telegram invite link.',
+      };
+    }
+    if (first.toLowerCase() === 'joinchat') {
+      const code = segments[1] ?? '';
+      if (/^[A-Za-z0-9_-]{8,64}$/.test(code)) {
+        return {
+          valid: true,
+          normalized: `https://t.me/joinchat/${code}`,
+          isInvite: true,
+          errorKm: null,
+          errorEn: null,
+        };
+      }
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! កូដ joinchat មិនត្រឹមត្រូវទេ។',
+        errorEn: 'Invalid Telegram joinchat invite link.',
+      };
+    }
+
+    // Disallow /s/ preview wrapper? Support /s/channelname transparently -> normalize to https://t.me/channelname
+    const handle = first.toLowerCase() === 's' ? (segments[1] ?? '') : first;
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,31}$/.test(handle)) {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm:
+          'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! ឈ្មោះឆានែលត្រូវចាប់ផ្តើមដោយអក្សរ និងមាន 4–32 តួ (a-z, 0-9, _)។',
+        errorEn:
+          'Invalid Telegram channel username! Must start with a letter and be 4–32 chars (a-z, 0-9, _).',
+      };
+    }
+    if (handle.endsWith('_') || handle.includes('__')) {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm: 'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! ឈ្មោះឆានែល Telegram មិនអាចបញ្ចប់ដោយ "_" ឬមាន "__" ទេ។',
+        errorEn: 'Invalid Telegram channel username (cannot end with "_" or contain "__").',
+      };
+    }
+
+    return {
+      valid: true,
+      normalized: `https://t.me/${handle}`,
+      isInvite: false,
+      errorKm: null,
+      errorEn: null,
+    };
+  }
+
+  // Case 2: User pasted bare phone number or pure numeric ID
+  if (/^\+?[0-9-]{5,}$/.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: null,
+      errorKm:
+        'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! សូមកុំដាក់លេខទូរស័ព្ទ ឬ ID លេខ — សូមដាក់ https://t.me/ឈ្មោះឆានែល។',
+      errorEn: 'Do not enter a phone number or numeric ID — enter https://t.me/yourchannel.',
+    };
+  }
+
+  // Case 3: @channelname
+  if (trimmed.startsWith('@')) {
+    const handle = trimmed.slice(1);
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,31}$/.test(handle) || handle.endsWith('_') || handle.includes('__')) {
+      return {
+        valid: false,
+        normalized: null,
+        errorKm:
+          'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! @username ឆានែលត្រូវចាប់ផ្តើមដោយអក្សរ និងមាន 4–32 តួ (ឧ. @mychannel)។',
+        errorEn:
+          'Invalid @channel handle! Must start with a letter and be 4–32 characters (e.g. @mychannel).',
+      };
+    }
+    return {
+      valid: true,
+      normalized: `https://t.me/${handle}`,
+      isInvite: false,
+      errorKm: null,
+      errorEn: null,
+    };
+  }
+
+  // Anything else without t.me/ or @ (reject ambiguous plain text so wrong inputs get caught loudly)
+  return {
+    valid: false,
+    normalized: null,
+    errorKm:
+      'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! សូមប្រើទម្រង់ https://t.me/ឈ្មោះឆានែល ឬ @ឈ្មោះឆានែល។',
+    errorEn: 'Invalid Telegram channel link! Please use https://t.me/yourchannel or @yourchannel.',
+  };
 }
 
 export function getOrderDeliveryMeta(status: OrderStatus): {

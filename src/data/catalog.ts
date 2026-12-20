@@ -75,10 +75,10 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     artworkVariant: 'moba',
     discountTag: '-20%',
     packages: [
-      { id: 'mlbb-86', label: '86 Diamonds', bonus: '78 + 8', priceUsd: 1.45, originalPriceUsd: 1.8, discountPercent: 19 },
+      { id: 'mlbb-86', label: '86 Diamonds', bonus: '78 + 8', priceUsd: 1.45, originalPriceUsd: 1.8, discountPercent: 19, specialDiscount: true },
       { id: 'mlbb-172', label: '172 Diamonds', bonus: '156 + 16', priceUsd: 2.85, originalPriceUsd: 3.4, discountPercent: 16 },
-      { id: 'mlbb-257', label: '257 Diamonds', bonus: '234 + 23', priceUsd: 4.2, originalPriceUsd: 5.2, discountPercent: 19, popular: true },
-      { id: 'mlbb-706', label: '706 Diamonds', bonus: '625 + 81', priceUsd: 10.9, originalPriceUsd: 13.6, discountPercent: 20 },
+      { id: 'mlbb-257', label: '257 Diamonds', bonus: '234 + 23', priceUsd: 4.2, originalPriceUsd: 5.2, discountPercent: 19, popular: true, specialDiscount: true },
+      { id: 'mlbb-706', label: '706 Diamonds', bonus: '625 + 81', priceUsd: 10.9, originalPriceUsd: 13.6, discountPercent: 20, specialDiscount: true },
       { id: 'mlbb-pass', label: 'Weekly Diamond Pass', bonus: 'សរុប 220 ពេជ្រ', priceUsd: 1.65, originalPriceUsd: 1.9, discountPercent: 13 },
       { id: 'mlbb-2195', label: '2,195 Diamonds', bonus: '1,860 + 335', priceUsd: 31.5, originalPriceUsd: 36.0, discountPercent: 12 },
     ],
@@ -105,9 +105,9 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     demoDeliveryPassword: 'DemoPass#2026-CC',
     packages: [
       { id: 'cc-1m', label: 'CapCut Pro · 1 ខែ', bonus: 'ប្រើបានគ្រប់ឧបករណ៍', priceUsd: 2.9, originalPriceUsd: 3.5, discountPercent: 17, months: 1 },
-      { id: 'cc-3m', label: 'CapCut Pro · 3 ខែ', bonus: 'ចំណេញខ្លាំង', priceUsd: 7.5, originalPriceUsd: 9.6, discountPercent: 22, months: 3, popular: true },
-      { id: 'cc-6m', label: 'CapCut Pro · 6 ខែ', bonus: 'ធានាពេញ 6 ខែ', priceUsd: 13.9, originalPriceUsd: 17.5, discountPercent: 21, months: 6 },
-      { id: 'cc-12m', label: 'CapCut Pro · 12 ខែ', bonus: 'ធានាពេញ 1 ឆ្នាំ', priceUsd: 24.9, originalPriceUsd: 32.0, discountPercent: 22, months: 12 },
+      { id: 'cc-3m', label: 'CapCut Pro · 3 ខែ', bonus: 'ចំណេញខ្លាំង', priceUsd: 7.5, originalPriceUsd: 9.6, discountPercent: 22, months: 3, popular: true, specialDiscount: true },
+      { id: 'cc-6m', label: 'CapCut Pro · 6 ខែ', bonus: 'ធានាពេញ 6 ខែ', priceUsd: 13.9, originalPriceUsd: 17.5, discountPercent: 21, months: 6, specialDiscount: true },
+      { id: 'cc-12m', label: 'CapCut Pro · 12 ខែ', bonus: 'ធានាពេញ 1 ឆ្នាំ', priceUsd: 24.9, originalPriceUsd: 32.0, discountPercent: 22, months: 12, specialDiscount: true },
     ],
   },
   {
@@ -155,7 +155,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
       { id: 'tt-v1k', label: '1,000 Views', bonus: 'រហ័ស & ធម្មជាតិ', priceUsd: 0.75, originalPriceUsd: 0.85, discountPercent: 12 },
       { id: 'tt-l1k', label: '1,000 Likes', bonus: 'គណនីសកម្ម', priceUsd: 1.9, originalPriceUsd: 2.15, discountPercent: 12, popular: true },
       { id: 'tt-f500', label: '500 Followers', bonus: 'ធានា 30 ថ្ងៃ', priceUsd: 3.5, originalPriceUsd: 3.9, discountPercent: 10 },
-      { id: 'tt-f1k', label: '1,000 Followers', bonus: 'ធានា 30 ថ្ងៃ', priceUsd: 6.4, originalPriceUsd: 7.5, discountPercent: 15 },
+      { id: 'tt-f1k', label: '1,000 Followers', bonus: 'ធានា 30 ថ្ងៃ', priceUsd: 6.4, originalPriceUsd: 7.5, discountPercent: 15, specialDiscount: true },
     ],
   },
   {
@@ -177,12 +177,12 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     discountTag: '-15%',
     packages: [
       { id: 'tg-s50', label: '50 Telegram Stars', bonus: 'ផ្ញើតាម @username', priceUsd: 1.05, originalPriceUsd: 1.25, discountPercent: 16 },
-      { id: 'tg-s100', label: '100 Telegram Stars', bonus: 'ពេញនិយម', priceUsd: 2.0, originalPriceUsd: 2.35, discountPercent: 15, popular: true },
+      { id: 'tg-s100', label: '100 Telegram Stars', bonus: 'ពេញនិយម', priceUsd: 2.0, originalPriceUsd: 2.35, discountPercent: 15, popular: true, specialDiscount: true },
       { id: 'tg-s250', label: '250 Telegram Stars', bonus: 'រហ័ស & សុវត្ថិភាព', priceUsd: 4.85, originalPriceUsd: 5.7, discountPercent: 15 },
-      { id: 'tg-s500', label: '500 Telegram Stars', bonus: 'ចំណេញខ្លាំង', priceUsd: 9.5, originalPriceUsd: 11.2, discountPercent: 15 },
+      { id: 'tg-s500', label: '500 Telegram Stars', bonus: 'ចំណេញខ្លាំង', priceUsd: 9.5, originalPriceUsd: 11.2, discountPercent: 15, specialDiscount: true },
       { id: 'tg-p3m', label: 'Telegram Premium · 3 ខែ', bonus: 'Gift Link / Direct', priceUsd: 12.5, originalPriceUsd: 14.5, discountPercent: 14, months: 3 },
       { id: 'tg-p6m', label: 'Telegram Premium · 6 ខែ', bonus: 'ធានាពេញ 6 ខែ', priceUsd: 18.5, originalPriceUsd: 21.5, discountPercent: 14, months: 6 },
-      { id: 'tg-p12m', label: 'Telegram Premium · 12 ខែ', bonus: 'ចំណេញបំផុត 1 ឆ្នាំ', priceUsd: 32.9, originalPriceUsd: 38.9, discountPercent: 15, months: 12 },
+      { id: 'tg-p12m', label: 'Telegram Premium · 12 ខែ', bonus: 'ចំណេញបំផុត 1 ឆ្នាំ', priceUsd: 32.9, originalPriceUsd: 38.9, discountPercent: 15, months: 12, specialDiscount: true },
     ],
   },
   {
@@ -205,9 +205,9 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     artworkVariant: 'rpg',
     discountTag: '-8%',
     packages: [
-      { id: 'gi-welkin', label: 'Blessing of the Welkin Moon', bonus: '30 ថ្ងៃ', priceUsd: 4.35, originalPriceUsd: 4.99, discountPercent: 13, popular: true },
+      { id: 'gi-welkin', label: 'Blessing of the Welkin Moon', bonus: '30 ថ្ងៃ', priceUsd: 4.35, originalPriceUsd: 4.99, discountPercent: 13, popular: true, specialDiscount: true },
       { id: 'gi-330', label: '330 Genesis Crystals', bonus: '300 + 30', priceUsd: 4.5, originalPriceUsd: 4.9, discountPercent: 8 },
-      { id: 'gi-1090', label: '1,090 Genesis Crystals', bonus: '980 + 110', priceUsd: 13.5, originalPriceUsd: 14.8, discountPercent: 9 },
+      { id: 'gi-1090', label: '1,090 Genesis Crystals', bonus: '980 + 110', priceUsd: 13.5, originalPriceUsd: 14.8, discountPercent: 9, specialDiscount: true },
       { id: 'gi-2240', label: '2,240 Genesis Crystals', bonus: '1,980 + 260', priceUsd: 26.9, originalPriceUsd: 29.0, discountPercent: 7 },
     ],
   },

@@ -20,6 +20,7 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingBag,
+  Snowflake,
   Tag,
   Trash2,
   Truck,
@@ -911,7 +912,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <option value="standard">Standard (Game ID)</option>
                     <option value="monthly">Pro App (Monthly Picker)</option>
                     <option value="fixed_yearly">Pro App (Fixed 1-Year)</option>
-                    <option value="boost_link">Boost (Link / @username)</option>
+                    <option value="boost_link">Boost (Link / @username / Telegram Channel)</option>
                   </select>
                 </div>
 
@@ -1051,55 +1052,106 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
               {/* Packages editor */}
               <div className="mt-5 border-t border-[#F4D2E2] pt-4">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#2A1121]">Packages</span>
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-[#2A1121]">
+                      {isKm ? 'កញ្ចប់តម្លៃ (Packages)' : 'Packages'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#FDA4AF] bg-[#FFF1F2] px-2.5 py-0.5 text-[10px] font-bold text-[#BE123C]">
+                      <Snowflake className="h-3 w-3" />
+                      {isKm
+                        ? `កញ្ចប់ពិសេស (ទឹកកកក្រហម): ${editing.packages.filter((p) => p.specialDiscount).length}`
+                        : `Special (Red Ice): ${editing.packages.filter((p) => p.specialDiscount).length}`}
+                    </span>
+                    <span className="rounded-full border border-[#E5CAD7] bg-[#FFF9FB] px-2.5 py-0.5 text-[10px] font-semibold text-[#6E455C]">
+                      {isKm
+                        ? `កញ្ចប់ធម្មតា: ${editing.packages.filter((p) => !p.specialDiscount).length}`
+                        : `Regular: ${editing.packages.filter((p) => !p.specialDiscount).length}`}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={addPackageRow}
                     className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#7D1844]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Package
+                    {isKm ? 'បន្ថែមកញ្ចប់' : 'Add Package'}
                   </button>
                 </div>
+                <p className="mb-2.5 text-[11px] text-[#7B4D66]">
+                  {isKm
+                    ? 'ចុចប៊ូតុង «កញ្ចប់ពិសេស» លើកញ្ចប់ណាមួយ ដើម្បីដាក់វាចូលប្រអប់បញ្ចុះតម្លៃពិសេសខាងលើ (គ្របកញ្ចក់ទឹកកកពណ៌ក្រហម ភ្ញៀវចុចបំបែកមើលតម្លៃ)!'
+                    : 'Toggle "Special" on any package to place it in the top Red Ice Shatter special discount section.'}
+                </p>
                 <div className="space-y-2">
-                  {editing.packages.map((pkg, idx) => (
-                    <div key={pkg.id} className="grid grid-cols-12 items-center gap-2">
-                      <input
-                        type="text"
-                        placeholder="Label"
-                        value={pkg.label}
-                        onChange={(e) => updatePackage(idx, { label: e.target.value })}
-                        className="col-span-5 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        step="0.01"
-                        placeholder="Price $"
-                        value={pkg.priceUsd}
-                        onChange={(e) =>
-                          updatePackage(idx, { priceUsd: Number(e.target.value) })
-                        }
-                        className="col-span-3 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
-                      />
-                      <input
-                        type="number"
-                        placeholder="Disc %"
-                        value={pkg.discountPercent ?? 0}
-                        onChange={(e) =>
-                          updatePackage(idx, { discountPercent: Number(e.target.value) })
-                        }
-                        className="col-span-2 min-h-[38px] rounded-lg border border-[#EAC0D4] px-2.5 text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removePackageRow(idx)}
-                        className="col-span-2 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                  {editing.packages.map((pkg, idx) => {
+                    const isSpecial = Boolean(pkg.specialDiscount);
+                    return (
+                      <div
+                        key={pkg.id}
+                        className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2 transition-colors ${
+                          isSpecial
+                            ? 'border-[#FB7185] bg-[#FFF1F2]/75'
+                            : 'border-[#F0D6E2] bg-white'
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <input
+                          type="text"
+                          placeholder={isKm ? 'ឈ្មោះកញ្ចប់' : 'Label'}
+                          value={pkg.label}
+                          onChange={(e) => updatePackage(idx, { label: e.target.value })}
+                          className="col-span-12 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-4"
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder="Price $"
+                          value={pkg.priceUsd}
+                          onChange={(e) =>
+                            updatePackage(idx, { priceUsd: Number(e.target.value) })
+                          }
+                          className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                        />
+                        <input
+                          type="number"
+                          placeholder="Disc %"
+                          value={pkg.discountPercent ?? 0}
+                          onChange={(e) =>
+                            updatePackage(idx, { discountPercent: Number(e.target.value) })
+                          }
+                          className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updatePackage(idx, { specialDiscount: !isSpecial })}
+                          title={
+                            isKm
+                              ? 'ដាក់ចូលប្រអប់បញ្ចុះតម្លៃពិសេស (ទឹកកកក្រហម)'
+                              : 'Place in top Special Discount (Red Ice) section'
+                          }
+                          className={`col-span-3 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all sm:col-span-3 ${
+                            isSpecial
+                              ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] text-white shadow-sm'
+                              : 'border border-[#EAC0D4] bg-[#FFF8FB] text-[#7D1844] hover:border-[#FB7185] hover:bg-[#FFF1F2]'
+                          }`}
+                        >
+                          <Snowflake className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {isSpecial
+                              ? isKm ? 'កញ្ចប់ពិសេស' : 'Special'
+                              : isKm ? 'ធម្មតា' : 'Regular'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removePackageRow(idx)}
+                          className="col-span-1 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1162,8 +1214,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <div className={`truncate text-sm font-bold ${isLocked ? 'text-[#92400E]' : 'text-[#2A1121]'}`}>
                       {item.title}
                     </div>
-                    <div className="text-[11px] text-[#7B4D66]">
-                      {item.packages.length} pkg · {item.billingMode ?? 'standard'}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#7B4D66]">
+                      <span>{item.packages.length} pkg · {item.billingMode ?? 'standard'}</span>
+                      {item.packages.some((p) => p.specialDiscount) && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-[#FFE4E6] px-1.5 py-0.5 text-[10px] font-bold text-[#BE123C]">
+                          <Snowflake className="h-2.5 w-2.5" />
+                          {item.packages.filter((p) => p.specialDiscount).length}{' '}
+                          {isKm ? 'ពិសេស' : 'special'}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1.5">

@@ -84,6 +84,7 @@ import { SeamlessMarquee } from './components/SeamlessMarquee';
 import { TopUpPageView } from './components/TopUpPageView';
 import { GiftCardStudioView } from './components/GiftCardStudioView';
 import { GiftCardViewer } from './components/GiftCardViewer';
+import { DuckSplashLoader } from './components/DuckSplashLoader';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -91,7 +92,9 @@ const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
 const STORAGE_NOTIFY_KEY = 'sakura_topup_restock_alerts_v1';
 const STORAGE_TG_USER_KEY = 'sakura_topup_tg_user_v1';
 const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
-const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v3';
+const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v4';
+const STORAGE_LEGACY_PRODUCTS_KEY = 'sakura_topup_products_v3';
+const STORAGE_DELETED_IDS_KEY = 'sakura_topup_deleted_ids_v1';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
 
 type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio';
@@ -189,6 +192,7 @@ function serializeProductForFirestore(
         out.months = Math.min(36, Math.max(1, Math.round(pkg.months)));
       }
       if (pkg.popular === true) out.popular = true;
+      if (pkg.specialDiscount === true) out.specialDiscount = true;
       return out;
     });
 
@@ -298,6 +302,7 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
 function mergeCatalogWithOverrides(
   defaults: ProductItem[],
   cloudDocs: Array<ProductItem & { sortOrder?: number }>,
+  deletedIds?: Set<string>,
 ): ProductItem[] {
   const defaultIds = new Set(defaults.map((p) => p.id));
   const cloudById = new Map<string, ProductItem & { sortOrder?: number }>();
@@ -307,6 +312,7 @@ function mergeCatalogWithOverrides(
 
   const mergedDefaults: ProductItem[] = [];
   for (const base of defaults) {
+    if (deletedIds?.has(base.id)) continue;
     const override = cloudById.get(base.id);
     if (!override) {
       mergedDefaults.push(base);
@@ -316,7 +322,13 @@ function mergeCatalogWithOverrides(
   }
 
   const customItems = cloudDocs
-    .filter((item) => !defaultIds.has(item.id) && !item.deleted && item.id !== 'pubg')
+    .filter(
+      (item) =>
+        !defaultIds.has(item.id) &&
+        !item.deleted &&
+        !deletedIds?.has(item.id) &&
+        item.id !== 'pubg',
+    )
     .sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999));
 
   return [...customItems, ...mergedDefaults];
@@ -374,9 +386,11 @@ export default function App() {
   const [products, setProducts] = useState<ProductItem[]>(() => {
     const cached = safeReadJson<ProductItem[] | null>(STORAGE_PRODUCTS_KEY, null);
     if (Array.isArray(cached) && cached.length > 0) {
-      return mergeCatalogWithOverrides(CATALOG_PRODUCTS, cached);
+      const deletedSet = new Set(safeReadJson<string[]>(STORAGE_DELETED_IDS_KEY, []));
+      return cached.filter((item) => !item.deleted && !deletedSet.has(item.id));
     }
-    return CATALOG_PRODUCTS;
+    // Wait for Firestore behind the splash loader instead of flashing old default items
+    return [];
   });
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() =>
     safeReadJson<SiteConfig>(STORAGE_SITE_CONFIG_KEY, DEFAULT_SITE_CONFIG),
@@ -388,6 +402,32 @@ export default function App() {
   );
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [splashMinDone, setSplashMinDone] = useState(false);
+  const [splashMounted, setSplashMounted] = useState(() => !sharedGiftId);
+
+  useEffect(() => {
+    if (sharedGiftId) return;
+    const minTimer = window.setTimeout(() => setSplashMinDone(true), 1700);
+    const maxTimer = window.setTimeout(() => {
+      setCatalogLoaded(true);
+      setSplashMinDone(true);
+    }, 5500);
+    return () => {
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, [sharedGiftId]);
+
+  const splashVisible = !sharedGiftId && !(catalogLoaded && splashMinDone);
+
+  useEffect(() => {
+    if (!splashVisible && splashMounted) {
+      const unmountTimer = window.setTimeout(() => setSplashMounted(false), 550);
+      return () => window.clearTimeout(unmountTimer);
+    }
+    return undefined;
+  }, [splashVisible, splashMounted]);
 
   const isAdmin = Boolean(
     firebaseUser &&
@@ -442,7 +482,9 @@ export default function App() {
   }, [localTx]);
 
   useEffect(() => {
+    if (!catalogLoaded) return;
     try {
+      window.localStorage.removeItem(STORAGE_LEGACY_PRODUCTS_KEY);
       window.localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
     } catch {
       // If inline base64 images exceed localStorage quota, cache metadata without giant data URIs
@@ -457,7 +499,7 @@ export default function App() {
         // ignore quota errors; Firestore is the source of truth
       }
     }
-  }, [products]);
+  }, [products, catalogLoaded]);
 
   useEffect(() => {
     try {
@@ -525,7 +567,27 @@ export default function App() {
               };
             },
           );
-          setProducts(mergeCatalogWithOverrides(CATALOG_PRODUCTS, cloudDocs));
+          const deletedSet = new Set<string>();
+          for (const item of cloudDocs) {
+            if (item.deleted) deletedSet.add(item.id);
+          }
+          try {
+            window.localStorage.setItem(
+              STORAGE_DELETED_IDS_KEY,
+              JSON.stringify(Array.from(deletedSet)),
+            );
+          } catch {
+            // ignore
+          }
+          setProducts(mergeCatalogWithOverrides(CATALOG_PRODUCTS, cloudDocs, deletedSet));
+        } else {
+          // Firestore truly has no products yet — seed view with defaults
+          try {
+            window.localStorage.removeItem(STORAGE_DELETED_IDS_KEY);
+          } catch {
+            // ignore
+          }
+          setProducts(CATALOG_PRODUCTS);
         }
 
         if (configSnap.exists()) {
@@ -547,6 +609,9 @@ export default function App() {
         }
       } catch (err) {
         console.error('Failed to load cloud catalog/config:', err);
+        setProducts((prev) => (prev.length > 0 ? prev : CATALOG_PRODUCTS));
+      } finally {
+        if (active) setCatalogLoaded(true);
       }
     }
 
@@ -1006,6 +1071,14 @@ export default function App() {
         doc(db, 'products', cleanId),
         serializeProductForFirestore(normalized, { sortOrder }),
       );
+      try {
+        const nextDeleted = safeReadJson<string[]>(STORAGE_DELETED_IDS_KEY, []).filter(
+          (id) => id !== cleanId,
+        );
+        window.localStorage.setItem(STORAGE_DELETED_IDS_KEY, JSON.stringify(nextDeleted));
+      } catch {
+        // ignore
+      }
       setProducts((prev) => {
         const exists = prev.some((item) => item.id === cleanId);
         if (exists) {
@@ -1071,6 +1144,16 @@ export default function App() {
         doc(db, 'products', cleanId),
         serializeProductForFirestore({ ...product, id: cleanId, deleted: true }, { forceDeleted: true }),
       );
+      try {
+        const prevDeleted = new Set(safeReadJson<string[]>(STORAGE_DELETED_IDS_KEY, []));
+        prevDeleted.add(cleanId);
+        window.localStorage.setItem(
+          STORAGE_DELETED_IDS_KEY,
+          JSON.stringify(Array.from(prevDeleted)),
+        );
+      } catch {
+        // ignore
+      }
       setProducts((prev) => prev.filter((item) => item.id !== product.id));
       if (selectedProduct?.id === product.id) {
         setSelectedProduct(null);
@@ -1129,6 +1212,8 @@ export default function App() {
       setSiteConfig(DEFAULT_SITE_CONFIG);
       try {
         window.localStorage.removeItem(STORAGE_PRODUCTS_KEY);
+        window.localStorage.removeItem(STORAGE_LEGACY_PRODUCTS_KEY);
+        window.localStorage.removeItem(STORAGE_DELETED_IDS_KEY);
         window.localStorage.removeItem(STORAGE_SITE_CONFIG_KEY);
       } catch {
         // ignore
@@ -1408,6 +1493,7 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen bg-[#FFF9FB] text-[#2A1121]">
+      {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Translucent Frosted-Glass Top Bar with Transparent HD Buttons */}
       <header className="sticky top-0 z-40 border-b border-white/75 bg-gradient-to-r from-[#FFF0F6]/78 via-[#FFF9FB]/74 to-[#FFF0F6]/78 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(179,18,83,0.28)]">
         <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-3 px-3 sm:gap-6 sm:px-6">
@@ -1735,7 +1821,17 @@ export default function App() {
               </div>
 
               {/* Ultra-compact tightly-packed x3 Product Grid (click anywhere on card -> Top-Up!) */}
-              {filteredProducts.length === 0 ? (
+              {!catalogLoaded && products.length === 0 ? (
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6">
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      aria-hidden="true"
+                      className="h-44 animate-pulse rounded-2xl border border-[#F3C8DB] bg-gradient-to-b from-white to-[#FFF4F8]"
+                    />
+                  ))}
+                </div>
+              ) : filteredProducts.length === 0 ? (
                 <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#EAC0D4] bg-white px-6 py-10 text-center">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
                     <Search className="h-4 w-4" />
