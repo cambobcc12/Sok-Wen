@@ -6,17 +6,23 @@ import {
   calculatePriceBreakdown,
   canPayWithWallet,
   checkAccountFormat,
+  computeClaimableCashback,
+  computeVipStatus,
   countByStock,
   detectBoostPlatform,
   filterProducts,
+  formatCountdown,
   formatUsd,
   generateOrderId,
+  generateReferralCode,
   getEffectiveDiscountPercent,
+  getFlashSaleEndTimestamp,
   getIceBorderTier,
   getOrderDeliveryMeta,
   getStartingPrice,
   isBoostProduct,
   isTelegramBoostProduct,
+  maskOrderTarget,
   normalizeTelegramUsername,
   validateBoostLink,
   validateTelegramChannelLink,
@@ -417,3 +423,77 @@ test('validateBoostLink enforces platform-specific URLs and rejects cross-platfo
   assert.equal(validateBoostLink('012345678', 'other').valid, false);
 });
 
+test('computeVipStatus assigns Bronze (1%), Silver (2%), Gold (3%) tiers and progress', () => {
+  const bronze = computeVipStatus([{ totalUsd: 10 }]);
+  assert.equal(bronze.tier, 'bronze');
+  assert.equal(bronze.cashbackRate, 0.01);
+  assert.equal(bronze.points, 100);
+  assert.equal(bronze.progressPercent, 40);
+  assert.equal(bronze.nextTierSpentUsd, 25);
+
+  const silver = computeVipStatus([{ totalUsd: 30 }, { totalUsd: 20 }]);
+  assert.equal(silver.tier, 'silver');
+  assert.equal(silver.cashbackRate, 0.02);
+  assert.equal(silver.totalSpentUsd, 50);
+  assert.equal(silver.points, 500);
+
+  const gold = computeVipStatus([{ totalUsd: 120 }]);
+  assert.equal(gold.tier, 'gold');
+  assert.equal(gold.cashbackRate, 0.03);
+  assert.equal(gold.progressPercent, 100);
+  assert.equal(gold.nextTierSpentUsd, null);
+  assert.equal(gold.estimatedLifetimeCashbackUsd, 3.6);
+});
+
+test('computeClaimableCashback excludes already-claimed order IDs', () => {
+  const orders = [
+    { id: 'SK-1001', totalUsd: 10 },
+    { id: 'SK-1002', totalUsd: 20 },
+  ];
+  const first = computeClaimableCashback(orders, []);
+  assert.equal(first.cashbackRate, 0.02); // $30 total -> Silver 2%
+  assert.equal(first.claimableUsd, 0.6);
+  assert.deepEqual(first.unclaimedOrderIds, ['SK-1001', 'SK-1002']);
+
+  const partial = computeClaimableCashback(orders, ['SK-1001']);
+  assert.equal(partial.claimableUsd, 0.4);
+  assert.equal(partial.alreadyClaimedUsd, 0.2);
+  assert.deepEqual(partial.unclaimedOrderIds, ['SK-1002']);
+});
+
+test('generateReferralCode returns deterministic SKREF-XXXXXX format', () => {
+  const a = generateReferralCode('user@example.com');
+  const b = generateReferralCode('USER@example.com');
+  const c = generateReferralCode('other@example.com');
+  assert.match(a, /^SKREF-[A-Z0-9]{6}$/);
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+});
+
+test('formatCountdown and getFlashSaleEndTimestamp produce valid ticking values', () => {
+  const now = 1_700_000_000_000;
+  const end = getFlashSaleEndTimestamp(now);
+  assert.ok(end > now);
+  assert.ok(end - now <= 6 * 60 * 60 * 1000);
+
+  assert.deepEqual(formatCountdown((2 * 3600 + 5 * 60 + 9) * 1000), {
+    hours: '02',
+    minutes: '05',
+    seconds: '09',
+    expired: false,
+  });
+  assert.deepEqual(formatCountdown(-1000), {
+    hours: '00',
+    minutes: '00',
+    seconds: '00',
+    expired: true,
+  });
+});
+
+test('maskOrderTarget hides sensitive PII across IDs, emails, handles, and URLs', () => {
+  assert.equal(maskOrderTarget('123456789'), '12***89');
+  assert.equal(maskOrderTarget('alice@gmail.com'), 'al***@gmail.com');
+  assert.equal(maskOrderTarget('@sakura_kh'), '@sa***kh');
+  assert.equal(maskOrderTarget('https://t.me/sakura_channel'), 't.me/sa***el');
+  assert.equal(maskOrderTarget(''), '***');
+});

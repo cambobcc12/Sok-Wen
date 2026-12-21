@@ -4,8 +4,11 @@ import {
   BellRing,
   CheckCircle2,
   Clock,
+  Crown,
   Gift,
   LogIn,
+  PackageSearch,
+  RotateCcw,
   Search,
   ShoppingBag,
   ShoppingCart,
@@ -49,6 +52,7 @@ import { COPY, type Locale } from './lib/i18n';
 import {
   applyWalletDeduction,
   applyWalletDeposit,
+  computeVipStatus,
   DEFAULT_PROMO_CODES,
   filterProducts,
   formatUsd,
@@ -85,6 +89,8 @@ import { GiftCardStudioView } from './components/GiftCardStudioView';
 import { GiftCardViewer } from './components/GiftCardViewer';
 import { DuckSplashLoader } from './components/DuckSplashLoader';
 import { TelegramMarketView } from './components/TelegramMarketView';
+import { FlashSaleCountdown } from './components/FlashSaleCountdown';
+import { OrderTrackerModal } from './components/OrderTrackerModal';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -96,6 +102,8 @@ const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v4';
 const STORAGE_LEGACY_PRODUCTS_KEY = 'sakura_topup_products_v3';
 const STORAGE_DELETED_IDS_KEY = 'sakura_topup_deleted_ids_v1';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
+const STORAGE_REF_CODE_KEY = 'sakura_ref_code_v1';
+const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
 
 type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio' | 'telegram_market';
 
@@ -427,7 +435,30 @@ export default function App() {
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
   const [activePromoCode, setActivePromoCode] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [trackerOpen, setTrackerOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [reorderPreset, setReorderPreset] = useState<{
+    packageLabel: string;
+    playerId: string;
+    serverId?: string;
+    quantity: number;
+  } | null>(null);
+  const [referredByCode] = useState<string | null>(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase() ?? '';
+      if (/^SKREF-[A-Z0-9]{4,12}$/.test(fromUrl)) {
+        window.localStorage.setItem(STORAGE_REF_CODE_KEY, fromUrl);
+        return fromUrl;
+      }
+      const saved = window.localStorage.getItem(STORAGE_REF_CODE_KEY);
+      return saved && /^SKREF-[A-Z0-9]{4,12}$/.test(saved) ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [claimedCashbackIds, setClaimedCashbackIds] = useState<string[]>(() =>
+    safeReadJson<string[]>(STORAGE_CASHBACK_CLAIMED_KEY, []),
+  );
 
   const [firebaseUser, setFirebaseUser] = useState<UserProfileData | null>(null);
   const [telegramUser, setTelegramUser] = useState<UserProfileData | null>(() =>
@@ -874,6 +905,8 @@ export default function App() {
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
 
+  const vipStatus = useMemo(() => computeVipStatus(orders), [orders]);
+
   const handleOpenProduct = (product: ProductItem, promoCode = '') => {
     if (product.locked || product.deleted) return;
     if (product.id === 'love-gift-card') {
@@ -885,9 +918,45 @@ export default function App() {
       handleToggleRestockAlert(product);
       return;
     }
+    setReorderPreset(null);
     setActivePromoCode(promoCode);
     setSelectedProduct(product);
     setView('topup');
+  };
+
+  const handleReorder = (order: OrderRecord) => {
+    const match = storefrontProducts.find(
+      (p) =>
+        p.id === order.productId ||
+        p.title.trim().toLowerCase() === order.productTitle.trim().toLowerCase(),
+    );
+    if (!match) {
+      showToast(
+        locale === 'km'
+          ? 'មិនអាចរកទំនិញនេះសម្រាប់ទិញឡើងវិញបានទេ។'
+          : 'This product is currently unavailable for reorder.',
+      );
+      return;
+    }
+    if (match.stockStatus === 'out_of_stock') {
+      handleToggleRestockAlert(match);
+      return;
+    }
+    setActivePromoCode(order.promoCode ?? '');
+    setReorderPreset({
+      packageLabel: order.packageLabel,
+      playerId: order.playerId,
+      serverId: order.serverId,
+      quantity: order.quantity,
+    });
+    setSelectedProduct(match);
+    setView('topup');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(
+      locale === 'km'
+        ? `បានបំពេញកញ្ចប់ ${order.packageLabel} ឡើងវិញរួចរាល់!`
+        : `Ready to reorder ${order.packageLabel}!`,
+    );
   };
 
   const handleClaimPromo = (banner: PromoBanner) => {
@@ -966,14 +1035,16 @@ export default function App() {
   const handleDeposit = async (
     amountUsd: number,
     method: Exclude<PaymentMethodId, 'wallet'>,
-  ) => {
+    customDescription?: string,
+    customSuccessToast?: string,
+  ): Promise<boolean> => {
     if (!activeUser) {
       setAuthModalOpen(true);
-      return;
+      return false;
     }
 
     const txId = `TX-${Date.now()}`;
-    const desc = t.profile.depositTxDesc(method);
+    const desc = customDescription || t.profile.depositTxDesc(method);
     const nextBalance = applyWalletDeposit(activeUser.walletBalanceUsd, amountUsd);
     const nowLabel = new Date().toLocaleString(locale === 'km' ? 'km-KH' : 'en-US', {
       hour: '2-digit',
@@ -1017,7 +1088,7 @@ export default function App() {
             ? 'សូមចូលគណនី Telegram ម្តងទៀត (លេខសម្ងាត់ + OTP) ដើម្បីរក្សាទុកទឹកប្រាក់ដោយសុវត្ថិភាព។'
             : 'Please sign in to Telegram again (password + OTP) to save deposits securely.',
         );
-        return;
+        return false;
       }
       try {
         const res = await fetch('/api/telegram/deposit', {
@@ -1042,7 +1113,7 @@ export default function App() {
               ? 'សម័យប្រើប្រាស់ផុតកំណត់ — សូមចូល Telegram ម្តងទៀត។'
               : 'Session expired — please sign in again.',
           );
-          return;
+          return false;
         }
         const data = (await res.json()) as {
           ok?: boolean;
@@ -1055,7 +1126,7 @@ export default function App() {
               ? 'ដាក់ប្រាក់មិនបានសម្រេច។ សូមសាកម្តងទៀត។'
               : 'Could not save deposit. Please try again.',
           );
-          return;
+          return false;
         }
         setTelegramUser({
           ...telegramUser,
@@ -1079,11 +1150,42 @@ export default function App() {
             ? 'មិនអាចភ្ជាប់ទៅ Server ដើម្បីរក្សាទុកទឹកប្រាក់បានទេ។'
             : 'Could not reach server to save deposit.',
         );
-        return;
+        return false;
       }
     }
 
-    showToast(t.profile.depositSuccess(formatUsd(amountUsd)));
+    showToast(customSuccessToast || t.profile.depositSuccess(formatUsd(amountUsd)));
+    return true;
+  };
+
+  const handleClaimCashback = async (amountUsd: number, orderIds: string[]) => {
+    if (!activeUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    const existingSet = new Set(claimedCashbackIds);
+    const freshIds = orderIds.filter((id) => !existingSet.has(id));
+    if (freshIds.length === 0 || amountUsd <= 0) return;
+
+    const desc =
+      locale === 'km'
+        ? `ប្រាក់ត្រឡប់ VIP Cashback (${freshIds.length} កុម្ម៉ង់)`
+        : `VIP Cashback Reward (${freshIds.length} order${freshIds.length > 1 ? 's' : ''})`;
+    const toast =
+      locale === 'km'
+        ? `បានបើកប្រាក់ត្រឡប់ VIP ${formatUsd(amountUsd)} ចូលកាបូបរួចរាល់!`
+        : `Claimed ${formatUsd(amountUsd)} VIP cashback to your wallet!`;
+
+    const ok = await handleDeposit(amountUsd, 'aba', desc, toast);
+    if (!ok) return;
+
+    const nextClaimed = Array.from(new Set([...claimedCashbackIds, ...freshIds]));
+    setClaimedCashbackIds(nextClaimed);
+    try {
+      window.localStorage.setItem(STORAGE_CASHBACK_CLAIMED_KEY, JSON.stringify(nextClaimed));
+    } catch {
+      // ignore
+    }
   };
 
   const notifyTelegramNewOrder = async (order: OrderRecord) => {
@@ -1725,6 +1827,8 @@ export default function App() {
           <TopUpPageView
             product={selectedProduct}
             initialPromoCode={activePromoCode}
+            reorderPreset={reorderPreset}
+            vipCashbackRate={vipStatus.cashbackRate}
             promoCodes={siteConfig.promoCodes}
             user={activeUser}
             t={t}
@@ -1742,12 +1846,19 @@ export default function App() {
             user={activeUser}
             orders={orders}
             transactions={transactions}
+            claimedCashbackOrderIds={claimedCashbackIds}
+            referredByCode={referredByCode}
             initialTab={profileInitialTab}
             isAdmin={isAdmin}
             t={t}
             onBack={goHome}
-            onDeposit={handleDeposit}
+            onDeposit={async (amt, method) => {
+              await handleDeposit(amt, method);
+            }}
+            onClaimCashback={handleClaimCashback}
+            onReorder={handleReorder}
             onSignOut={handleSignOut}
+            onToast={showToast}
             onOpenAdmin={() => {
               if (isAdmin) {
                 setView('admin');
@@ -1778,6 +1889,49 @@ export default function App() {
           <>
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
+
+            {/* 1.5 Flash Sale Countdown + Quick Order Tracker + VIP & Reorder Action Bar */}
+            <div className="mx-auto mt-3 max-w-[1200px] px-3 sm:px-6">
+              <div className="card-hd-vip flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:px-4">
+                <FlashSaleCountdown isKm={locale === 'km'} variant="compact" />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="open-tracker-btn"
+                    onClick={() => setTrackerOpen(true)}
+                    className="btn-hd-red-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                  >
+                    <PackageSearch className="h-3.5 w-3.5" />
+                    <span>{locale === 'km' ? 'តាមដាន Order (SK-ID)' : 'Track Order'}</span>
+                  </button>
+
+                  {orders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleReorder(orders[0])}
+                      className="btn-hd-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{locale === 'km' ? 'ទិញឡើងវិញ ១ ចុច' : 'Quick Reorder'}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenProfile('overview')}
+                    className="btn-hd-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                  >
+                    <Crown className="h-3.5 w-3.5" />
+                    <span>
+                      {locale === 'km'
+                        ? `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & ណែនាំមិត្ត`
+                        : `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & Invite`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
 
             {/* 2. Seamless Zero-Gap Horizontal Product Strip */}
             <SeamlessMarquee
@@ -2135,7 +2289,18 @@ export default function App() {
         t={t}
         onClose={() => setHistoryOpen(false)}
         onClearOrders={handleClearOrders}
+        onReorder={handleReorder}
+        onOpenTracker={() => setTrackerOpen(true)}
         canClear={!firebaseUser}
+      />
+
+      {/* Public Order ID Tracker Modal */}
+      <OrderTrackerModal
+        open={trackerOpen}
+        isKm={locale === 'km'}
+        localOrders={orders}
+        onClose={() => setTrackerOpen(false)}
+        onReorder={handleReorder}
       />
 
       {/* Transient feedback toast positioned clear of top bar and full-page actions */}

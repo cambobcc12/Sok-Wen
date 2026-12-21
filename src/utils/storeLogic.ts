@@ -925,3 +925,192 @@ export function applyWalletDeduction(currentBalanceUsd: number, amountUsd: numbe
   }
   return roundMoney(currentBalanceUsd - amountUsd);
 }
+
+// ── VIP Loyalty & Cashback, Referral, Flash Sale & Order Tracking ────────────
+
+export type VipTierId = 'bronze' | 'silver' | 'gold';
+
+export interface VipStatus {
+  tier: VipTierId;
+  labelKm: string;
+  labelEn: string;
+  cashbackRate: number;
+  totalSpentUsd: number;
+  points: number;
+  nextTierLabelKm: string | null;
+  nextTierLabelEn: string | null;
+  nextTierSpentUsd: number | null;
+  progressPercent: number;
+  estimatedLifetimeCashbackUsd: number;
+}
+
+export const VIP_TIERS: Array<{
+  tier: VipTierId;
+  minSpentUsd: number;
+  rate: number;
+  labelKm: string;
+  labelEn: string;
+}> = [
+  { tier: 'bronze', minSpentUsd: 0, rate: 0.01, labelKm: 'សមាជិក សំរឹទ្ធ (Bronze)', labelEn: 'Bronze VIP' },
+  { tier: 'silver', minSpentUsd: 25, rate: 0.02, labelKm: 'សមាជិក ប្រាក់ (Silver)', labelEn: 'Silver VIP' },
+  { tier: 'gold', minSpentUsd: 100, rate: 0.03, labelKm: 'សមាជិក មាស (Gold)', labelEn: 'Gold VIP' },
+];
+
+export function computeVipStatus(orders: ReadonlyArray<Pick<OrderRecord, 'totalUsd'>>): VipStatus {
+  const totalSpentUsd = roundMoney(
+    orders.reduce((acc, ord) => acc + Math.max(0, Number(ord.totalUsd) || 0), 0),
+  );
+  const points = Math.floor(totalSpentUsd * 10);
+
+  let currentIdx = 0;
+  for (let i = 0; i < VIP_TIERS.length; i += 1) {
+    if (totalSpentUsd >= VIP_TIERS[i].minSpentUsd) {
+      currentIdx = i;
+    }
+  }
+  const current = VIP_TIERS[currentIdx];
+  const next = VIP_TIERS[currentIdx + 1] ?? null;
+  const progressPercent = next
+    ? Math.max(
+        0,
+        Math.min(
+          100,
+          Math.round(
+            ((totalSpentUsd - current.minSpentUsd) / (next.minSpentUsd - current.minSpentUsd)) * 100,
+          ),
+        ),
+      )
+    : 100;
+
+  return {
+    tier: current.tier,
+    labelKm: current.labelKm,
+    labelEn: current.labelEn,
+    cashbackRate: current.rate,
+    totalSpentUsd,
+    points,
+    nextTierLabelKm: next ? next.labelKm : null,
+    nextTierLabelEn: next ? next.labelEn : null,
+    nextTierSpentUsd: next ? next.minSpentUsd : null,
+    progressPercent,
+    estimatedLifetimeCashbackUsd: roundMoney(totalSpentUsd * current.rate),
+  };
+}
+
+export function computeClaimableCashback(
+  orders: ReadonlyArray<Pick<OrderRecord, 'id' | 'totalUsd'>>,
+  claimedOrderIds: ReadonlySet<string> | ReadonlyArray<string>,
+): {
+  claimableUsd: number;
+  unclaimedOrderIds: string[];
+  alreadyClaimedUsd: number;
+  cashbackRate: number;
+} {
+  const claimedSet =
+    claimedOrderIds instanceof Set ? claimedOrderIds : new Set(claimedOrderIds);
+  const vip = computeVipStatus(orders);
+  let claimable = 0;
+  let alreadyClaimed = 0;
+  const unclaimedOrderIds: string[] = [];
+
+  for (const ord of orders) {
+    const amount = Math.max(0, Number(ord.totalUsd) || 0);
+    if (amount <= 0) continue;
+    const reward = roundMoney(Math.max(0.01, amount * vip.cashbackRate));
+    if (claimedSet.has(ord.id)) {
+      alreadyClaimed += reward;
+    } else {
+      claimable += reward;
+      unclaimedOrderIds.push(ord.id);
+    }
+  }
+
+  return {
+    claimableUsd: roundMoney(claimable),
+    unclaimedOrderIds,
+    alreadyClaimedUsd: roundMoney(alreadyClaimed),
+    cashbackRate: vip.cashbackRate,
+  };
+}
+
+export function generateReferralCode(seed: string): string {
+  const clean = seed.trim().toLowerCase() || 'sakura-member';
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let hash = 2166136261;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash ^= clean.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  let code = '';
+  let current = hash >>> 0;
+  for (let i = 0; i < 6; i += 1) {
+    code += alphabet[current % alphabet.length];
+    current = (Math.imul(current ^ (i + 11), 2246822519) >>> 0) || hash + i + 7;
+  }
+  return `SKREF-${code}`;
+}
+
+export const FLASH_SALE_CYCLE_MS = 6 * 60 * 60 * 1000; // rolling 6-hour window
+
+export function getFlashSaleEndTimestamp(nowMs: number = Date.now()): number {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  return (Math.floor(safeNow / FLASH_SALE_CYCLE_MS) + 1) * FLASH_SALE_CYCLE_MS;
+}
+
+export function formatCountdown(msRemaining: number): {
+  hours: string;
+  minutes: string;
+  seconds: string;
+  expired: boolean;
+} {
+  const safe = Math.max(0, Math.floor(msRemaining / 1000));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.floor((safe % 3600) / 60);
+  const secs = safe % 60;
+  return {
+    hours: String(hrs).padStart(2, '0'),
+    minutes: String(mins).padStart(2, '0'),
+    seconds: String(secs).padStart(2, '0'),
+    expired: msRemaining <= 0,
+  };
+}
+
+export function maskOrderTarget(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return '***';
+
+  // Email
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) {
+    const [local, domain] = clean.split('@');
+    const prefix = local.slice(0, Math.min(2, local.length));
+    return `${prefix}***@${domain}`;
+  }
+
+  // URL
+  if (/^https?:\/\//i.test(clean)) {
+    try {
+      const parsed = new URL(clean);
+      const host = parsed.hostname.replace(/^www\./i, '');
+      const path = parsed.pathname.replace(/^\//, '');
+      if (!path) return `${host}/***`;
+      const lead = path.slice(0, Math.min(2, path.length));
+      const tail = path.length > 4 ? path.slice(-2) : '';
+      return `${host}/${lead}***${tail}`;
+    } catch {
+      return '***';
+    }
+  }
+
+  // Telegram handle
+  if (clean.startsWith('@') && clean.length > 3) {
+    const body = clean.slice(1);
+    return `@${body.slice(0, 2)}***${body.slice(-2)}`;
+  }
+
+  // Numeric Player ID / generic identifier
+  if (clean.length <= 4) {
+    return `${clean.slice(0, 1)}***`;
+  }
+  return `${clean.slice(0, 2)}***${clean.slice(-2)}`;
+}
+

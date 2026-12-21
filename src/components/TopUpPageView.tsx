@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  Coins,
   Copy,
   HelpCircle,
   KeyRound,
@@ -50,6 +51,7 @@ import { ProductArtwork } from './ProductArtwork';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
 import { SafeAvatar } from './SafeAvatar';
+import { FlashSaleCountdown } from './FlashSaleCountdown';
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 
@@ -255,9 +257,18 @@ const BOOST_LINK_GUIDES: Record<BoostPlatform, BoostGuideConfig> = {
   },
 };
 
+interface ReorderPreset {
+  packageLabel: string;
+  playerId: string;
+  serverId?: string;
+  quantity: number;
+}
+
 interface TopUpPageViewProps {
   product: ProductItem;
   initialPromoCode?: string;
+  reorderPreset?: ReorderPreset | null;
+  vipCashbackRate?: number;
   promoCodes?: PromoCodeRule[];
   user: UserProfileData | null;
   t: Translations;
@@ -279,6 +290,8 @@ type Step = 'select' | 'pay' | 'receipt';
 export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   product,
   initialPromoCode = '',
+  reorderPreset = null,
+  vipCashbackRate = 0.01,
   promoCodes,
   user,
   t,
@@ -398,13 +411,18 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     );
     const reg = product.packages.filter((p) => !specialSet.has(p.id));
     const defaultPool = reg.length > 0 ? reg : product.packages;
-    const defaultPkg = defaultPool.find((p) => p.popular) ?? defaultPool[0];
+    const presetPkg = reorderPreset
+      ? product.packages.find((p) => p.label === reorderPreset.packageLabel)
+      : undefined;
+    const defaultPkg = presetPkg ?? defaultPool.find((p) => p.popular) ?? defaultPool[0];
     setSelectedPackageId(defaultPkg?.id ?? '');
-    setShatteredPkgIds({});
+    setShatteredPkgIds(presetPkg ? { [presetPkg.id]: true } : {});
     setShowBoostGuide(false);
-    setPlayerId('');
-    setServerId('');
-    setQuantity(1);
+    setPlayerId(reorderPreset?.playerId ?? '');
+    setServerId(reorderPreset?.serverId ?? '');
+    setQuantity(
+      reorderPreset?.quantity ? Math.max(1, Math.min(20, reorderPreset.quantity)) : 1,
+    );
     setPromoInput(initialPromoCode);
     setAppliedPromoInput(initialPromoCode);
     setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
@@ -415,7 +433,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     setQrOpen(false);
     setStep('select');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [product, initialPromoCode]);
+  }, [product, initialPromoCode, reorderPreset]);
 
   // Pro Apps drive the delivery truck automatically and reveal Gmail/Password on arrival.
   // All other products wait strictly for Admin Telegram Bot button clicks via /api/orders/status.
@@ -992,6 +1010,21 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   {formatUsd(pricing.totalUsd)}
                 </span>
               </div>
+              {pricing.totalUsd > 0 && (
+                <div className="mt-2.5 flex items-center justify-between rounded-xl border border-[#F59E0B]/45 bg-[#FEFCE8] px-3 py-1.5 text-[11px] font-bold text-[#854D0E]">
+                  <span className="inline-flex items-center gap-1">
+                    <Coins className="h-3.5 w-3.5 text-[#D97706]" />
+                    <span>
+                      {isKm
+                        ? `ទទួល Cashback ${Math.round(vipCashbackRate * 100)}%`
+                        : `Earn ${Math.round(vipCashbackRate * 100)}% Cashback`}
+                    </span>
+                  </span>
+                  <span className="font-display tabular-nums text-[#B45309]">
+                    +{formatUsd(Math.max(0.01, Math.round(pricing.totalUsd * vipCashbackRate * 100) / 100))}
+                  </span>
+                </div>
+              )}
               <button
                 type="submit"
                 className="btn-hd-primary mt-4 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold text-white"
@@ -1088,18 +1121,21 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                           </div>
                         </div>
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
-                        <Snowflake className="h-3 w-3" />
-                        <span>
-                          {unshatteredSpecialCount > 0
-                            ? isKm
-                              ? `នៅសល់ ${unshatteredSpecialCount} កញ្ចប់`
-                              : `${unshatteredSpecialCount} frozen`
-                            : isKm
-                              ? 'បើកអស់ហើយ'
-                              : 'Unlocked'}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <FlashSaleCountdown isKm={isKm} variant="badge" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs">
+                          <Snowflake className="h-3 w-3" />
+                          <span>
+                            {unshatteredSpecialCount > 0
+                              ? isKm
+                                ? `នៅសល់ ${unshatteredSpecialCount} កញ្ចប់`
+                                : `${unshatteredSpecialCount} frozen`
+                              : isKm
+                                ? 'បើកអស់ហើយ'
+                                : 'Unlocked'}
+                          </span>
                         </span>
-                      </span>
+                      </div>
                     </div>
 
                     <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1621,6 +1657,21 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     {formatUsd(pricing.totalUsd)}
                   </span>
                 </div>
+                {pricing.totalUsd > 0 && (
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#F59E0B]/45 bg-[#FEFCE8] px-3 py-1.5 text-[11px] font-bold text-[#854D0E]">
+                    <span className="inline-flex items-center gap-1">
+                      <Coins className="h-3.5 w-3.5 text-[#D97706]" />
+                      <span>
+                        {isKm
+                          ? `ទទួល Cashback ${Math.round(vipCashbackRate * 100)}%`
+                          : `Earn ${Math.round(vipCashbackRate * 100)}% Cashback`}
+                      </span>
+                    </span>
+                    <span className="font-display tabular-nums text-[#B45309]">
+                      +{formatUsd(Math.max(0.01, Math.round(pricing.totalUsd * vipCashbackRate * 100) / 100))}
+                    </span>
+                  </div>
+                )}
                 <button
                   type="submit"
                   className="btn-hd-primary mt-4 inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold text-white"

@@ -6,6 +6,7 @@ import {
   Check,
   LogOut,
   Plus,
+  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   User,
@@ -29,18 +30,24 @@ import {
 } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
+import { VipReferralCard } from './VipReferralCard';
 
 interface ProfilePageViewProps {
   user: UserProfileData;
   orders: OrderRecord[];
   transactions: WalletTransaction[];
+  claimedCashbackOrderIds?: string[];
+  referredByCode?: string | null;
   initialTab?: 'overview' | 'deposit';
   isAdmin?: boolean;
   t: Translations;
   onBack: () => void;
   onDeposit: (amountUsd: number, method: Exclude<PaymentMethodId, 'wallet'>) => Promise<void>;
+  onClaimCashback?: (amountUsd: number, orderIds: string[]) => Promise<void> | void;
+  onReorder?: (order: OrderRecord) => void;
   onSignOut: () => Promise<void> | void;
   onOpenAdmin?: () => void;
+  onToast?: (msg: string) => void;
 }
 
 const PRESET_AMOUNTS = [5, 10, 20, 50, 100];
@@ -53,13 +60,18 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   user,
   orders,
   transactions,
+  claimedCashbackOrderIds = [],
+  referredByCode = null,
   initialTab = 'overview',
   isAdmin = false,
   t,
   onBack,
   onDeposit,
+  onClaimCashback,
+  onReorder,
   onSignOut,
   onOpenAdmin,
+  onToast,
 }) => {
   const [tab, setTab] = useState<'overview' | 'deposit'>(initialTab);
   const [selectedAmount, setSelectedAmount] = useState<number>(10);
@@ -428,9 +440,19 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
         }}
       />
 
-      {/* PROFILE OVERVIEW: TRANSACTIONS + ORDERS */}
+      {/* PROFILE OVERVIEW: VIP & REFERRAL + TRANSACTIONS + ORDERS */}
       {tab === 'overview' && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <>
+          <VipReferralCard
+            user={user}
+            orders={orders}
+            claimedOrderIds={claimedCashbackOrderIds}
+            referredByCode={referredByCode}
+            isKm={isKm}
+            onClaimCashback={(amount, ids) => onClaimCashback?.(amount, ids)}
+            onToast={onToast}
+          />
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6">
             <h2 className="font-display text-lg font-bold text-[#2A1121]">
               {t.profile.transactionsTitle}
@@ -536,12 +558,23 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       isKm={isKm}
                       compact
                     />
+                    {onReorder && (
+                      <button
+                        type="button"
+                        onClick={() => onReorder(order)}
+                        className="btn-hd-red-gold inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{isKm ? 'ទិញឡើងវិញ ១ ចុច' : '1-Click Reorder'}</span>
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
             )}
           </div>
         </div>
+        </>
       )}
     </section>
   );

@@ -1784,6 +1784,73 @@ async function startServer() {
     res.json({ ok: true, statuses });
   });
 
+  // Public Order ID tracker (read-only, strictly masks PII before returning)
+  app.get('/api/orders/track/:id', (req, res) => {
+    const cleanId = safeOrderId(req.params.id);
+    if (!cleanId) {
+      res.status(400).json({
+        ok: false,
+        error: 'invalid_order_id',
+        messageKm: 'ទម្រង់លេខ Order ID មិនត្រឹមត្រូវទេ (ឧ. SK-1234)។',
+        messageEn: 'Invalid Order ID format (e.g. SK-1234).',
+      });
+      return;
+    }
+
+    const rec = orderStore.get(cleanId);
+    if (!rec) {
+      res.status(404).json({
+        ok: false,
+        error: 'not_found',
+        messageKm: `រកមិនឃើញលេខកុម្ម៉ង់ ${cleanId} នៅក្នុងប្រព័ន្ធទេ។`,
+        messageEn: `Order ${cleanId} was not found.`,
+      });
+      return;
+    }
+
+    const maskTarget = (raw: string): string => {
+      const value = raw.trim();
+      if (!value) return '***';
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) {
+        const [local, domain] = value.split('@');
+        return `${local.slice(0, Math.min(2, local.length))}***@${domain}`;
+      }
+      if (/^https?:\/\//i.test(value)) {
+        try {
+          const parsed = new URL(value);
+          const host = parsed.hostname.replace(/^www\./i, '');
+          const seg = parsed.pathname.replace(/^\//, '');
+          if (!seg) return `${host}/***`;
+          return `${host}/${seg.slice(0, Math.min(2, seg.length))}***${seg.length > 4 ? seg.slice(-2) : ''}`;
+        } catch {
+          return '***';
+        }
+      }
+      if (value.startsWith('@') && value.length > 3) {
+        const body = value.slice(1);
+        return `@${body.slice(0, 2)}***${body.slice(-2)}`;
+      }
+      if (value.length <= 4) return `${value.slice(0, 1)}***`;
+      return `${value.slice(0, 2)}***${value.slice(-2)}`;
+    };
+
+    res.json({
+      ok: true,
+      order: {
+        id: rec.id,
+        productTitle: rec.productTitle,
+        packageLabel: rec.packageLabel,
+        quantity: rec.quantity,
+        totalUsd: rec.totalUsd,
+        paymentMethod: rec.paymentMethod,
+        status: rec.status,
+        maskedTarget: maskTarget(rec.playerId || rec.telegramUsername || ''),
+        createdAtIso: rec.createdAtIso,
+        updatedAtIso: rec.updatedAtIso,
+      },
+    });
+  });
+
   // Step 1: Check Telegram username (live name/avatar + registration status + bot link status)
   app.post('/api/auth/telegram/check', async (req, res) => {
     try {

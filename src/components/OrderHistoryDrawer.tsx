@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Clock, PackageSearch, RotateCcw, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import {
   formatUsd,
@@ -16,6 +16,8 @@ interface OrderHistoryDrawerProps {
   t: Translations;
   onClose: () => void;
   onClearOrders: () => void;
+  onReorder?: (order: OrderRecord) => void;
+  onOpenTracker?: () => void;
   canClear?: boolean;
 }
 
@@ -25,6 +27,8 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
   t,
   onClose,
   onClearOrders,
+  onReorder,
+  onOpenTracker,
   canClear = true,
 }) => {
   const [liveStatuses, setLiveStatuses] = useState<Record<string, OrderStatus>>({});
@@ -94,6 +98,19 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
+          {onOpenTracker && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenTracker();
+              }}
+              className="btn-hd-gold mb-4 inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-xs font-extrabold"
+            >
+              <PackageSearch className="h-4 w-4" />
+              <span>{isKm ? 'តាមដាន Order តាម ID (SK-XXXX)' : 'Track Order by ID (SK-XXXX)'}</span>
+            </button>
+          )}
           {orders.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-dashed border-[#EAC0D4] bg-white p-8 text-center">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
@@ -158,6 +175,19 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
                       </div>
                       <span>{order.createdAt}</span>
                     </div>
+                    {onReorder && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onReorder(order);
+                        }}
+                        className="btn-hd-red-gold inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{isKm ? 'ទិញឡើងវិញ ១ ចុច' : '1-Click Reorder'}</span>
+                      </button>
+                    )}
                   </div>
                 );
               })}

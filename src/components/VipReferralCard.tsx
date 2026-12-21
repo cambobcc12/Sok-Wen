@@ -1,0 +1,274 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  Coins,
+  Copy,
+  Crown,
+  Gift,
+  Share2,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  computeClaimableCashback,
+  computeVipStatus,
+  formatUsd,
+  generateReferralCode,
+  type OrderRecord,
+  type UserProfileData,
+} from '../utils/storeLogic';
+
+interface VipReferralCardProps {
+  user: UserProfileData;
+  orders: OrderRecord[];
+  claimedOrderIds: string[];
+  referredByCode?: string | null;
+  isKm: boolean;
+  onClaimCashback: (amountUsd: number, orderIds: string[]) => Promise<void> | void;
+  onToast?: (msg: string) => void;
+}
+
+export const VipReferralCard: React.FC<VipReferralCardProps> = ({
+  user,
+  orders,
+  claimedOrderIds,
+  referredByCode,
+  isKm,
+  onClaimCashback,
+  onToast,
+}) => {
+  const [copied, setCopied] = useState(false);
+  const [claiming, setClaiming] = useState(false);
+
+  const vip = useMemo(() => computeVipStatus(orders), [orders]);
+  const cashback = useMemo(
+    () => computeClaimableCashback(orders, claimedOrderIds),
+    [orders, claimedOrderIds],
+  );
+  const referralCode = useMemo(
+    () => generateReferralCode(user.uid || user.email),
+    [user.uid, user.email],
+  );
+  const referralUrl = useMemo(() => {
+    if (typeof window === 'undefined') return `?ref=${referralCode}`;
+    return `${window.location.origin}/?ref=${encodeURIComponent(referralCode)}`;
+  }, [referralCode]);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(referralUrl);
+      setCopied(true);
+      onToast?.(
+        isKm ? 'បានចម្លងលីងណែនាំមិត្តភក្តិរួចរាល់!' : 'Referral link copied!',
+      );
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      onToast?.(
+        isKm ? 'មិនអាចចម្លងបានទេ សូមចម្លងដោយដៃ។' : 'Could not copy automatically.',
+      );
+    }
+  };
+
+  const telegramShareUrl = useMemo(() => {
+    const msg = isKm
+      ? `ចូលទិញ Diamond & Telegram Stars លឿន និងមានការបញ្ចុះតម្លៃពិសេសនៅ Sakura TopUp! ប្រើលីងរបស់ខ្ញុំ៖ ${referralUrl}`
+      : `Top up games & Telegram Stars fast at Sakura TopUp! Join with my invite link: ${referralUrl}`;
+    return `https://t.me/share/url?url=${encodeURIComponent(referralUrl)}&text=${encodeURIComponent(msg)}`;
+  }, [isKm, referralUrl]);
+
+  const handleClaim = async () => {
+    if (claiming || cashback.claimableUsd <= 0 || cashback.unclaimedOrderIds.length === 0) return;
+    setClaiming(true);
+    try {
+      await onClaimCashback(cashback.claimableUsd, cashback.unclaimedOrderIds);
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const tierAccent =
+    vip.tier === 'gold'
+      ? 'from-[#F59E0B] via-[#FACC15] to-[#DC2626] text-[#450A0A]'
+      : vip.tier === 'silver'
+        ? 'from-[#E2E8F0] via-[#F8FAFC] to-[#CBD5E1] text-[#1E293B]'
+        : 'from-[#FED7AA] via-[#FDBA74] to-[#EA580C] text-[#431407]';
+
+  return (
+    <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {/* VIP Loyalty & Cashback Card */}
+      <div className="card-hd-vip flex flex-col justify-between rounded-[28px] p-5 sm:p-6">
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${tierAccent} shadow-[0_6px_16px_-6px_rgba(220,20,60,0.45)]`}
+              >
+                <Crown className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-[#2A1121]">
+                  {isKm ? 'ពិន្ទុ & កម្រិត VIP' : 'VIP Points & Cashback'}
+                </h2>
+                <p className="text-[11px] font-semibold text-[#991B1B]">
+                  {isKm ? vip.labelKm : vip.labelEn} ·{' '}
+                  {Math.round(vip.cashbackRate * 100)}% Cashback
+                </p>
+              </div>
+            </div>
+
+            <span className="inline-flex items-center gap-1 rounded-xl border border-[#F59E0B]/60 bg-[#FEF9C3] px-2.5 py-1 font-display text-xs font-extrabold tabular-nums text-[#854D0E]">
+              <Coins className="h-3.5 w-3.5 text-[#D97706]" />
+              {vip.points} {isKm ? 'ពិន្ទុ' : 'pts'}
+            </span>
+          </div>
+
+          {/* Progress toward next tier */}
+          <div className="mt-4 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#5C3147]">
+              <span>
+                {isKm ? 'ចំណាយសរុប:' : 'Total spent:'}{' '}
+                <strong className="font-display tabular-nums text-[#2A1121]">
+                  {formatUsd(vip.totalSpentUsd)}
+                </strong>
+              </span>
+              <span className="text-[11px] text-[#991B1B]">
+                {vip.nextTierSpentUsd !== null
+                  ? isKm
+                    ? `នៅខ្វះ ${formatUsd(Math.max(0, vip.nextTierSpentUsd - vip.totalSpentUsd))} ឡើង ${vip.nextTierLabelKm}`
+                    : `${formatUsd(Math.max(0, vip.nextTierSpentUsd - vip.totalSpentUsd))} to ${vip.nextTierLabelEn}`
+                  : isKm
+                    ? 'កម្រិតខ្ពស់បំផុត 3%'
+                    : 'Max Tier 3%'}
+              </span>
+            </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[#FDE68A]/55 p-0.5 shadow-inner">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#EF233C] via-[#F59E0B] to-[#FACC15] transition-all duration-500"
+                style={{ width: `${Math.max(4, vip.progressPercent)}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#7B4D66]">
+              <span>Bronze 1% ($0)</span>
+              <span>Silver 2% ($25)</span>
+              <span>Gold 3% ($100)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Claimable cashback action row */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F59E0B]/45 bg-white/90 p-3.5">
+          <div>
+            <div className="text-[11px] font-semibold text-[#7B4D66]">
+              {isKm ? 'ប្រាក់ត្រឡប់អាចបើកបាន' : 'Claimable Cashback'}
+            </div>
+            <div className="font-display text-2xl font-extrabold tabular-nums text-[#DC2626]">
+              {formatUsd(cashback.claimableUsd)}
+            </div>
+            {cashback.alreadyClaimedUsd > 0 && (
+              <div className="text-[10px] font-medium text-[#059669]">
+                {isKm
+                  ? `បានបើករួច: ${formatUsd(cashback.alreadyClaimedUsd)}`
+                  : `Claimed: ${formatUsd(cashback.alreadyClaimedUsd)}`}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={claiming || cashback.claimableUsd <= 0}
+            onClick={() => void handleClaim()}
+            className="btn-hd-red-gold inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>
+              {claiming
+                ? isKm
+                  ? 'កំពុងបើក...'
+                  : 'Claiming...'
+                : isKm
+                  ? 'បើកចូលកាបូប'
+                  : 'Claim to Wallet'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Referral Invite Link Card */}
+      <div className="card-hd-vip flex flex-col justify-between rounded-[28px] p-5 sm:p-6">
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FACC15] to-[#EF233C] text-white shadow-[0_6px_16px_-6px_rgba(245,158,11,0.55)]">
+                <Users className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-[#2A1121]">
+                  {isKm ? 'ណែនាំមិត្តភក្តិ' : 'Invite Friends'}
+                </h2>
+                <p className="text-[11px] font-semibold text-[#B45309]">
+                  {isKm
+                    ? 'ទទួលបាន Bonus $0.50 រាល់មិត្តទិញបានសម្រេច'
+                    : 'Earn $0.50 bonus when a friend completes an order'}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-xl border border-[#DC2626]/35 bg-[#FEF2F2] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#B91C1C]">
+              <Gift className="h-3 w-3" />
+              {referralCode}
+            </span>
+          </div>
+
+          <p className="mt-3 text-xs leading-relaxed text-[#6E455C]">
+            {isKm
+              ? 'ចែករំលែកលីងខាងក្រោមទៅមិត្តភក្តិ។ ពេលមិត្តចូលតាមលីងនេះ ហើយទិញទំនិញលើ Sakura TopUp ប្រព័ន្ធនឹងកត់ត្រាការណែនាំរបស់អ្នក។'
+              : 'Share your invite link below. When friends visit using your link and purchase on Sakura TopUp, the referral is attributed to you.'}
+          </p>
+
+          {referredByCode && (
+            <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl border border-[#059669]/35 bg-[#ECFDF5] px-3 py-1 text-[11px] font-bold text-[#047857]">
+              <Check className="h-3.5 w-3.5" />
+              <span>
+                {isKm
+                  ? `អ្នកបានចូលតាមលីងណែនាំ: ${referredByCode}`
+                  : `Referred by: ${referredByCode}`}
+              </span>
+            </div>
+          )}
+
+          <div className="mt-4 rounded-2xl border border-[#F59E0B]/50 bg-white p-2.5">
+            <div className="truncate px-1 font-mono text-xs font-semibold text-[#2A1121]">
+              {referralUrl}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => void handleCopyLink()}
+            className="btn-hd-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap"
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            <span>
+              {copied
+                ? isKm
+                  ? 'បានចម្លង!'
+                  : 'Copied!'
+                : isKm
+                  ? 'ចម្លងលីងអញ្ជើញ'
+                  : 'Copy Invite Link'}
+            </span>
+          </button>
+          <a
+            href={telegramShareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-hd-red-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>{isKm ? 'ចែករំលែក Telegram' : 'Share Telegram'}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
