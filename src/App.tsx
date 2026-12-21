@@ -36,6 +36,7 @@ import {
   MASCOT_SCOOTER_URL,
   MASCOT_WALLET_URL,
 } from './data/catalog';
+import { resolveAssetUrl } from './utils/assetUrls';
 import { isAuthorizedAdminEmail } from './config/admins';
 import {
   auth,
@@ -613,7 +614,7 @@ export default function App() {
                 billingMode: data.billingMode as ProductItem['billingMode'],
                 discountPercent:
                   typeof data.discountPercent === 'number' ? data.discountPercent : undefined,
-                imageUrl: data.imageUrl ? String(data.imageUrl) : undefined,
+                imageUrl: data.imageUrl ? resolveAssetUrl(String(data.imageUrl)) : undefined,
                 artworkVariant: VALID_ARTWORK_VARIANTS.has(
                   data.artworkVariant as ProductItem['artworkVariant'],
                 )
@@ -664,7 +665,10 @@ export default function App() {
             telegramUrl: String(cfg.telegramUrl ?? DEFAULT_SITE_CONFIG.telegramUrl),
             telegramHandle: String(cfg.telegramHandle ?? DEFAULT_SITE_CONFIG.telegramHandle),
             heroBanners: Array.isArray(cfg.heroBanners)
-              ? (cfg.heroBanners as PromoBanner[])
+              ? (cfg.heroBanners as PromoBanner[]).map((b) => ({
+                  ...b,
+                  imageUrl: resolveAssetUrl(b.imageUrl) ?? b.imageUrl,
+                }))
               : DEFAULT_SITE_CONFIG.heroBanners,
             promoCodes: Array.isArray(cfg.promoCodes)
               ? (cfg.promoCodes as PromoCodeRule[])

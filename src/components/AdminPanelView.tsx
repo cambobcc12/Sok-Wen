@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { BUNDLED_IMAGES, resolveAssetUrl } from '../utils/assetUrls';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -691,7 +692,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       discountText: '-10%',
       ctaLabel: 'ទិញឥឡូវនេះ',
       targetProductId: visibleProducts[0]?.id ?? 'telegram',
-      imageUrl: '/src/assets/images/hero_promo_sakura_1797696017566.jpg',
+      imageUrl: BUNDLED_IMAGES.heroPromoSakura,
     };
     setDraftSite((prev) => ({ ...prev, heroBanners: [...prev.heroBanners, newBanner] }));
   };
@@ -1045,8 +1046,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               {editing.imageUrl && (
                 <div className="mt-3 flex items-center gap-3">
                   <img
-                    src={editing.imageUrl}
+                    src={resolveAssetUrl(editing.imageUrl) ?? editing.imageUrl}
                     alt=""
+                    referrerPolicy="no-referrer"
                     className="h-16 w-24 rounded-xl border border-[#EAC0D4] object-cover"
                   />
                   <span className="text-[11px] text-[#7B4D66]">{t.admin.imageHint}</span>
@@ -1299,8 +1301,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 >
                   <div className="space-y-2 md:col-span-4">
                     <img
-                      src={b.imageUrl}
+                      src={resolveAssetUrl(b.imageUrl) ?? b.imageUrl}
                       alt={b.headline}
+                      referrerPolicy="no-referrer"
                       className="aspect-[16/9] w-full rounded-xl border border-[#EAC0D4] object-cover"
                     />
                     <label className="btn-hd-secondary inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-[#7D1844]">

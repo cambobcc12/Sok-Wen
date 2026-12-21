@@ -21,6 +21,7 @@ import {
   type UserProfileData,
   type WalletTransaction,
 } from '../utils/storeLogic';
+import { SafeAvatar } from './SafeAvatar';
 import {
   GoogleLogoSvg,
   PaymentLogo,
@@ -171,18 +172,21 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       <div className="overflow-hidden rounded-[30px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-6 shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] sm:p-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            {user.photoUrl ? (
-              <img
-                src={user.photoUrl}
-                alt={user.displayName}
-                referrerPolicy="no-referrer"
-                className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
-              />
-            ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
-                <User className="h-8 w-8" />
-              </div>
-            )}
+            <SafeAvatar
+              src={user.photoUrl}
+              telegramHandle={user.provider === 'telegram' ? user.email : null}
+              alt={user.displayName}
+              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
+              fallback={
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
+                  {user.provider === 'telegram' ? (
+                    <TelegramLogoSvg className="h-9 w-9" />
+                  ) : (
+                    <User className="h-8 w-8" />
+                  )}
+                </div>
+              }
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#8C1D4E]">
                 {user.provider === 'google' ? (

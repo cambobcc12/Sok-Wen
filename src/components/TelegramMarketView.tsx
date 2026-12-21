@@ -29,6 +29,7 @@ import {
 import { AbaRealLogo, KhqrRealLogo, TelegramLogoSvg } from './BrandLogo';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { OrderReceiptView } from './OrderReceiptView';
+import { SafeAvatar } from './SafeAvatar';
 import { TelegramGiftBackdrop, TelegramGiftMedia } from './TelegramGiftMedia';
 
 interface LiveTelegramGift {
@@ -1242,10 +1243,12 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     }`}
                   >
                     {verifyResult.ok && verifyResult.avatarUrl ? (
-                      <img
+                      <SafeAvatar
                         src={verifyResult.avatarUrl}
+                        telegramHandle={telegramHandle}
                         alt=""
                         className="h-6 w-6 rounded-full object-cover"
+                        fallback={null}
                       />
                     ) : null}
                     <div className="min-w-0 flex-1">

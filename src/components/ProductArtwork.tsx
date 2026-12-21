@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Crown, Disc3, Flame, Gamepad2, Gem, Gift, Send, Shield, Sparkles } from 'lucide-react';
 import type { ProductItem } from '../utils/storeLogic';
+import { resolveAssetUrl } from '../utils/assetUrls';
 
 interface ProductArtworkProps {
   product: ProductItem;
@@ -139,7 +140,11 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
   const meta = VARIANT_META[product.artworkVariant];
   const Icon = meta.Icon;
 
-  const showImage = Boolean(product.imageUrl) && !imgFailed;
+  const resolvedImageUrl = resolveAssetUrl(product.imageUrl);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedImageUrl]);
+  const showImage = Boolean(resolvedImageUrl) && !imgFailed;
 
   return (
     <div
@@ -149,7 +154,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
     >
       {showImage ? (
         <img
-          src={product.imageUrl}
+          src={resolvedImageUrl}
           alt={product.title}
           referrerPolicy="no-referrer"
           loading="lazy"

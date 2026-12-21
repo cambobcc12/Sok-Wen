@@ -49,6 +49,7 @@ import { OrderReceiptView } from './OrderReceiptView';
 import { ProductArtwork } from './ProductArtwork';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
+import { SafeAvatar } from './SafeAvatar';
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 
@@ -1419,10 +1420,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
                           <span className="inline-flex items-center gap-2">
                             {verifyResult.ok && verifyResult.avatarUrl && (
-                              <img
+                              <SafeAvatar
                                 src={verifyResult.avatarUrl}
+                                telegramHandle={isTelegramProduct ? playerId : null}
                                 alt=""
                                 className="h-7 w-7 rounded-full border border-white/80 object-cover shadow-xs"
+                                fallback={null}
                               />
                             )}
                             <span>

@@ -2663,6 +2663,80 @@ async function startServer() {
     res.send(fileRes.bytes);
   });
 
+  // Safe read-only proxy for fresh Telegram user/channel avatars (prevents expired cdn*.telesco.pe 404s)
+  const avatarCache = new Map<string, { contentType: string; bytes: Buffer; expiresAt: number }>();
+  app.get('/api/telegram/avatar/:username', async (req, res) => {
+    const handle = extractTelegramHandle(String(req.params.username ?? ''));
+    if (!handle) {
+      res.status(400).end();
+      return;
+    }
+
+    const cacheKey = handle.toLowerCase();
+    const cached = avatarCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      res.setHeader('Content-Type', cached.contentType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(cached.bytes);
+      return;
+    }
+
+    const candidateUrls: string[] = [];
+    const profile = await verifyTelegram(`@${handle}`).catch(() => null);
+    if (profile?.ok && profile.avatarUrl && /^https:\/\/cdn[0-9]*\.telesco\.pe\//i.test(profile.avatarUrl)) {
+      candidateUrls.push(profile.avatarUrl);
+    }
+    candidateUrls.push(`https://t.me/i/userpic/320/${encodeURIComponent(handle)}.jpg`);
+
+    for (const url of candidateUrls) {
+      try {
+        const parsed = new URL(url);
+        const host = parsed.hostname.toLowerCase();
+        const allowed = host === 't.me' || host === 'telegram.org' || /^cdn[0-9]*\.telesco\.pe$/.test(host);
+        if (!allowed || parsed.protocol !== 'https:') continue;
+
+        const upstream = await fetch(parsed.toString(), {
+          headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' },
+          signal: AbortSignal.timeout(4500),
+          redirect: 'follow',
+        });
+        if (!upstream.ok) continue;
+
+        const ct = (upstream.headers.get('content-type') || '').toLowerCase();
+        if (!ct.startsWith('image/jpeg') && !ct.startsWith('image/png') && !ct.startsWith('image/webp')) {
+          continue;
+        }
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        // Skip empty/tiny placeholder stubs (Telegram returns a 42-byte GIF on missing userpic)
+        if (buf.length < 512 || buf.length > 2 * 1024 * 1024) continue;
+
+        const safeCt = ct.startsWith('image/png')
+          ? 'image/png'
+          : ct.startsWith('image/webp')
+            ? 'image/webp'
+            : 'image/jpeg';
+
+        if (avatarCache.size > 300) {
+          const oldest = avatarCache.keys().next().value;
+          if (oldest) avatarCache.delete(oldest);
+        }
+        avatarCache.set(cacheKey, { contentType: safeCt, bytes: buf, expiresAt: Date.now() + 30 * 60 * 1000 });
+
+        res.setHeader('Content-Type', safeCt);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=1800');
+        res.send(buf);
+        return;
+      } catch {
+        // try next candidate
+      }
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(404).end();
+  });
+
   // Lookup a specific Telegram Gift by numeric Gift ID or https://t.me/nft/... link
   app.post('/api/telegram/lookup-gift', async (req, res) => {
     const authCheck = await verifyAdminRequest(req);

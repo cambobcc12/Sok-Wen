@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Tag } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
+import { resolveAssetUrl } from '../utils/assetUrls';
 import type { PromoBanner } from '../utils/storeLogic';
 
 interface PromoCarouselProps {
@@ -42,7 +43,7 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
         {/* Background HD promotional artwork */}
         {!isImageBroken && (
           <img
-            src={current.imageUrl}
+            src={resolveAssetUrl(current.imageUrl) ?? current.imageUrl}
             alt={current.headline}
             referrerPolicy="no-referrer"
             onError={() =>

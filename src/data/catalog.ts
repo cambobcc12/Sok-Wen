@@ -1,4 +1,4 @@
-import sakuraGiftCardArt from '../assets/images/gift_card_sakura_1797756944817.jpg';
+import { BUNDLED_IMAGES } from '../utils/assetUrls';
 import {
   DEFAULT_PROMO_CODES,
   type ProductItem,
@@ -24,7 +24,7 @@ export const PROMO_BANNERS: PromoBanner[] = [
     discountText: '-20%',
     ctaLabel: 'ទិញឥឡូវនេះ',
     targetProductId: 'telegram',
-    imageUrl: '/src/assets/images/hero_promo_sakura_1797696017566.jpg',
+    imageUrl: BUNDLED_IMAGES.heroPromoSakura,
   },
   {
     id: 'promo-gems-bonus',
@@ -36,7 +36,7 @@ export const PROMO_BANNERS: PromoBanner[] = [
     discountText: '-10%',
     ctaLabel: 'មើលកញ្ចប់ពេជ្រ',
     targetProductId: 'capcut-pro',
-    imageUrl: '/src/assets/images/hero_promo_gems_1797696015721.jpg',
+    imageUrl: BUNDLED_IMAGES.heroPromoGems,
   },
 ];
 
@@ -71,7 +71,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'Diamonds',
     billingMode: 'standard',
     discountPercent: 20,
-    imageUrl: '/src/assets/images/game_moba_hero_1797696014782.jpg',
+    imageUrl: BUNDLED_IMAGES.gameMobaHero,
     artworkVariant: 'moba',
     discountTag: '-20%',
     packages: [
@@ -98,7 +98,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'Pro Account',
     billingMode: 'monthly',
     discountPercent: 22,
-    imageUrl: '/src/assets/images/pro_apps_pack_1797697029889.jpg',
+    imageUrl: BUNDLED_IMAGES.proAppsPack,
     artworkVariant: 'pro_apps',
     discountTag: '-22%',
     demoDeliveryEmail: 'demo.capcut.pro@sakuratopup.example',
@@ -148,7 +148,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'Boost',
     billingMode: 'boost_link',
     discountPercent: 12,
-    imageUrl: '/src/assets/images/boost_social_pack_1797697027887.jpg',
+    imageUrl: BUNDLED_IMAGES.boostSocialPack,
     artworkVariant: 'boost',
     discountTag: '-12%',
     packages: [
@@ -201,7 +201,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'Crystals',
     billingMode: 'standard',
     discountPercent: 8,
-    imageUrl: '/src/assets/images/game_fantasy_rpg_1797696017167.jpg',
+    imageUrl: BUNDLED_IMAGES.gameFantasyRpg,
     artworkVariant: 'rpg',
     discountTag: '-8%',
     packages: [
@@ -251,7 +251,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'Gift Card',
     billingMode: 'standard',
     discountPercent: 0,
-    imageUrl: sakuraGiftCardArt,
+    imageUrl: BUNDLED_IMAGES.giftCardSakura,
     artworkVariant: 'giftcard',
     packages: [
       { id: 'gc-any', label: 'រើសសេវាកម្ម & តម្លៃដោយខ្លួនឯង', priceUsd: 5.0, popular: true },
@@ -273,7 +273,7 @@ export const CATALOG_PRODUCTS: ProductItem[] = [
     currencyUnit: 'USD Code',
     billingMode: 'standard',
     discountPercent: 0,
-    imageUrl: '/src/assets/images/game_gift_card_1797696019669.jpg',
+    imageUrl: BUNDLED_IMAGES.gameGiftCard,
     artworkVariant: 'giftcard',
     packages: [
       { id: 'st-5', label: '$5 Steam Wallet', priceUsd: 5.2 },

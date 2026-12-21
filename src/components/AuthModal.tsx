@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import { GoogleLogoSvg, SakuraLogoMark, TelegramLogoSvg } from './BrandLogo';
+import { SafeAvatar } from './SafeAvatar';
 
 interface AuthModalProps {
   open: boolean;
@@ -530,16 +531,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {tgStep === 'password' && checkedAccount && (
                 <form onSubmit={handleSendOtp} className="space-y-4">
                   <div className="flex items-center gap-3 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3">
-                    {checkedAccount.avatarUrl ? (
-                      <img
-                        src={checkedAccount.avatarUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
-                      />
-                    ) : (
-                      <TelegramLogoSvg className="h-9 w-9 shrink-0" />
-                    )}
+                    <SafeAvatar
+                      src={checkedAccount.avatarUrl}
+                      telegramHandle={checkedAccount.username}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
+                      fallback={<TelegramLogoSvg className="h-9 w-9 shrink-0" />}
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-sm font-bold text-[#143D52]">
                         <span className="truncate">{checkedAccount.displayName}</span>
