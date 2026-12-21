@@ -16,6 +16,7 @@ import {
   retrieveKhqrPayment,
   retrieveKhqrUsage,
   simulateKhqrPaymentStatus,
+  toMinorUnits,
 } from './server/khqrpay.ts';
 import {
   fetchAllowedNftAsset,
@@ -49,10 +50,14 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) =>
-      String.fromCodePoint(parseInt(hex, 16)),
-    )
-    .replace(/&#([0-9]+);/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)));
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#([0-9]+);/g, (_, dec: string) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    });
 }
 
 function extractTelegramHandle(raw: string): string | null {
@@ -821,6 +826,7 @@ interface TelegramAuthAccount {
   walletBalanceUsd?: number;
   transactions?: StoredWalletTx[];
   orders?: StoredUserOrder[];
+  claimedCashbackOrderIds?: string[];
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -848,7 +854,9 @@ interface PendingTelegramOtp {
 const tgAccounts = new Map<string, TelegramAuthAccount>();
 const tgChatLinks = new Map<string, TelegramChatLink>();
 const tgPendingOtps = new Map<string, PendingTelegramOtp>();
+const creditedPaymentRefs = new Set<string>();
 const tgOtpIpHits = new Map<string, number[]>();
+const scopedRateHits = new Map<string, number[]>();
 
 let cachedBotUsername: { tokenSuffix: string; username: string; fetchedAt: number } | null = null;
 
@@ -867,6 +875,7 @@ function loadTelegramAuthStore(): void {
     const parsed = JSON.parse(raw) as {
       accounts?: Record<string, TelegramAuthAccount>;
       links?: Record<string, TelegramChatLink>;
+      creditedPaymentRefs?: string[];
     };
     if (parsed.accounts && typeof parsed.accounts === 'object') {
       for (const [k, v] of Object.entries(parsed.accounts)) {
@@ -879,6 +888,13 @@ function loadTelegramAuthStore(): void {
       for (const [k, v] of Object.entries(parsed.links)) {
         if (v && typeof v.chatId === 'string' && typeof v.username === 'string') {
           tgChatLinks.set(k.toLowerCase(), v);
+        }
+      }
+    }
+    if (Array.isArray(parsed.creditedPaymentRefs)) {
+      for (const ref of parsed.creditedPaymentRefs) {
+        if (typeof ref === 'string' && ref.trim()) {
+          creditedPaymentRefs.add(ref.trim());
         }
       }
     }
@@ -901,7 +917,19 @@ function saveTelegramAuthStore(): void {
       links[k] = v;
     }
     const tmpFile = `${TG_AUTH_FILE}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify({ accounts, links }, null, 2), 'utf8');
+    fs.writeFileSync(
+      tmpFile,
+      JSON.stringify(
+        {
+          accounts,
+          links,
+          creditedPaymentRefs: Array.from(creditedPaymentRefs).slice(-5000),
+        },
+        null,
+        2,
+      ),
+      'utf8',
+    );
     fs.renameSync(tmpFile, TG_AUTH_FILE);
   } catch (err) {
     console.error('Could not persist telegram-auth.json:', err);
@@ -1033,6 +1061,53 @@ function isIpRateLimited(ip: string, maxRequests = 12, windowMs = 5 * 60 * 1000)
     if (firstKey) tgOtpIpHits.delete(firstKey);
   }
   return false;
+}
+
+function isScopedRateLimited(
+  scope: string,
+  req: express.Request,
+  maxRequests: number,
+  windowMs: number,
+): boolean {
+  const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+  const key = `${scope}:${ip}`;
+  const now = Date.now();
+  const hits = (scopedRateHits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (hits.length >= maxRequests) {
+    scopedRateHits.set(key, hits);
+    return true;
+  }
+  hits.push(now);
+  scopedRateHits.set(key, hits);
+  if (scopedRateHits.size > 4000) {
+    const firstKey = scopedRateHits.keys().next().value;
+    if (firstKey) scopedRateHits.delete(firstKey);
+  }
+  return false;
+}
+
+function isTrustedAvatarUrl(raw: string): boolean {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === 't.me' ||
+      host === 'telegram.org' ||
+      host === 'lh3.googleusercontent.com' ||
+      /^cdn[0-9]*\.telesco\.pe$/.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function safeEqualText(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 async function getTelegramBotUsername(): Promise<string> {
@@ -1261,8 +1336,8 @@ async function processTelegramCallbackQuery(callbackQuery: {
   const cbId = String(callbackQuery.id ?? '');
   const incomingChatId = String(callbackQuery.message?.chat?.id ?? '');
 
-  // Verify button click comes from the configured admin chat when set
-  if (chatId && incomingChatId && incomingChatId !== chatId) {
+  // Verify button click comes strictly from the configured admin chat (fail closed if unset)
+  if (!chatId || !incomingChatId || incomingChatId !== chatId) {
     await telegramApiCall(token, 'answerCallbackQuery', {
       callback_query_id: cbId,
       text: 'គ្មានសិទ្ធិគ្រប់គ្រងការបញ្ជាទិញនេះទេ។',
@@ -1526,6 +1601,34 @@ async function dispatchTelegramForOrder(record: StoredOrderStatus): Promise<bool
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // Baseline security headers (iframe-safe: omits X-Frame-Options for AI Studio preview)
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    if (isProduction || req.secure) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
+
+  // Global API ceiling rate limiter (protects upstream APIs and disk stores from floods)
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/webhooks/khqrpay' || req.path === '/telegram/webhook') {
+      next();
+      return;
+    }
+    if (isScopedRateLimited('api_global', req, 180, 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
+      return;
+    }
+    next();
+  });
 
   // Requirement 1: Mount KHQRPay webhook with raw body parser BEFORE express.json()!
   app.post(
@@ -1568,6 +1671,16 @@ async function startServer() {
   app.use(express.json({ limit: '64kb' }));
 
   app.post('/api/verify-account', async (req, res) => {
+    if (isScopedRateLimited('verify_account', req, 25, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        live: false,
+        source: 'rate_limit',
+        messageKm: 'សូមរង់ចាំបន្តិចមុនឆែកឈ្មោះម្តងទៀត។',
+        messageEn: 'Too many lookups. Please wait a moment.',
+      });
+      return;
+    }
     try {
       const body = (req.body ?? {}) as {
         productId?: string;
@@ -1717,6 +1830,10 @@ async function startServer() {
 
   // ── Telegram Bot Order Notification & Live Status Endpoints ──────────────────
   app.post('/api/telegram/notify-order', async (req, res) => {
+    if (isScopedRateLimited('notify_order', req, 6, 5 * 60 * 1000)) {
+      res.status(429).json({ ok: false, sent: false, error: 'Too many order notifications' });
+      return;
+    }
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
       const id = safeOrderId(body.id);
@@ -1730,9 +1847,12 @@ async function startServer() {
       const buyerName = body.buyerName ? String(body.buyerName).trim().slice(0, 100) : undefined;
       const rawTg = String(body.telegramUsername ?? '').trim().slice(0, 64);
       const tgHandle = extractTelegramHandle(rawTg);
-      const quantity = Math.max(1, Math.min(20, Math.floor(Number(body.quantity ?? 1))));
-      const totalUsd = Math.max(0, Math.min(10000, Number(body.totalUsd ?? 0)));
-      const paymentMethod = String(body.paymentMethod ?? 'aba').trim().slice(0, 20);
+      const rawQty = Number(body.quantity ?? 1);
+      const quantity = Number.isFinite(rawQty) ? Math.max(1, Math.min(20, Math.floor(rawQty))) : 1;
+      const rawTotal = Number(body.totalUsd ?? 0);
+      const totalUsd = Number.isFinite(rawTotal) ? Math.max(0, Math.min(10000, roundUsdServer(rawTotal))) : 0;
+      const rawMethod = String(body.paymentMethod ?? 'aba').trim().toLowerCase();
+      const paymentMethod = rawMethod === 'khqr' || rawMethod === 'wallet' ? rawMethod : 'aba';
 
       if (!id || !productTitle || !packageLabel || !playerId || !tgHandle) {
         res.status(400).json({
@@ -1741,6 +1861,32 @@ async function startServer() {
           error: 'Missing required order fields or valid Telegram username',
         });
         return;
+      }
+
+      // Prevent overwriting existing orders (stops attackers resetting completed orders or forging status)
+      const existingOrder = orderStore.get(id);
+      if (existingOrder) {
+        res.json({
+          ok: true,
+          sent: false,
+          status: existingOrder.status,
+          reason: 'already_recorded',
+        });
+        return;
+      }
+
+      // In production with KHQRPay enabled, require verified payment record before alerting Admin Telegram
+      const khqrCfg = getKhqrRuntimeConfig();
+      if (isProduction && khqrCfg.configured && paymentMethod !== 'wallet') {
+        const paidRecord = khqrStore.getOrderByReference(id);
+        if (!paidRecord || paidRecord.status !== 'paid') {
+          res.status(402).json({
+            ok: false,
+            sent: false,
+            error: 'Payment verification required before order notification',
+          });
+          return;
+        }
       }
 
       const nowIso = new Date().toISOString();
@@ -1835,6 +1981,15 @@ async function startServer() {
 
   // Public Order ID tracker (read-only, strictly masks PII before returning)
   app.get('/api/orders/track/:id', (req, res) => {
+    if (isScopedRateLimited('order_track', req, 30, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        error: 'rate_limited',
+        messageKm: 'សូមរង់ចាំបន្តិចមុនស្វែងរកម្តងទៀត។',
+        messageEn: 'Too many lookups. Please wait a moment.',
+      });
+      return;
+    }
     const cleanId = safeOrderId(req.params.id);
     if (!cleanId) {
       res.status(400).json({
@@ -2009,11 +2164,23 @@ async function startServer() {
     }
     saveReviewsStore();
     reviewRateMap.set(ip, Date.now());
+    if (reviewRateMap.size > 1000) {
+      const oldest = reviewRateMap.keys().next().value;
+      if (oldest) reviewRateMap.delete(oldest);
+    }
     res.status(201).json({ ok: true, review });
   });
 
   // Step 1: Check Telegram username (live name/avatar + registration status + bot link status)
   app.post('/api/auth/telegram/check', async (req, res) => {
+    if (isScopedRateLimited('tg_auth_check', req, 15, 5 * 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        messageKm: 'ស្នើសុំច្រើនដងពេក។ សូមរង់ចាំបន្តិច។',
+        messageEn: 'Too many requests. Please wait a moment.',
+      });
+      return;
+    }
     try {
       const rawUsername = String(req.body?.username ?? '').trim();
       const normalized = normalizeTgUsernameKey(rawUsername);
@@ -2068,8 +2235,8 @@ async function startServer() {
   // Step 2: Validate password (and confirmPassword on register) and send 6-digit OTP via Telegram Bot
   app.post('/api/auth/telegram/send-otp', async (req, res) => {
     try {
-      const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'local').split(',')[0].trim();
-      if (isIpRateLimited(ip, 15, 5 * 60 * 1000)) {
+      const ip = String(req.ip || req.socket.remoteAddress || 'local');
+      if (isIpRateLimited(ip, 10, 5 * 60 * 1000)) {
         res.status(429).json({
           ok: false,
           messageKm: 'ស្នើសុំច្រើនដងពេក។ សូមរង់ចាំបន្តិចហើយសាកម្តងទៀត។',
@@ -2083,7 +2250,7 @@ async function startServer() {
       const confirmPassword = String(req.body?.confirmPassword ?? '');
       const displayNameInput = String(req.body?.displayName ?? '').trim().slice(0, 80);
       const photoUrlInput = String(req.body?.photoUrl ?? '').trim();
-      const safePhotoUrl = /^https:\/\//i.test(photoUrlInput) ? photoUrlInput.slice(0, 500) : '';
+      const safePhotoUrl = isTrustedAvatarUrl(photoUrlInput) ? photoUrlInput.slice(0, 500) : '';
       const mode = req.body?.mode === 'register' ? 'register' : 'login';
 
       const normalized = normalizeTgUsernameKey(rawUsername);
@@ -2250,6 +2417,14 @@ async function startServer() {
 
   // Step 3: Verify 6-digit OTP (and finalize account creation on register)
   app.post('/api/auth/telegram/verify', (req, res) => {
+    if (isScopedRateLimited('tg_auth_verify', req, 15, 5 * 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        messageKm: 'សាកល្បងច្រើនដងពេក។ សូមរង់ចាំបន្តិចហើយសាកម្តងទៀត។',
+        messageEn: 'Too many verification attempts. Please wait a moment.',
+      });
+      return;
+    }
     const rawUsername = String(req.body?.username ?? '').trim();
     const code = String(req.body?.code ?? '').replace(/\D/g, '').slice(0, 6);
     const normalized = normalizeTgUsernameKey(rawUsername);
@@ -2395,29 +2570,68 @@ async function startServer() {
     }
     const amountRaw = Number(req.body?.amountUsd);
     const methodRaw = req.body?.method === 'khqr' ? 'khqr' : 'aba';
+    const paymentRef = safeOrderId(req.body?.paymentReference);
     const description = String(req.body?.description ?? `Wallet deposit (${methodRaw.toUpperCase()})`).trim().slice(0, 160);
     const createdAt = String(req.body?.createdAt ?? new Date().toISOString()).trim().slice(0, 64);
-    const txIdRaw = safeOrderId(req.body?.id) ?? `TX-${Date.now()}`;
 
     if (!Number.isFinite(amountRaw) || amountRaw <= 0 || amountRaw > 5000) {
       res.status(400).json({ ok: false, error: 'Invalid deposit amount (must be between $0.01 and $5,000).' });
       return;
     }
 
+    // Strict payment verification: ONLY credit wallet after verified paid KHQRPay webhook (single-use)
+    if (!paymentRef) {
+      res.status(403).json({
+        ok: false,
+        code: 'payment_verification_required',
+        error: 'Verified KHQR payment reference is required before crediting wallet balance.',
+      });
+      return;
+    }
+    if (creditedPaymentRefs.has(paymentRef)) {
+      res.status(409).json({
+        ok: false,
+        code: 'payment_already_credited',
+        error: 'This payment reference has already been credited.',
+      });
+      return;
+    }
+    const khqrOrder = khqrStore.getOrderByReference(paymentRef);
+    if (!khqrOrder || khqrOrder.status !== 'paid' || khqrOrder.expectedCurrency !== 'USD') {
+      res.status(402).json({
+        ok: false,
+        code: 'payment_not_confirmed',
+        error: 'KHQR payment has not been confirmed as paid yet.',
+      });
+      return;
+    }
+    const expectedMinor = toMinorUnits(khqrOrder.expectedAmount, 'USD');
+    const requestedMinor = toMinorUnits(roundUsdServer(amountRaw).toFixed(2), 'USD');
+    if (expectedMinor === null || requestedMinor === null || expectedMinor !== requestedMinor) {
+      res.status(400).json({
+        ok: false,
+        code: 'amount_mismatch',
+        error: 'Deposit amount does not match the verified payment amount.',
+      });
+      return;
+    }
+
+    const creditUsd = roundUsdServer(Number(khqrOrder.expectedAmount));
     const currentBal =
       typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
         ? Math.max(0, account.walletBalanceUsd)
         : 0;
-    const nextBalance = Math.min(100000, roundUsdServer(currentBal + roundUsdServer(amountRaw)));
+    const nextBalance = Math.min(100000, roundUsdServer(currentBal + creditUsd));
     const tx: StoredWalletTx = {
-      id: txIdRaw,
+      id: `TX-${paymentRef}`,
       type: 'deposit',
       method: methodRaw,
-      amountUsd: roundUsdServer(amountRaw),
+      amountUsd: creditUsd,
       description,
       createdAt,
     };
 
+    creditedPaymentRefs.add(paymentRef);
     account.walletBalanceUsd = nextBalance;
     account.transactions = [tx, ...(account.transactions ?? [])].slice(0, 60);
     account.updatedAtIso = new Date().toISOString();
@@ -2429,6 +2643,110 @@ async function startServer() {
       walletBalanceUsd: nextBalance,
       transaction: tx,
     });
+  });
+
+  // Server-verified VIP Cashback claim (computes strictly from completed server-side orders)
+  app.post('/api/telegram/claim-cashback', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const orders = account.orders ?? [];
+    const totalSpent = orders.reduce(
+      (sum, o) => sum + (Number.isFinite(o.totalUsd) ? Math.max(0, o.totalUsd) : 0),
+      0,
+    );
+    const rate = totalSpent >= 100 ? 0.03 : totalSpent >= 25 ? 0.02 : 0.01;
+    const alreadyClaimed = new Set(account.claimedCashbackOrderIds ?? []);
+    const eligible = orders.filter((o) => o.status === 'completed' && !alreadyClaimed.has(o.id));
+    if (eligible.length === 0) {
+      res.status(400).json({ ok: false, error: 'No claimable cashback from completed orders.' });
+      return;
+    }
+    const claimableUsd = roundUsdServer(
+      eligible.reduce((sum, o) => sum + Math.max(0, o.totalUsd) * rate, 0),
+    );
+    if (claimableUsd <= 0) {
+      res.status(400).json({ ok: false, error: 'No cashback available yet.' });
+      return;
+    }
+    const currentBal =
+      typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+        ? Math.max(0, account.walletBalanceUsd)
+        : 0;
+    const nextBalance = Math.min(100000, roundUsdServer(currentBal + claimableUsd));
+    const tx: StoredWalletTx = {
+      id: `CB-${Date.now()}`,
+      type: 'deposit',
+      method: 'wallet',
+      amountUsd: claimableUsd,
+      description: `VIP Cashback (${eligible.length} completed order${eligible.length > 1 ? 's' : ''})`,
+      createdAt: new Date().toISOString(),
+    };
+    account.walletBalanceUsd = nextBalance;
+    account.claimedCashbackOrderIds = [
+      ...Array.from(alreadyClaimed),
+      ...eligible.map((o) => o.id),
+    ].slice(-500);
+    account.transactions = [tx, ...(account.transactions ?? [])].slice(0, 60);
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+
+    res.json({
+      ok: true,
+      walletBalanceUsd: nextBalance,
+      claimedUsd: claimableUsd,
+      claimedOrderIds: eligible.map((o) => o.id),
+      transaction: tx,
+    });
+  });
+
+  // Protected Admin endpoint: manually credit a Telegram user's wallet after verifying ABA/KHQR screenshot
+  app.post('/api/admin/telegram/credit-wallet', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const normalized = normalizeTgUsernameKey(String(req.body?.username ?? ''));
+    const amountRaw = Number(req.body?.amountUsd);
+    const note = String(req.body?.note ?? 'Admin verified deposit').trim().slice(0, 140);
+    if (!normalized || !Number.isFinite(amountRaw) || amountRaw <= 0 || amountRaw > 5000) {
+      res.status(400).json({ ok: false, error: 'Invalid username or deposit amount' });
+      return;
+    }
+    const account = tgAccounts.get(normalized);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Telegram account not found' });
+      return;
+    }
+    const creditUsd = roundUsdServer(amountRaw);
+    const currentBal =
+      typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+        ? Math.max(0, account.walletBalanceUsd)
+        : 0;
+    const nextBalance = Math.min(100000, roundUsdServer(currentBal + creditUsd));
+    const tx: StoredWalletTx = {
+      id: `ADM-${Date.now()}`,
+      type: 'deposit',
+      method: 'aba',
+      amountUsd: creditUsd,
+      description: note,
+      createdAt: new Date().toISOString(),
+    };
+    account.walletBalanceUsd = nextBalance;
+    account.transactions = [tx, ...(account.transactions ?? [])].slice(0, 60);
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(normalized, account);
+    saveTelegramAuthStore();
+    res.json({ ok: true, username: `@${normalized}`, walletBalanceUsd: nextBalance, transaction: tx });
   });
 
   app.post('/api/telegram/order', (req, res) => {
@@ -2448,16 +2766,36 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Invalid order ID' });
       return;
     }
+    if ((account.orders ?? []).some((o) => o.id === orderId)) {
+      res.status(409).json({ ok: false, error: 'Order ID already exists' });
+      return;
+    }
 
     const paymentMethod =
       incoming.paymentMethod === 'khqr' || incoming.paymentMethod === 'wallet'
         ? incoming.paymentMethod
         : 'aba';
-    const totalUsd = roundUsdServer(Number(incoming.totalUsd ?? 0));
-    if (!Number.isFinite(totalUsd) || totalUsd < 0 || totalUsd > 10000) {
-      res.status(400).json({ ok: false, error: 'Invalid order total' });
+    const rawSubtotal = Number(incoming.subtotalUsd ?? incoming.totalUsd ?? 0);
+    const rawDiscount = Number(incoming.discountUsd ?? 0);
+    const rawTotal = Number(incoming.totalUsd ?? 0);
+    if (
+      !Number.isFinite(rawSubtotal) ||
+      !Number.isFinite(rawDiscount) ||
+      !Number.isFinite(rawTotal) ||
+      rawSubtotal < 0 ||
+      rawSubtotal > 10000 ||
+      rawDiscount < 0 ||
+      rawDiscount > rawSubtotal ||
+      rawTotal < 0 ||
+      rawTotal > 10000 ||
+      Math.abs(rawTotal - (rawSubtotal - rawDiscount)) > 0.05
+    ) {
+      res.status(400).json({ ok: false, error: 'Invalid order amount breakdown' });
       return;
     }
+    const subtotalUsd = roundUsdServer(rawSubtotal);
+    const discountUsd = roundUsdServer(rawDiscount);
+    const totalUsd = roundUsdServer(rawTotal);
 
     const currentBal =
       typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
@@ -2467,7 +2805,7 @@ async function startServer() {
     let nextBalance = currentBal;
     let purchaseTx: StoredWalletTx | null = null;
     if (paymentMethod === 'wallet') {
-      if (currentBal + 1e-6 < totalUsd) {
+      if (totalUsd <= 0 || currentBal + 1e-6 < totalUsd) {
         res.status(400).json({ ok: false, error: 'Insufficient wallet balance' });
         return;
       }
@@ -2484,6 +2822,9 @@ async function startServer() {
       account.transactions = [purchaseTx, ...(account.transactions ?? [])].slice(0, 60);
     }
 
+    const rawQty = Number(incoming.quantity ?? 1);
+    const safeQty = Number.isFinite(rawQty) ? Math.min(20, Math.max(1, Math.round(rawQty))) : 1;
+
     const storedOrder: StoredUserOrder = {
       id: orderId,
       productId: String(incoming.productId ?? 'item').slice(0, 64),
@@ -2494,37 +2835,27 @@ async function startServer() {
       telegramUsername: incoming.telegramUsername
         ? String(incoming.telegramUsername).slice(0, 64)
         : `@${account.username}`,
-      quantity: Math.min(20, Math.max(1, Math.round(Number(incoming.quantity ?? 1)))),
-      subtotalUsd: roundUsdServer(Number(incoming.subtotalUsd ?? totalUsd)),
-      discountUsd: roundUsdServer(Number(incoming.discountUsd ?? 0)),
+      quantity: safeQty,
+      subtotalUsd,
+      discountUsd,
       totalUsd,
       promoCode: incoming.promoCode ? String(incoming.promoCode).slice(0, 32) : undefined,
       paymentMethod,
       buyerName: incoming.buyerName ? String(incoming.buyerName).slice(0, 100) : account.displayName,
       verifiedName: incoming.verifiedName ? String(incoming.verifiedName).slice(0, 80) : undefined,
       monthsSelected:
-        typeof incoming.monthsSelected === 'number' ? incoming.monthsSelected : undefined,
-      deliveryEmail: incoming.deliveryEmail ? String(incoming.deliveryEmail).slice(0, 160) : undefined,
-      deliveryPassword: incoming.deliveryPassword
-        ? String(incoming.deliveryPassword).slice(0, 120)
-        : undefined,
-      status:
-        incoming.status === 'pending' ||
-        incoming.status === 'checking' ||
-        incoming.status === 'completed'
-          ? incoming.status
-          : 'confirmed',
+        typeof incoming.monthsSelected === 'number' &&
+        Number.isFinite(incoming.monthsSelected) &&
+        incoming.monthsSelected >= 1 &&
+        incoming.monthsSelected <= 36
+          ? Math.round(incoming.monthsSelected)
+          : undefined,
+      // Always start as pending/confirmed — never let clients self-assign completed/checking or delivery secrets
+      status: paymentMethod === 'wallet' ? 'confirmed' : 'pending',
       createdAt: String(incoming.createdAt ?? new Date().toISOString()).slice(0, 64),
     };
 
-    const existingIdx = (account.orders ?? []).findIndex((o) => o.id === orderId);
-    const nextOrders = [...(account.orders ?? [])];
-    if (existingIdx >= 0) {
-      nextOrders[existingIdx] = storedOrder;
-    } else {
-      nextOrders.unshift(storedOrder);
-    }
-    account.orders = nextOrders.slice(0, 60);
+    account.orders = [storedOrder, ...(account.orders ?? [])].slice(0, 60);
     account.updatedAtIso = new Date().toISOString();
     tgAccounts.set(account.username, account);
     saveTelegramAuthStore();
@@ -2537,49 +2868,21 @@ async function startServer() {
     });
   });
 
-  app.post('/api/telegram/order-status', (req, res) => {
-    const authCheck = verifyTelegramSessionToken(req);
-    if (!authCheck.ok) {
-      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
-      return;
-    }
-    const account = tgAccounts.get(authCheck.username);
-    if (!account) {
-      res.status(404).json({ ok: false, error: 'Account not found' });
-      return;
-    }
-    const orderId = safeOrderId(req.body?.id);
-    const statusRaw = String(req.body?.status ?? '');
-    if (
-      !orderId ||
-      (statusRaw !== 'pending' && statusRaw !== 'checking' && statusRaw !== 'completed')
-    ) {
-      res.status(400).json({ ok: false, error: 'Invalid order status update' });
-      return;
-    }
-    const list = account.orders ?? [];
-    const target = list.find((o) => o.id === orderId);
-    if (!target) {
-      res.status(404).json({ ok: false, error: 'Order not found' });
-      return;
-    }
-    target.status = statusRaw;
-    account.updatedAtIso = new Date().toISOString();
-    tgAccounts.set(account.username, account);
-    saveTelegramAuthStore();
-    res.json({ ok: true, id: orderId, status: target.status });
+  // Customers cannot self-promote order status (only verified Admin / Telegram webhook may change status)
+  app.post('/api/telegram/order-status', (_req, res) => {
+    res.status(403).json({
+      ok: false,
+      error: 'Order status can only be updated by a verified administrator.',
+    });
   });
 
-  // Telegram Bot Webhook endpoint (handles inline keyboard button clicks & /start linking)
+  // Telegram Bot Webhook endpoint (ALWAYS verifies secret token with constant-time comparison)
   app.post('/api/telegram/webhook', async (req, res) => {
     try {
-      const configuredSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
-      if (configuredSecret) {
-        const incomingSecret = String(req.headers['x-telegram-bot-api-secret-token'] ?? '');
-        if (incomingSecret !== configuredSecret) {
-          res.status(401).json({ ok: false });
-          return;
-        }
+      const incomingSecret = String(req.headers['x-telegram-bot-api-secret-token'] ?? '');
+      if (!incomingSecret || !safeEqualText(incomingSecret, WEBHOOK_SECRET)) {
+        res.status(401).json({ ok: false });
+        return;
       }
       const update = (req.body ?? {}) as {
         callback_query?: {
@@ -2733,14 +3036,16 @@ async function startServer() {
       // Allow creating lightweight tracking entry if order only existed in Firestore/local
       const nowIso = new Date().toISOString();
       const body = (req.body ?? {}) as Record<string, unknown>;
+      const rawQty = Number(body.quantity ?? 1);
+      const rawTotal = Number(body.totalUsd ?? 0);
       const fallback: StoredOrderStatus = {
         id: orderId,
         productTitle: String(body.productTitle ?? 'Order').slice(0, 120),
         packageLabel: String(body.packageLabel ?? '').slice(0, 120),
         playerId: String(body.playerId ?? '').slice(0, 80),
         telegramUsername: String(body.telegramUsername ?? '@customer').slice(0, 64),
-        quantity: Math.max(1, Number(body.quantity ?? 1)),
-        totalUsd: Math.max(0, Number(body.totalUsd ?? 0)),
+        quantity: Number.isFinite(rawQty) ? Math.max(1, Math.min(20, Math.floor(rawQty))) : 1,
+        totalUsd: Number.isFinite(rawTotal) ? Math.max(0, Math.min(10000, roundUsdServer(rawTotal))) : 0,
         paymentMethod: String(body.paymentMethod ?? 'aba').slice(0, 20),
         status: nextStatus,
         createdAtIso: nowIso,
@@ -2766,6 +3071,14 @@ async function startServer() {
   });
 
   app.post('/api/khqrpay/create-payment', async (req, res) => {
+    if (isScopedRateLimited('khqr_create', req, 10, 5 * 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        code: 'rate_limited',
+        error: 'Too many payment requests. Please wait a moment.',
+      });
+      return;
+    }
     const cfg = getKhqrRuntimeConfig();
     if (!cfg.configured) {
       res.status(503).json({
@@ -2988,6 +3301,16 @@ async function startServer() {
 
   // Live Telegram Gifts from official Bot API `getAvailableGifts` (sold-out auto-hidden)
   app.get('/api/telegram/gifts', async (req, res) => {
+    if (isScopedRateLimited('tg_gifts', req, 30, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        live: false,
+        gifts: [],
+        messageKm: 'សូមរង់ចាំបន្តិចមុនផ្ទុក Gift ម្តងទៀត។',
+        messageEn: 'Too many requests. Please wait a moment.',
+      });
+      return;
+    }
     const { token } = getTelegramConfig();
     const force = req.query.refresh === '1' || req.query.refresh === 'true';
     const result = await fetchLiveTelegramGifts(token, force);
@@ -3013,6 +3336,10 @@ async function startServer() {
   // Safe read-only proxy for fresh Telegram user/channel avatars (prevents expired cdn*.telesco.pe 404s)
   const avatarCache = new Map<string, { contentType: string; bytes: Buffer; expiresAt: number }>();
   app.get('/api/telegram/avatar/:username', async (req, res) => {
+    if (isScopedRateLimited('tg_avatar', req, 40, 60 * 1000)) {
+      res.status(429).end();
+      return;
+    }
     const handle = extractTelegramHandle(String(req.params.username ?? ''));
     if (!handle) {
       res.status(400).end();
@@ -3038,17 +3365,34 @@ async function startServer() {
 
     for (const url of candidateUrls) {
       try {
-        const parsed = new URL(url);
-        const host = parsed.hostname.toLowerCase();
-        const allowed = host === 't.me' || host === 'telegram.org' || /^cdn[0-9]*\.telesco\.pe$/.test(host);
-        if (!allowed || parsed.protocol !== 'https:') continue;
-
-        const upstream = await fetch(parsed.toString(), {
-          headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' },
-          signal: AbortSignal.timeout(4500),
-          redirect: 'follow',
-        });
-        if (!upstream.ok) continue;
+        let currentUrl = url;
+        let upstream: Response | null = null;
+        for (let hops = 0; hops < 3; hops += 1) {
+          const parsed = new URL(currentUrl);
+          const host = parsed.hostname.toLowerCase();
+          const allowed = host === 't.me' || host === 'telegram.org' || /^cdn[0-9]*\.telesco\.pe$/.test(host);
+          if (!allowed || parsed.protocol !== 'https:') {
+            upstream = null;
+            break;
+          }
+          const attempt = await fetch(parsed.toString(), {
+            headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'image/*' },
+            signal: AbortSignal.timeout(4500),
+            redirect: 'manual',
+          });
+          if (attempt.status >= 300 && attempt.status < 400) {
+            const location = attempt.headers.get('location');
+            if (!location) {
+              upstream = null;
+              break;
+            }
+            currentUrl = new URL(location, currentUrl).toString();
+            continue;
+          }
+          upstream = attempt;
+          break;
+        }
+        if (!upstream || !upstream.ok) continue;
 
         const ct = (upstream.headers.get('content-type') || '').toLowerCase();
         if (!ct.startsWith('image/jpeg') && !ct.startsWith('image/png') && !ct.startsWith('image/webp')) {
@@ -3126,11 +3470,34 @@ async function startServer() {
 
   // Live Fragment.com collectible Telegram usernames (sold/unavailable auto-hidden on browse)
   app.get('/api/fragment/usernames', async (req, res) => {
+    if (isScopedRateLimited('fragment_usernames', req, 20, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        live: false,
+        items: [],
+        messageKm: 'សូមរង់ចាំបន្តិចមុនស្វែងរកម្តងទៀត។',
+        messageEn: 'Too many requests. Please wait a moment.',
+      });
+      return;
+    }
     const q = String(req.query.q ?? '');
     const filter = String(req.query.filter ?? 'sale');
     const result = await fetchFragmentUsernames(q, filter);
     res.setHeader('Cache-Control', 'no-store');
     res.status(result.ok ? 200 : 503).json(result);
+  });
+
+  // Clean JSON error handler (prevents leaking stack traces on malformed JSON bodies)
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path.startsWith('/api/')) {
+      const status = typeof (err as { status?: number })?.status === 'number' ? (err as { status: number }).status : 400;
+      res.status(status >= 400 && status < 600 ? status : 400).json({
+        ok: false,
+        error: status === 400 ? 'Invalid request payload' : 'Request failed',
+      });
+      return;
+    }
+    next(err);
   });
 
   if (!isProduction) {

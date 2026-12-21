@@ -328,13 +328,15 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
             ) : activePayment ? (
               <div className="space-y-3">
                 <div className="mx-auto w-[240px] overflow-hidden rounded-2xl border border-[#EAC0D4] bg-white shadow-sm">
-                  <img
-                    src={activePayment.qrImageUrl}
-                    alt="KHQR payment card"
-                    className={`h-auto w-full object-contain transition-opacity ${
-                      isExpired ? 'opacity-35 grayscale' : 'opacity-100'
-                    }`}
-                  />
+                  {/^https:\/\//i.test(activePayment.qrImageUrl) && (
+                    <img
+                      src={activePayment.qrImageUrl}
+                      alt="KHQR payment card"
+                      className={`h-auto w-full object-contain transition-opacity ${
+                        isExpired ? 'opacity-35 grayscale' : 'opacity-100'
+                      }`}
+                    />
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
@@ -380,7 +382,9 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                   </div>
                 )}
 
-                {activePayment.checkoutUrl && !isExpired && (
+                {activePayment.checkoutUrl &&
+                  /^https:\/\//i.test(activePayment.checkoutUrl) &&
+                  !isExpired && (
                   <a
                     href={activePayment.checkoutUrl}
                     target="_blank"

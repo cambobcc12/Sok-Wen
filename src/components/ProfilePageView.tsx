@@ -43,7 +43,11 @@ interface ProfilePageViewProps {
   snowEnabled?: boolean;
   t: Translations;
   onBack: () => void;
-  onDeposit: (amountUsd: number, method: Exclude<PaymentMethodId, 'wallet'>) => Promise<void>;
+  onDeposit: (
+    amountUsd: number,
+    method: Exclude<PaymentMethodId, 'wallet'>,
+    paymentReference?: string,
+  ) => Promise<void>;
   onClaimCashback?: (amountUsd: number, orderIds: string[]) => Promise<void> | void;
   onReorder?: (order: OrderRecord) => void;
   onSignOut: () => Promise<void> | void;
@@ -142,19 +146,22 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
     };
   }, [qrOpen, depositRefId, effectiveAmount, user.uid, user.provider, user.email, user.displayName]);
 
-  const handleConfirmDeposit = useCallback(async () => {
-    if (effectiveAmount <= 0 || submitting || depositHandledRef.current) return;
-    depositHandledRef.current = true;
-    setSubmitting(true);
-    try {
-      await onDeposit(effectiveAmount, depositMethod);
-      setQrOpen(false);
-      setCustomAmount('');
-      setTab('overview');
-    } finally {
-      setSubmitting(false);
-    }
-  }, [effectiveAmount, submitting, onDeposit, depositMethod]);
+  const handleConfirmDeposit = useCallback(
+    async (meta?: { paymentId?: string; referenceId?: string; khqrPaid?: boolean }) => {
+      if (effectiveAmount <= 0 || submitting || depositHandledRef.current) return;
+      depositHandledRef.current = true;
+      setSubmitting(true);
+      try {
+        await onDeposit(effectiveAmount, depositMethod, meta?.referenceId);
+        setQrOpen(false);
+        setCustomAmount('');
+        setTab('overview');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [effectiveAmount, submitting, onDeposit, depositMethod],
+  );
 
   return (
     <section
@@ -437,8 +444,8 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
           setQrOpen(false);
           depositHandledRef.current = false;
         }}
-        onConfirm={() => {
-          void handleConfirmDeposit();
+        onConfirm={(meta) => {
+          void handleConfirmDeposit(meta);
         }}
       />
 

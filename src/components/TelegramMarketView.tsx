@@ -795,7 +795,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                         <ShoppingBag className="h-3.5 w-3.5" />
                         <span>{isKm ? 'ទិញ' : 'Buy'}</span>
                       </button>
-                      {gift.sourceUrl && (
+                      {gift.sourceUrl && /^https:\/\//i.test(gift.sourceUrl) && (
                         <a
                           href={gift.sourceUrl}
                           target="_blank"
@@ -1135,15 +1135,17 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       <ShoppingBag className="h-3.5 w-3.5" />
                       <span>{isKm ? 'បញ្ជាទិញ' : 'Order'}</span>
                     </button>
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-hd-secondary inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-[#0369A1]"
-                      aria-label={`View @${item.handle} on Fragment`}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    {/^https:\/\//i.test(item.url) && (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-hd-secondary inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-[#0369A1]"
+                        aria-label={`View @${item.handle} on Fragment`}
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
                   </div>
                 </article>
               ))}

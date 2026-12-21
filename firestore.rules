@@ -189,10 +189,11 @@ service cloud.firestore {
         && data.subtotalUsd <= 10000
         && data.discountUsd is number
         && data.discountUsd >= 0
-        && data.discountUsd <= 10000
+        && data.discountUsd <= data.subtotalUsd
         && data.totalUsd is number
         && data.totalUsd >= 0
         && data.totalUsd <= 10000
+        && data.totalUsd <= data.subtotalUsd + 0.05
         && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
         && data.paymentMethod is string
         && data.paymentMethod in ['khqr', 'aba', 'wallet']
@@ -328,6 +329,7 @@ service cloud.firestore {
         && data.footerNoteEn.size() <= 200
         && data.telegramUrl is string
         && data.telegramUrl.size() <= 200
+        && (data.telegramUrl == '' || data.telegramUrl.matches('^https://(t|telegram)\\.me/.*'))
         && data.telegramHandle is string
         && data.telegramHandle.size() <= 64
         && data.heroBanners is list
@@ -424,11 +426,11 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Shareable romantic gift cards: exact-link read only (no listing/scraping), immutable once created
+    // Shareable romantic gift cards: exact-link read only (no listing/scraping), authenticated create only, immutable once created
     match /giftCards/{giftId} {
       allow get: if isValidId(giftId) && giftId.size() >= 8;
       allow list: if false;
-      allow create: if isValidId(giftId) && isValidGiftCard(incoming(), giftId);
+      allow create: if isSignedIn() && isValidId(giftId) && giftId.size() >= 8 && isValidGiftCard(incoming(), giftId);
       allow update, delete: if false;
     }
 
@@ -445,31 +447,43 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(userId)
-        && isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && incoming().provider == existing().provider
         && incoming().updatedAt == request.time
         && (
-          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']))
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']))
           || (
-            incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceUsd', 'updatedAt'])
-            && math.abs(incoming().walletBalanceUsd - existing().walletBalanceUsd) <= 5000
+            isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceUsd', 'updatedAt'])
+            && incoming().walletBalanceUsd >= 0
+            && incoming().walletBalanceUsd <= existing().walletBalanceUsd
+            && (existing().walletBalanceUsd - incoming().walletBalanceUsd) <= 5000
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceUsd', 'updatedAt'])
+            && incoming().walletBalanceUsd >= 0
+            && incoming().walletBalanceUsd <= 100000
           )
         );
 
       allow delete: if false;
 
       // Subcollection: immutable wallet transactions (Master Gate checks parent exists)
+      // Owners may only record purchase deductions; deposits require verified admin credit.
       match /walletTransactions/{txId} {
-        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
-        allow list: if isValidId(userId) && isOwner(userId);
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
         allow create: if isValidId(userId)
           && isValidId(txId)
-          && isOwner(userId)
           && isValidWalletTransaction(incoming(), userId, txId)
-          && exists(/databases/$(database)/documents/users/$(userId));
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            (isOwner(userId) && incoming().type == 'purchase' && incoming().method == 'wallet')
+            || isAdmin()
+          );
         allow update, delete: if false;
       }
 

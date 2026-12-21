@@ -1101,6 +1101,7 @@ export default function App() {
     method: Exclude<PaymentMethodId, 'wallet'>,
     customDescription?: string,
     customSuccessToast?: string,
+    paymentReference?: string,
   ): Promise<boolean> => {
     if (!activeUser) {
       setAuthModalOpen(true);
@@ -1118,6 +1119,15 @@ export default function App() {
     });
 
     if (firebaseUser) {
+      // Wallet credits for Google accounts are strictly locked to verified Admins in Firestore rules
+      if (!isAdmin) {
+        showToast(
+          locale === 'km'
+            ? 'ដើម្បីសុវត្ថិភាព ប្រាក់បញ្ចូលកាបូបត្រូវបានបន្ថែមក្រោយការផ្ទៀងផ្ទាត់ KHQR ឬដោយ Admin ប៉ុណ្ណោះ។'
+            : 'For security, wallet credits are added after verified KHQR or Admin confirmation.',
+        );
+        return false;
+      }
       const path = `users/${firebaseUser.uid}`;
       try {
         const batch = writeBatch(db);
@@ -1143,6 +1153,7 @@ export default function App() {
         ]);
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, path);
+        return false;
       }
     } else if (telegramUser) {
       if (!telegramSessionToken) {
@@ -1165,6 +1176,7 @@ export default function App() {
             id: txId,
             amountUsd,
             method,
+            paymentReference,
             description: desc,
             createdAt: nowLabel,
           }),
@@ -1181,14 +1193,19 @@ export default function App() {
         }
         const data = (await res.json()) as {
           ok?: boolean;
+          code?: string;
           walletBalanceUsd?: number;
           transaction?: WalletTransaction;
         };
         if (!res.ok || !data.ok) {
           showToast(
-            locale === 'km'
-              ? 'ដាក់ប្រាក់មិនបានសម្រេច។ សូមសាកម្តងទៀត។'
-              : 'Could not save deposit. Please try again.',
+            data.code === 'payment_verification_required' || data.code === 'payment_not_confirmed'
+              ? locale === 'km'
+                ? 'សូមទូទាត់ KHQR ឱ្យជោគជ័យជាមុនសិន ឬទាក់ទង Admin ដើម្បីបញ្ចូលទឹកប្រាក់ដោយសុវត្ថិភាព។'
+                : 'Please complete verified KHQR payment first or contact Admin to credit your wallet.'
+              : locale === 'km'
+                ? 'ដាក់ប្រាក់មិនបានសម្រេច។ សូមសាកម្តងទៀត។'
+                : 'Could not save deposit. Please try again.',
           );
           return false;
         }
@@ -1230,6 +1247,56 @@ export default function App() {
     const existingSet = new Set(claimedCashbackIds);
     const freshIds = orderIds.filter((id) => !existingSet.has(id));
     if (freshIds.length === 0 || amountUsd <= 0) return;
+
+    if (telegramUser && telegramSessionToken) {
+      try {
+        const res = await fetch('/api/telegram/claim-cashback', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${telegramSessionToken}`,
+          },
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          walletBalanceUsd?: number;
+          claimedUsd?: number;
+          claimedOrderIds?: string[];
+          transaction?: WalletTransaction;
+        };
+        if (!res.ok || !data.ok) {
+          showToast(
+            locale === 'km'
+              ? 'ប្រាក់ត្រឡប់ VIP អាចបើកបានតែលើកុម្ម៉ង់ដែលបានបញ្ចប់ (Completed) ប៉ុណ្ណោះ។'
+              : 'VIP cashback can only be claimed for completed orders.',
+          );
+          return;
+        }
+        if (typeof data.walletBalanceUsd === 'number') {
+          setTelegramUser({ ...telegramUser, walletBalanceUsd: data.walletBalanceUsd });
+        }
+        if (data.transaction) {
+          setLocalTx((prev) => [data.transaction as WalletTransaction, ...prev]);
+        }
+        const nextClaimed = Array.from(
+          new Set([...claimedCashbackIds, ...(data.claimedOrderIds ?? freshIds)]),
+        );
+        setClaimedCashbackIds(nextClaimed);
+        try {
+          window.localStorage.setItem(STORAGE_CASHBACK_CLAIMED_KEY, JSON.stringify(nextClaimed));
+        } catch {
+          // ignore
+        }
+        showToast(
+          locale === 'km'
+            ? `បានបើកប្រាក់ត្រឡប់ VIP ${formatUsd(data.claimedUsd ?? amountUsd)} ចូលកាបូបរួចរាល់!`
+            : `Claimed ${formatUsd(data.claimedUsd ?? amountUsd)} VIP cashback to your wallet!`,
+        );
+      } catch {
+        showToast(locale === 'km' ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។' : 'Could not reach server.');
+      }
+      return;
+    }
 
     const desc =
       locale === 'km'
@@ -1613,18 +1680,8 @@ export default function App() {
           prev.map((o) => (o.id === orderId && o.status !== nextStatus ? { ...o, status: nextStatus } : o)),
         );
       }
-      if (telegramUser && telegramSessionToken) {
-        void fetch('/api/telegram/order-status', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${telegramSessionToken}`,
-          },
-          body: JSON.stringify({ id: orderId, status: nextStatus }),
-        }).catch(() => {});
-      }
     },
-    [firebaseUser, telegramUser, telegramSessionToken],
+    [firebaseUser],
   );
 
   // Periodically sync live delivered/checking statuses from server so page reloads never revert to old status
@@ -1918,8 +1975,8 @@ export default function App() {
             snowEnabled={christmasSnowEnabled}
             t={t}
             onBack={goHome}
-            onDeposit={async (amt, method) => {
-              await handleDeposit(amt, method);
+            onDeposit={async (amt, method, paymentRef) => {
+              await handleDeposit(amt, method, undefined, undefined, paymentRef);
             }}
             onClaimCashback={handleClaimCashback}
             onReorder={handleReorder}

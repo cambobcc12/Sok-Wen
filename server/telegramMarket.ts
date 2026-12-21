@@ -148,10 +148,14 @@ function decodeHtml(input: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) =>
-      String.fromCodePoint(parseInt(hex, 16)),
-    )
-    .replace(/&#([0-9]+);/g, (_, dec: string) => String.fromCodePoint(parseInt(dec, 10)));
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    })
+    .replace(/&#([0-9]+);/g, (_, dec: string) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '';
+    });
 }
 
 function sanitizeHexColor(raw: string | undefined): string | undefined {
@@ -700,6 +704,7 @@ export async function fetchTelegramGiftFile(
     if (
       !meta.ok ||
       !filePath ||
+      filePath.startsWith('/') ||
       filePath.includes('..') ||
       !/^[a-zA-Z0-9_./-]{1,200}$/.test(filePath)
     ) {
@@ -751,16 +756,32 @@ export async function fetchAllowedNftAsset(
   }
 
   try {
-    const res = await fetch(rawUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0',
-      },
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!res.ok) return { ok: false, status: 404 };
+    let targetUrl = rawUrl;
+    let res: Response | null = null;
+    for (let hops = 0; hops < 3; hops += 1) {
+      if (!isAllowedNftAssetUrl(targetUrl)) {
+        return { ok: false, status: 403 };
+      }
+      const attempt = await fetch(targetUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(9000),
+      });
+      if (attempt.status >= 300 && attempt.status < 400) {
+        const location = attempt.headers.get('location');
+        if (!location) return { ok: false, status: 502 };
+        targetUrl = new URL(location, targetUrl).toString();
+        continue;
+      }
+      res = attempt;
+      break;
+    }
+    if (!res || !res.ok) return { ok: false, status: 404 };
 
     const rawType = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
-    const urlPath = new URL(rawUrl).pathname;
+    const urlPath = new URL(targetUrl).pathname;
     const inferredType = inferMediaTypeFromPath(urlPath, rawType);
     if (!inferredType) return { ok: false, status: 415 };
 
