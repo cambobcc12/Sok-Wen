@@ -708,6 +708,55 @@ function saveOrdersStore(): void {
 
 loadOrdersStore();
 
+// ---- Customer Reviews Store (persisted in DATA_DIR/reviews.json) ----
+interface StoredReview {
+  id: string;
+  author: string;
+  productTitle: string;
+  rating: number;
+  comment: string;
+  createdAtIso: string;
+}
+
+const REVIEWS_FILE = path.resolve(DATA_DIR, 'reviews.json');
+const reviewStore: StoredReview[] = [];
+
+function loadReviewsStore(): void {
+  try {
+    if (!fs.existsSync(REVIEWS_FILE)) return;
+    const raw = fs.readFileSync(REVIEWS_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(parsed)) {
+      reviewStore.length = 0;
+      for (const item of parsed.slice(-150)) {
+        if (item && typeof item === 'object') {
+          const r = item as StoredReview;
+          if (r.id && r.author && r.comment && typeof r.rating === 'number') {
+            reviewStore.push(r);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Could not read reviews.json:', err);
+  }
+}
+
+function saveReviewsStore(): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const tmp = `${REVIEWS_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(reviewStore.slice(-150), null, 2), 'utf8');
+    fs.renameSync(tmp, REVIEWS_FILE);
+  } catch (err) {
+    console.error('Could not persist reviews.json:', err);
+  }
+}
+
+loadReviewsStore();
+
 // ---- Telegram Account Auth (Password + 6-digit Bot OTP 2FA) ----
 const TG_AUTH_FILE = path.resolve(DATA_DIR, 'telegram-auth.json');
 const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret.key');
@@ -1849,6 +1898,118 @@ async function startServer() {
         updatedAtIso: rec.updatedAtIso,
       },
     });
+  });
+
+  // Public Community Highlights: real masked recent orders & Top Buyers leaderboard (zero PII!)
+  app.get('/api/community/highlights', (_req, res) => {
+    const maskBuyer = (raw?: string): string => {
+      const clean = String(raw ?? '').trim();
+      if (!clean) return 'Sa***';
+      if (clean.startsWith('@') && clean.length > 3) {
+        const body = clean.slice(1);
+        return `@${body.slice(0, 2)}***${body.slice(-1)}`;
+      }
+      if (clean.length <= 2) return `${clean.slice(0, 1)}***`;
+      return `${clean.slice(0, 2)}***${clean.slice(-1)}`;
+    };
+
+    const allOrders = Array.from(orderStore.values());
+    allOrders.sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''));
+
+    const recentActivity = allOrders.slice(0, 12).map((o) => ({
+      id: o.id,
+      maskedBuyer: maskBuyer(o.buyerName || o.telegramUsername),
+      productTitle: o.productTitle,
+      packageLabel: o.packageLabel,
+      totalUsd: o.totalUsd,
+      createdAtIso: o.createdAtIso,
+    }));
+
+    const totals = new Map<string, { maskedBuyer: string; orderCount: number; totalUsd: number }>();
+    for (const o of allOrders) {
+      const key = (o.telegramUsername || o.buyerName || '').trim().toLowerCase();
+      if (!key) continue;
+      const existing = totals.get(key) ?? {
+        maskedBuyer: maskBuyer(o.buyerName || o.telegramUsername),
+        orderCount: 0,
+        totalUsd: 0,
+      };
+      existing.orderCount += 1;
+      existing.totalUsd = Math.round((existing.totalUsd + Math.max(0, Number(o.totalUsd) || 0)) * 100) / 100;
+      totals.set(key, existing);
+    }
+
+    const leaderboard = Array.from(totals.values())
+      .sort((a, b) => b.totalUsd - a.totalUsd || b.orderCount - a.orderCount)
+      .slice(0, 10)
+      .map((entry, idx) => ({ rank: idx + 1, ...entry }));
+
+    res.json({
+      ok: true,
+      recentActivity,
+      leaderboard,
+      totalOrders: allOrders.length,
+    });
+  });
+
+  // Public Customer Reviews endpoints
+  app.get('/api/reviews', (_req, res) => {
+    const ordered = [...reviewStore].sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso));
+    const avg =
+      ordered.length > 0
+        ? Math.round((ordered.reduce((sum, r) => sum + r.rating, 0) / ordered.length) * 10) / 10
+        : 0;
+    res.json({
+      ok: true,
+      averageRating: avg,
+      totalCount: ordered.length,
+      reviews: ordered.slice(0, 40),
+    });
+  });
+
+  const reviewRateMap = new Map<string, number>();
+  app.post('/api/reviews', (req, res) => {
+    const ip = String(req.ip || 'unknown');
+    const last = reviewRateMap.get(ip) ?? 0;
+    if (Date.now() - last < 10_000) {
+      res.status(429).json({
+        ok: false,
+        messageKm: 'សូមរង់ចាំបន្តិចមុននឹងផ្ញើមតិយោបល់ម្តងទៀត។',
+        messageEn: 'Please wait a moment before posting another review.',
+      });
+      return;
+    }
+
+    const author = String(req.body?.author ?? '').trim().slice(0, 40);
+    const productTitle = String(req.body?.productTitle ?? 'Sakura TopUp').trim().slice(0, 80);
+    const comment = String(req.body?.comment ?? '').trim().slice(0, 280);
+    const rawRating = Math.round(Number(req.body?.rating ?? 5));
+    const rating = Math.max(1, Math.min(5, Number.isFinite(rawRating) ? rawRating : 5));
+
+    if (author.length < 2 || comment.length < 4) {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'សូមបញ្ចូលឈ្មោះ (យ៉ាងតិច ២ តួ) និងមតិយោបល់ (យ៉ាងតិច ៤ តួ)។',
+        messageEn: 'Please enter a name (2+ chars) and review comment (4+ chars).',
+      });
+      return;
+    }
+
+    const review: StoredReview = {
+      id: `RV-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+      author,
+      productTitle: productTitle || 'Sakura TopUp',
+      rating,
+      comment,
+      createdAtIso: new Date().toISOString(),
+    };
+    reviewStore.push(review);
+    if (reviewStore.length > 150) {
+      reviewStore.splice(0, reviewStore.length - 150);
+    }
+    saveReviewsStore();
+    reviewRateMap.set(ip, Date.now());
+    res.status(201).json({ ok: true, review });
   });
 
   // Step 1: Check Telegram username (live name/avatar + registration status + bot link status)

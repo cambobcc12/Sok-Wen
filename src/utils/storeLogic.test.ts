@@ -7,8 +7,10 @@ import {
   canPayWithWallet,
   checkAccountFormat,
   computeClaimableCashback,
+  computeNextCheckInStreak,
   computeVipStatus,
   countByStock,
+  DEFAULT_SPIN_PRIZES,
   detectBoostPlatform,
   filterProducts,
   formatCountdown,
@@ -18,6 +20,7 @@ import {
   getEffectiveDiscountPercent,
   getFlashSaleEndTimestamp,
   getIceBorderTier,
+  getLocalDayKey,
   getOrderDeliveryMeta,
   getStartingPrice,
   isBoostProduct,
@@ -497,3 +500,30 @@ test('maskOrderTarget hides sensitive PII across IDs, emails, handles, and URLs'
   assert.equal(maskOrderTarget('https://t.me/sakura_channel'), 't.me/sa***el');
   assert.equal(maskOrderTarget(''), '***');
 });
+
+test('computeNextCheckInStreak tracks daily check-in and resets after missed day', () => {
+  const day1 = new Date(2026, 11, 20, 10, 0, 0);
+  const day2 = new Date(2026, 11, 21, 10, 0, 0);
+  const day4 = new Date(2026, 11, 23, 10, 0, 0);
+
+  const first = computeNextCheckInStreak(null, 0, day1);
+  assert.equal(first.alreadyCheckedIn, false);
+  assert.equal(first.nextStreak, 1);
+
+  const sameDay = computeNextCheckInStreak(getLocalDayKey(day1), 1, day1);
+  assert.equal(sameDay.alreadyCheckedIn, true);
+  assert.equal(sameDay.nextStreak, 1);
+
+  const nextDay = computeNextCheckInStreak(getLocalDayKey(day1), 3, day2);
+  assert.equal(nextDay.alreadyCheckedIn, false);
+  assert.equal(nextDay.nextStreak, 4);
+
+  const missed = computeNextCheckInStreak(getLocalDayKey(day1), 5, day4);
+  assert.equal(missed.alreadyCheckedIn, false);
+  assert.equal(missed.nextStreak, 1);
+
+  const wrap = computeNextCheckInStreak(getLocalDayKey(day1), 7, day2);
+  assert.equal(wrap.nextStreak, 1);
+  assert.equal(DEFAULT_SPIN_PRIZES.length, 6);
+});
+

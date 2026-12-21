@@ -17,6 +17,7 @@ import {
   type OrderRecord,
   type UserProfileData,
 } from '../utils/storeLogic';
+import { SnowIceButton } from './SnowIceButton';
 
 interface VipReferralCardProps {
   user: UserProfileData;
@@ -258,15 +259,15 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
                   : 'Copy Invite Link'}
             </span>
           </button>
-          <a
+          <SnowIceButton
             href={telegramShareUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-hd-red-gold inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap"
+            className="flex-1"
           >
-            <Share2 className="h-4 w-4" />
-            <span>{isKm ? 'ចែករំលែក Telegram' : 'Share Telegram'}</span>
-          </a>
+            <Share2 className="h-4 w-4 text-[#182722]" />
+            <span>{isKm ? 'ផ្ញើទៅមិត្តភក្តិ' : 'Send to Friends'}</span>
+          </SnowIceButton>
         </div>
       </div>
     </div>

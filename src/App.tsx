@@ -6,12 +6,14 @@ import {
   Clock,
   Crown,
   Gift,
+  Heart,
   LogIn,
   PackageSearch,
   RotateCcw,
   Search,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   User,
   Wallet,
 } from 'lucide-react';
@@ -91,6 +93,11 @@ import { DuckSplashLoader } from './components/DuckSplashLoader';
 import { TelegramMarketView } from './components/TelegramMarketView';
 import { FlashSaleCountdown } from './components/FlashSaleCountdown';
 import { OrderTrackerModal } from './components/OrderTrackerModal';
+import { SnowIceButton } from './components/SnowIceButton';
+import { LuckySpinModal } from './components/LuckySpinModal';
+import { CouponCenterSection } from './components/CouponCenterSection';
+import { CommunityTrustSection } from './components/CommunityTrustSection';
+import { LivePurchaseTicker } from './components/LivePurchaseTicker';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -104,6 +111,8 @@ const STORAGE_DELETED_IDS_KEY = 'sakura_topup_deleted_ids_v1';
 const STORAGE_SITE_CONFIG_KEY = 'sakura_topup_site_config_v2';
 const STORAGE_REF_CODE_KEY = 'sakura_ref_code_v1';
 const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
+const STORAGE_WISHLIST_KEY = 'sakura_wishlist_v1';
+const STORAGE_CLAIMED_COUPONS_KEY = 'sakura_claimed_coupons_v1';
 
 type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio' | 'telegram_market';
 
@@ -436,6 +445,14 @@ export default function App() {
   const [activePromoCode, setActivePromoCode] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
+  const [spinOpen, setSpinOpen] = useState(false);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
+    safeReadJson<string[]>(STORAGE_WISHLIST_KEY, []),
+  );
+  const [claimedCoupons, setClaimedCoupons] = useState<string[]>(() =>
+    safeReadJson<string[]>(STORAGE_CLAIMED_COUPONS_KEY, []),
+  );
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [reorderPreset, setReorderPreset] = useState<{
     packageLabel: string;
@@ -919,9 +936,54 @@ export default function App() {
       return;
     }
     setReorderPreset(null);
-    setActivePromoCode(promoCode);
+    setActivePromoCode(promoCode || claimedCoupons[0] || '');
     setSelectedProduct(product);
     setView('topup');
+  };
+
+  const handleToggleWishlist = (productId: string, title: string) => {
+    setWishlistIds((prev) => {
+      const exists = prev.includes(productId);
+      const next = exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
+      try {
+        window.localStorage.setItem(STORAGE_WISHLIST_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      showToast(
+        exists
+          ? locale === 'km'
+            ? `បានដក «${title}» ចេញពីបញ្ជីចូលចិត្ត`
+            : `Removed "${title}" from favorites`
+          : locale === 'km'
+            ? `បានរក្សាទុក «${title}» ក្នុងបញ្ជីចូលចិត្ត`
+            : `Saved "${title}" to favorites`,
+      );
+      return next;
+    });
+  };
+
+  const handleClaimCouponCode = (rawCode: string) => {
+    const code = rawCode.trim().toUpperCase();
+    if (!code) return;
+    setActivePromoCode(code);
+    setClaimedCoupons((prev) => {
+      const next = [code, ...prev.filter((c) => c !== code)];
+      try {
+        window.localStorage.setItem(STORAGE_CLAIMED_COUPONS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    showToast(
+      locale === 'km'
+        ? `បានទទួលកូប៉ុង ${code}! នឹងបញ្ចូលស្វ័យប្រវត្តិពេលទិញ។`
+        : `Claimed ${code}! It will auto-apply at checkout.`,
+    );
   };
 
   const handleReorder = (order: OrderRecord) => {
@@ -1895,12 +1957,21 @@ export default function App() {
               <div className="card-hd-vip flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:px-4">
                 <FlashSaleCountdown isKm={locale === 'km'} variant="compact" />
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <SnowIceButton
+                    size="sm"
+                    data-testid="open-spin-btn"
+                    onClick={() => setSpinOpen(true)}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#0284c7]" />
+                    <span>{locale === 'km' ? 'កង់សំណាង & Check-in' : 'Lucky Spin'}</span>
+                  </SnowIceButton>
+
                   <button
                     type="button"
                     data-testid="open-tracker-btn"
                     onClick={() => setTrackerOpen(true)}
-                    className="btn-hd-red-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                    className="btn-hd-red-sky inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
                   >
                     <PackageSearch className="h-3.5 w-3.5" />
                     <span>{locale === 'km' ? 'តាមដាន Order (SK-ID)' : 'Track Order'}</span>
@@ -1920,7 +1991,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleOpenProfile('overview')}
-                    className="btn-hd-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                    className="btn-hd-sky-red inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
                   >
                     <Crown className="h-3.5 w-3.5" />
                     <span>
@@ -1980,14 +2051,33 @@ export default function App() {
               <div className="mt-4 flex flex-wrap items-center gap-2 border-y border-[#F4D2E2] py-2.5">
                 <button
                   type="button"
-                  aria-pressed="true"
-                  className="btn-hd-primary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white whitespace-nowrap shrink-0"
+                  aria-pressed={!wishlistOnly}
+                  onClick={() => setWishlistOnly(false)}
+                  className={`${
+                    !wishlistOnly ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#9B134C]'
+                  } inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shrink-0`}
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
                   <span>
                     {locale === 'km'
                       ? `ទំនិញទាំងអស់ (${allGridProducts.length})`
                       : `All Products (${allGridProducts.length})`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={wishlistOnly}
+                  onClick={() => setWishlistOnly((v) => !v)}
+                  className={`${
+                    wishlistOnly ? 'btn-hd-red-sky' : 'btn-hd-sky-red'
+                  } inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold whitespace-nowrap shrink-0`}
+                >
+                  <Heart className={`h-3.5 w-3.5 ${wishlistOnly ? 'fill-white' : ''}`} />
+                  <span>
+                    {locale === 'km'
+                      ? `ចូលចិត្ត (${wishlistIds.length})`
+                      : `Favorites (${wishlistIds.length})`}
                   </span>
                 </button>
 
@@ -2050,10 +2140,14 @@ export default function App() {
                 </div>
               ) : (
                 <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6">
-                  {filteredProducts.map((product) => {
+                  {(wishlistOnly
+                    ? filteredProducts.filter((p) => wishlistIds.includes(p.id))
+                    : filteredProducts
+                  ).map((product) => {
                     const isOut = product.stockStatus === 'out_of_stock';
                     const minPrice = getStartingPrice(product);
                     const isNotified = restockAlerts.includes(product.id);
+                    const isLiked = wishlistIds.includes(product.id);
                     const iceTier = getIceBorderTier(product.discountPercent);
                     const iceClass = iceTier === 'red' ? 'ice-box-red' : 'ice-box-white';
 
@@ -2061,8 +2155,23 @@ export default function App() {
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`${iceClass} group flex flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
+                        className={`${iceClass} group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
                       >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleWishlist(product.id, product.title);
+                          }}
+                          aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
+                          className={`absolute top-1.5 left-1.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 ${
+                            isLiked
+                              ? 'border-[#e11d48]/50 bg-[#fff1f2]/95 text-[#e11d48] shadow-xs'
+                              : 'border-white/80 bg-white/80 text-[#64748b] hover:text-[#e11d48]'
+                          }`}
+                        >
+                          <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleOpenProduct(product)}
@@ -2127,6 +2236,23 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            {/* 3.5 Coupon Center & Community Trust (Reviews + Top Buyers Leaderboard) */}
+            <CouponCenterSection
+              promoCodes={siteConfig.promoCodes ?? DEFAULT_PROMO_CODES}
+              claimedCodes={claimedCoupons}
+              isKm={locale === 'km'}
+              onClaimCode={handleClaimCouponCode}
+            />
+
+            <div className="pt-5">
+              <CommunityTrustSection
+                isKm={locale === 'km'}
+                defaultAuthor={activeUser?.displayName ?? ''}
+                productTitles={storefrontProducts.map((p) => p.title)}
+                onToast={showToast}
+              />
+            </div>
 
             {/* 4. Trust & Payment Support Section */}
             <section
@@ -2302,6 +2428,18 @@ export default function App() {
         onClose={() => setTrackerOpen(false)}
         onReorder={handleReorder}
       />
+
+      {/* Daily Check-in & Lucky Spin Modal */}
+      <LuckySpinModal
+        open={spinOpen}
+        isKm={locale === 'km'}
+        onClose={() => setSpinOpen(false)}
+        onClaimPromoCode={handleClaimCouponCode}
+        onToast={showToast}
+      />
+
+      {/* Subtle Real Masked Live Purchase Ticker (only on storefront, hidden if 0 real orders) */}
+      {view === 'store' && <LivePurchaseTicker isKm={locale === 'km'} />}
 
       {/* Transient feedback toast positioned clear of top bar and full-page actions */}
       {toastMessage && (

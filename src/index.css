@@ -195,6 +195,114 @@ html {
     0 0 10px -3px rgba(250, 204, 21, 0.6);
 }
 
+/* HD sculpted RED button with glowing RED + SKY-BLUE shadow */
+.btn-hd-red-sky {
+  background: linear-gradient(180deg, #ff3b5c 0%, #e11d48 52%, #9f1239 100%);
+  border: 1px solid rgba(125, 211, 252, 0.85);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(76, 5, 25, 0.5);
+  box-shadow:
+    inset 0 1.5px 0 rgba(224, 242, 254, 0.72),
+    inset 0 -2px 0 rgba(110, 8, 38, 0.52),
+    0 8px 22px -6px rgba(225, 29, 72, 0.68),
+    0 0 18px -2px rgba(56, 189, 248, 0.76),
+    0 3px 6px rgba(12, 74, 110, 0.24);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-hd-red-sky:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1.5px 0 rgba(240, 249, 255, 0.92),
+    inset 0 -2px 0 rgba(110, 8, 38, 0.52),
+    0 12px 28px -6px rgba(225, 29, 72, 0.78),
+    0 0 26px -1px rgba(56, 189, 248, 0.92),
+    0 4px 10px rgba(12, 74, 110, 0.28);
+}
+
+.btn-hd-red-sky:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* HD sculpted SKY-BLUE button with glowing SKY-BLUE + RED shadow */
+.btn-hd-sky-red {
+  background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 34%, #0284c7 84%, #0369a1 100%);
+  border: 1px solid rgba(251, 113, 133, 0.85);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(7, 89, 133, 0.5);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -2px 0 rgba(7, 89, 133, 0.5),
+    0 8px 22px -6px rgba(14, 165, 233, 0.68),
+    0 0 18px -2px rgba(239, 68, 68, 0.62),
+    0 3px 6px rgba(127, 29, 29, 0.22);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-hd-sky-red:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.05);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -2px 0 rgba(7, 89, 133, 0.5),
+    0 12px 28px -6px rgba(14, 165, 233, 0.82),
+    0 0 24px -1px rgba(239, 68, 68, 0.76),
+    0 4px 10px rgba(127, 29, 29, 0.28);
+}
+
+.btn-hd-sky-red:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* Snow-capped tactile 3D ICE button (matching user screenshot) */
+.btn-snow-ice {
+  position: relative;
+  background: linear-gradient(180deg, #f5f3ee 0%, #eae6dc 58%, #e4dfd3 100%);
+  border: 1.5px solid #d7d2c6;
+  color: #182722;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 4px 0 #b8b3a8,
+    0 9px 18px -8px rgba(15, 23, 42, 0.28),
+    0 0 14px -6px rgba(125, 211, 252, 0.6);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-snow-ice:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.02);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 5.5px 0 #b8b3a8,
+    0 12px 22px -8px rgba(14, 165, 233, 0.36),
+    0 0 18px -4px rgba(125, 211, 252, 0.8);
+}
+
+.btn-snow-ice:active:not(:disabled) {
+  transform: translateY(2.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1.5px 0 #b8b3a8,
+    0 4px 10px -4px rgba(15, 23, 42, 0.25);
+}
+
+/* Frost/red-sky card container */
+.card-hd-frost {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.97) 0%, rgba(240, 249, 255, 0.92) 52%, rgba(255, 241, 242, 0.94) 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 16px 34px -20px rgba(14, 165, 233, 0.38),
+    0 0 22px -14px rgba(225, 29, 72, 0.32);
+}
+
 /* Crystalline FROST / ICE wrapped card borders */
 .ice-box-white {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 255, 0.92) 100%);

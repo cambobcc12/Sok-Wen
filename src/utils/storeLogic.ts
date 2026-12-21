@@ -1114,3 +1114,98 @@ export function maskOrderTarget(raw: string): string {
   return `${clean.slice(0, 2)}***${clean.slice(-2)}`;
 }
 
+// ── Daily Check-In & Lucky Spin helpers ────────────────────────────────────
+
+export function getLocalDayKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function computeNextCheckInStreak(
+  lastDayKey: string | null,
+  currentStreak: number,
+  today: Date = new Date(),
+): { alreadyCheckedIn: boolean; nextStreak: number; todayKey: string } {
+  const todayKey = getLocalDayKey(today);
+  if (lastDayKey === todayKey) {
+    return {
+      alreadyCheckedIn: true,
+      nextStreak: Math.max(1, currentStreak),
+      todayKey,
+    };
+  }
+  const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+  const yesterdayKey = getLocalDayKey(yesterday);
+  const continued = lastDayKey === yesterdayKey;
+  const nextRaw = continued ? Math.max(0, currentStreak) + 1 : 1;
+  return {
+    alreadyCheckedIn: false,
+    nextStreak: nextRaw > 7 ? 1 : nextRaw,
+    todayKey,
+  };
+}
+
+export interface SpinPrize {
+  id: string;
+  labelKm: string;
+  labelEn: string;
+  shortLabel: string;
+  color: string;
+  promoCode?: string;
+  bonusPoints?: number;
+}
+
+export const DEFAULT_SPIN_PRIZES: SpinPrize[] = [
+  {
+    id: 'sakura5',
+    labelKm: 'កូប៉ុងបញ្ចុះ 5% (MLBB5)',
+    labelEn: '5% Off Coupon (MLBB5)',
+    shortLabel: '5% OFF',
+    color: '#e11d48',
+    promoCode: 'MLBB5',
+  },
+  {
+    id: 'pts10',
+    labelKm: 'ពិន្ទុបន្ថែម +10 Pts',
+    labelEn: '+10 Bonus Points',
+    shortLabel: '+10 PTS',
+    color: '#0284c7',
+    bonusPoints: 10,
+  },
+  {
+    id: 'sakura10',
+    labelKm: 'កូប៉ុងបញ្ចុះ 10% (SAKURA10)',
+    labelEn: '10% Off Coupon (SAKURA10)',
+    shortLabel: '10% OFF',
+    color: '#f59e0b',
+    promoCode: 'SAKURA10',
+  },
+  {
+    id: 'pts25',
+    labelKm: 'ពិន្ទុបន្ថែម +25 Pts',
+    labelEn: '+25 Bonus Points',
+    shortLabel: '+25 PTS',
+    color: '#0ea5e9',
+    bonusPoints: 25,
+  },
+  {
+    id: 'pink20',
+    labelKm: 'Jackpot បញ្ចុះ 20% (PINK20)',
+    labelEn: 'Jackpot 20% Off (PINK20)',
+    shortLabel: '20% OFF',
+    color: '#be123c',
+    promoCode: 'PINK20',
+  },
+  {
+    id: 'pts5',
+    labelKm: 'ពិន្ទុបន្ថែម +5 Pts',
+    labelEn: '+5 Bonus Points',
+    shortLabel: '+5 PTS',
+    color: '#38bdf8',
+    bonusPoints: 5,
+  },
+];
+
+
