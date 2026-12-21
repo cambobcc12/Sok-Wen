@@ -28,6 +28,7 @@ import {
 } from '../utils/storeLogic';
 import { AbaRealLogo, KhqrRealLogo, TelegramLogoSvg } from './BrandLogo';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
+import { OrderReceiptView } from './OrderReceiptView';
 import { TelegramGiftBackdrop, TelegramGiftMedia } from './TelegramGiftMedia';
 
 interface LiveTelegramGift {
@@ -61,6 +62,7 @@ interface TelegramMarketViewProps {
   onOrderComplete: (order: OrderRecord) => Promise<void> | void;
   onOpenLogin?: () => void;
   onOpenDeposit?: () => void;
+  onOpenHistory?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -86,6 +88,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
   onOrderComplete,
   onOpenLogin,
   onOpenDeposit,
+  onOpenHistory,
   onToast,
 }) => {
   const [tab, setTab] = useState<MarketTab>('gifts');
@@ -189,6 +192,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
   const [pendingOrderId, setPendingOrderId] = useState('');
   const [orderError, setOrderError] = useState<string | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
   const verifySeqRef = useRef(0);
 
   const loadGifts = useCallback(
@@ -479,6 +483,8 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
         setQrOpen(false);
         setOrderTarget(null);
         setPendingOrderId('');
+        setCreatedOrder(order);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         onToast(
           isKm
             ? 'ទូទាត់ជោគជ័យ! បានផ្ញើការបញ្ជាទិញទៅ Admin Telegram Bot ដើម្បីផ្ទេរចូលគណនីរបស់អ្នកភ្លាមៗ។'
@@ -572,6 +578,23 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
       quantity: 1,
     };
   }, [qrOpen, paymentMethod, pendingOrderId, orderTarget, buildOrderRecord]);
+
+  if (createdOrder) {
+    return (
+      <section className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
+        <OrderReceiptView
+          order={createdOrder}
+          liveStatus="pending"
+          isKm={isKm}
+          onOpenHistory={onOpenHistory}
+          onBack={() => {
+            setCreatedOrder(null);
+            onBack();
+          }}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">

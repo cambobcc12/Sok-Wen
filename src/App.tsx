@@ -1698,6 +1698,7 @@ export default function App() {
             }}
             onOpenLogin={() => setAuthModalOpen(true)}
             onOpenDeposit={() => handleOpenProfile('deposit')}
+            onOpenHistory={() => setHistoryOpen(true)}
             onToast={showToast}
           />
         )}
@@ -1711,6 +1712,7 @@ export default function App() {
             onOrderComplete={handleOrderComplete}
             onOpenLogin={() => setAuthModalOpen(true)}
             onOpenDeposit={() => handleOpenProfile('deposit')}
+            onOpenHistory={() => setHistoryOpen(true)}
             onToast={showToast}
           />
         )}

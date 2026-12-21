@@ -18,6 +18,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import {
   formatUsd,
+  type OrderRecord,
   type PaymentMethodId,
   type ProductItem,
   type UserProfileData,
@@ -36,6 +37,7 @@ import {
 import { PaymentLogo } from './BrandLogo';
 import { ProductArtwork } from './ProductArtwork';
 import { LuxuryGiftCardVisual } from './LuxuryGiftCardVisual';
+import { OrderReceiptView } from './OrderReceiptView';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 
 interface GiftCardStudioViewProps {
@@ -61,6 +63,7 @@ interface GiftCardStudioViewProps {
   }) => Promise<void>;
   onOpenLogin: () => void;
   onOpenDeposit: () => void;
+  onOpenHistory?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -78,6 +81,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
   onDeductWalletAndRecordOrder,
   onOpenLogin,
   onOpenDeposit,
+  onOpenHistory,
   onToast,
 }) => {
   const selectableServices = useMemo(
@@ -102,6 +106,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
   const [pendingGiftId, setPendingGiftId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [createdCard, setCreatedCard] = useState<GiftCardRecord | null>(null);
+  const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [downloadingPng, setDownloadingPng] = useState(false);
 
@@ -201,35 +206,53 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
       }
 
       // Also record normal order + deduct wallet if paying with Wallet & notify Telegram admin bot
+      const nowLabel = new Date().toLocaleString(isKm ? 'km-KH' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: 'short',
+      });
+      const orderPayload: OrderRecord = {
+        id: record.id,
+        productId: selectedService.id,
+        productTitle: `🎁 Gift Card · ${selectedService.title}`,
+        packageLabel: `${selectedPackage.label} → ${cleanRecipient}`,
+        playerId: cleanHandle || cleanRecipient,
+        telegramUsername: cleanHandle.startsWith('@')
+          ? cleanHandle
+          : user?.provider === 'telegram'
+            ? user.email
+            : undefined,
+        buyerName: cleanSender,
+        quantity: 1,
+        subtotalUsd: record.amountUsd,
+        discountUsd: 0,
+        totalUsd: record.amountUsd,
+        paymentMethod,
+        createdAt: nowLabel,
+        status: 'pending',
+      };
+
       if (onDeductWalletAndRecordOrder) {
-        const nowLabel = new Date().toLocaleString(isKm ? 'km-KH' : 'en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          day: '2-digit',
-          month: 'short',
-        });
         await onDeductWalletAndRecordOrder({
-          id: record.id,
-          productId: selectedService.id,
-          productTitle: `🎁 Gift Card · ${selectedService.title}`,
-          packageLabel: `${selectedPackage.label} → ${cleanRecipient}`,
-          playerId: cleanHandle || cleanRecipient,
-          telegramUsername: cleanHandle.startsWith('@')
-            ? cleanHandle
-            : user?.provider === 'telegram'
-              ? user.email
-              : undefined,
-          buyerName: cleanSender,
-          quantity: 1,
-          subtotalUsd: record.amountUsd,
-          discountUsd: 0,
-          totalUsd: record.amountUsd,
-          paymentMethod,
-          createdAt: nowLabel,
+          id: orderPayload.id,
+          productId: orderPayload.productId,
+          productTitle: orderPayload.productTitle,
+          packageLabel: orderPayload.packageLabel,
+          playerId: orderPayload.playerId,
+          telegramUsername: orderPayload.telegramUsername,
+          buyerName: orderPayload.buyerName,
+          quantity: orderPayload.quantity,
+          subtotalUsd: orderPayload.subtotalUsd,
+          discountUsd: orderPayload.discountUsd,
+          totalUsd: orderPayload.totalUsd,
+          paymentMethod: orderPayload.paymentMethod,
+          createdAt: orderPayload.createdAt,
         });
       }
 
       setCreatedCard(record);
+      setCreatedOrder(orderPayload);
       setQrOpen(false);
       setStep('done');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -673,26 +696,22 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
         </div>
       )}
 
-      {/* STEP 3: LUXURY GIFT CARD READY + SHARE LINK */}
-      {step === 'done' && createdCard && (
-        <div className="mx-auto max-w-[680px] space-y-6">
-          <div className="rounded-[32px] border border-[#F3C4D8] bg-white p-6 text-center shadow-[0_24px_60px_-24px_rgba(179,18,83,0.32)] sm:p-8">
-            <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-[#EFFBF5] px-4 py-1.5 text-xs font-bold text-[#0E7250]">
-              <CheckCircle2 className="h-4 w-4" />
-              <span>{isKm ? 'បង្កើតកាតកាដូជោគជ័យ!' : 'Your Gift Card is Ready!'}</span>
-            </div>
+      {/* STEP 3: UNIFIED RECEIPT + LUXURY GIFT CARD SHARE SECTION */}
+      {step === 'done' && createdCard && createdOrder && (
+        <OrderReceiptView
+          order={createdOrder}
+          liveStatus="pending"
+          isKm={isKm}
+          onOpenHistory={onOpenHistory}
+          onBack={onBack}
+          extraSection={
+            <div className="mt-5 space-y-4 border-t border-dashed border-[#F2C3D7] pt-5 text-left">
+              <div className="text-center text-xs font-bold text-[#9B134C]">
+                {isKm
+                  ? 'កាតកាដូ និងលីងផ្ញើជូនអ្នកពិសេសរបស់អ្នក'
+                  : 'Your Luxury Gift Card & Share Link'}
+              </div>
 
-            <h1 className="font-display text-2xl font-bold text-[#2A1121]">
-              {isKm ? 'កាតកាដូដ៏ស្រស់ស្អាតសម្រាប់សង្សារអ្នក' : 'Ready to Surprise Your Special One'}
-            </h1>
-            <p className="mt-1 text-xs text-[#7B4D66]">
-              {isKm
-                ? 'ចម្លងលីងខាងក្រោមផ្ញើទៅគាត់ — ពេលគាត់ចុចចូលនឹងឃើញតែកាតកាដូ និងសារនេះប៉ុណ្ណោះ!'
-                : 'Share the link below — when they open it, they will see only this gift card and your message!'}
-            </p>
-
-            {/* The finished luxury HD gift card */}
-            <div className="mt-6">
               <LuxuryGiftCardVisual
                 theme={createdCard.theme}
                 serviceTitle={createdCard.serviceTitle}
@@ -703,87 +722,77 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                 code={createdCard.id}
                 isKm={isKm}
               />
-            </div>
 
-            {/* Message preview */}
-            <div className="mt-4 rounded-2xl border border-[#F3D1DF] bg-[#FFF8FB] p-4 text-left">
-              <div className="text-[10px] font-bold tracking-[0.14em] text-[#B81458] uppercase">
-                {isKm ? 'សារផ្ញើជូន (Description)' : 'Your Message'}
+              <div className="rounded-2xl border border-[#F3D1DF] bg-[#FFF8FB] p-3.5">
+                <div className="text-[10px] font-bold tracking-[0.14em] text-[#B81458] uppercase">
+                  {isKm ? 'សារផ្ញើជូន (Description)' : 'Your Message'}
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#3D1B2C]">
+                  “{createdCard.message}”
+                </p>
               </div>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#3D1B2C]">
-                “{createdCard.message}”
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  readOnly
+                  value={shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3 font-mono text-xs text-[#4D2438]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleCopyShareLink();
+                  }}
+                  className="btn-hd-primary inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white"
+                >
+                  {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>
+                    {copiedLink ? (isKm ? 'បានចម្លង!' : 'Copied!') : isKm ? 'ចម្លងលីង' : 'Copy Link'}
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-[11px] text-[#7B4D66]">
+                {isKm
+                  ? `លីងផ្ញើចូលផ្ទាល់ទៅវេបសាយពិត (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`
+                  : `Share link points directly to your live site (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`}
               </p>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <button
+                  type="button"
+                  disabled={downloadingPng}
+                  onClick={() => {
+                    void handleDownloadPng();
+                  }}
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#7D1844] disabled:opacity-60"
+                >
+                  {downloadingPng ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                  <span>{isKm ? 'ទាញយក PNG' : 'Download PNG'}</span>
+                </button>
+                <a
+                  href={telegramShareHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#229ED9] px-3 text-[11px] font-bold text-white shadow-sm hover:brightness-105"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>{isKm ? 'ផ្ញើ Telegram' : 'Share Telegram'}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenGiftPreview(createdCard)}
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#7D1844]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>{isKm ? 'មើលទម្រង់' : 'Preview'}</span>
+                </button>
+              </div>
             </div>
-
-            {/* Share link box */}
-            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-              <input
-                type="text"
-                readOnly
-                value={shareUrl}
-                onFocus={(e) => e.currentTarget.select()}
-                className="min-h-[46px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-mono text-xs text-[#4D2438]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  void handleCopyShareLink();
-                }}
-                className="btn-hd-primary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-xs font-bold text-white"
-              >
-                {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                <span>{copiedLink ? (isKm ? 'បានចម្លង!' : 'Copied!') : isKm ? 'ចម្លងលីង' : 'Copy Link'}</span>
-              </button>
-            </div>
-
-            {/* Live domain indicator */}
-            <p className="mt-2 text-left text-[11px] text-[#7B4D66]">
-              {isKm
-                ? `លីងផ្ញើចូលផ្ទាល់ទៅវេបសាយពិត (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`
-                : `Share link points directly to your live site (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`}
-            </p>
-
-            {/* Action buttons */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <button
-                type="button"
-                disabled={downloadingPng}
-                onClick={() => {
-                  void handleDownloadPng();
-                }}
-                className="btn-hd-secondary inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] disabled:opacity-60"
-              >
-                {downloadingPng ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                <span>{isKm ? 'ទាញយករូបកាត HD' : 'Download PNG'}</span>
-              </button>
-              <a
-                href={telegramShareHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-4 text-xs font-bold text-white shadow-sm hover:brightness-105"
-              >
-                <Send className="h-4 w-4" />
-                <span>{isKm ? 'ផ្ញើតាម Telegram' : 'Share Telegram'}</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => onOpenGiftPreview(createdCard)}
-                className="btn-hd-secondary inline-flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844]"
-              >
-                <ExternalLink className="h-4 w-4" />
-                <span>{isKm ? 'មើលទម្រង់អ្នកទទួល' : 'Recipient Preview'}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={onBack}
-              className="mt-5 cursor-pointer text-xs font-semibold text-[#8E6A7D] hover:text-[#2A1121] hover:underline"
-            >
-              {isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Return to home'}
-            </button>
-          </div>
-        </div>
+          }
+        />
       )}
 
       {/* Real KHQRPay Overlay */}
