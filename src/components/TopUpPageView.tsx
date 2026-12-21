@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  HelpCircle,
   KeyRound,
   Link2,
   Loader2,
@@ -19,21 +20,23 @@ import {
   Tag,
   Truck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { MASCOT_RECEIPT_URL, MASCOT_SCOOTER_URL } from '../data/catalog';
 import type { Translations } from '../lib/i18n';
 import {
   calculatePriceBreakdown,
   canPayWithWallet,
-  checkAccountFormat,
+  detectBoostPlatform,
   formatUsd,
   generateOrderId,
   getEffectiveDiscountPercent,
   getIceBorderTier,
-  isTelegramBoostProduct,
+  isBoostProduct,
   normalizeTelegramUsername,
-  validateTelegramChannelLink,
+  validateBoostLink,
   validateTopUpForm,
+  type BoostPlatform,
   type OrderRecord,
   type OrderStatus,
   type PaymentMethodId,
@@ -48,6 +51,208 @@ import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
+
+interface BoostGuideConfig {
+  labelKm: string;
+  labelEn: string;
+  placeholderKm: string;
+  placeholderEn: string;
+  bannerKm: string;
+  bannerEn: string;
+  guideTitleKm: string;
+  guideTitleEn: string;
+  stepsKm: string[];
+  stepsEn: string[];
+  goodExamples: string[];
+  badExamples: string[];
+}
+
+const BOOST_LINK_GUIDES: Record<BoostPlatform, BoostGuideConfig> = {
+  telegram: {
+    labelKm: 'លីង Bot Channel / ឆានែល Telegram *',
+    labelEn: 'Telegram Bot Channel / Channel Link *',
+    placeholderKm: 'https://t.me/my_channel ឬ https://t.me/my_bot',
+    placeholderEn: 'https://t.me/my_channel or https://t.me/my_bot',
+    bannerKm:
+      'សេវាកម្មប៊ូស Telegram ត្រូវប្រើលីង Bot Channel ឬ Public Channel Telegram (ឧ. https://t.me/my_channel ឬ https://t.me/my_bot)',
+    bannerEn:
+      'Telegram Boost requires a Bot Channel or Channel link (e.g. https://t.me/my_channel or https://t.me/my_bot).',
+    guideTitleKm: 'របៀបដាក់លីង Bot Channel / ឆានែល Telegram ឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid Telegram Bot Channel / Channel Link',
+    stepsKm: [
+      'បើក Bot Channel ឬ Public Channel Telegram ដែលអ្នកចង់ប៊ូស។',
+      'ចុចលើឈ្មោះ Channel ឬ Bot → ចុចលើ «Copy Link» (ឬ Invite Link)។',
+      'យកលីង https://t.me/... មកបិទភ្ជាប់នៅប្រអប់ខាងក្រោម (កុំដាក់លេខទូរស័ព្ទ ឬលីង TikTok/Facebook)។',
+    ],
+    stepsEn: [
+      'Open the Telegram Bot Channel or Public Channel you want to boost.',
+      'Tap the channel/bot name → tap Copy Link (or Invite Link).',
+      'Paste the https://t.me/... link below (do not paste phone numbers or TikTok/Facebook links).',
+    ],
+    goodExamples: [
+      'https://t.me/sakura_channel',
+      'https://t.me/my_boost_bot',
+      'https://t.me/+AbCdEfGhIjKlMn',
+    ],
+    badExamples: [
+      'https://tiktok.com/@username',
+      '012345678',
+      'my channel name',
+    ],
+  },
+  tiktok: {
+    labelKm: 'លីង TikTok (វីដេអូ ឬ ប្រូហ្វាល់) *',
+    labelEn: 'TikTok Link (Video or Profile) *',
+    placeholderKm: 'https://www.tiktok.com/@username/video/... ឬ https://vt.tiktok.com/...',
+    placeholderEn: 'https://www.tiktok.com/@username/video/... or https://vt.tiktok.com/...',
+    bannerKm:
+      'សេវាកម្មប៊ូស TikTok ត្រូវប្រើលីង TikTok ផ្ទាល់ (ឧ. https://www.tiktok.com/@username ឬ https://vt.tiktok.com/...)',
+    bannerEn:
+      'TikTok Boost requires a direct TikTok link (e.g. https://www.tiktok.com/@username or https://vt.tiktok.com/...).',
+    guideTitleKm: 'របៀបដាក់លីង TikTok ឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid TikTok Boost Link',
+    stepsKm: [
+      'បើកកម្មវិធី TikTok ហើយចូលទៅកាន់វីដេអូ ឬប្រូហ្វាល់ដែលអ្នកចង់ប៊ូស។',
+      'ចុចប៊ូតុង Share (សញ្ញាព្រួញ) → ជ្រើសរើស «Copy Link»។',
+      'យកលីង https://www.tiktok.com/... ឬ https://vt.tiktok.com/... មកបិទភ្ជាប់នៅប្រអប់ខាងក្រោម។',
+    ],
+    stepsEn: [
+      'Open TikTok and go to the video or profile you want to boost.',
+      'Tap Share → select Copy Link.',
+      'Paste the https://www.tiktok.com/... or https://vt.tiktok.com/... link below.',
+    ],
+    goodExamples: [
+      'https://www.tiktok.com/@sakura_kh/video/7123456789',
+      'https://vt.tiktok.com/ZS123456/',
+      'https://www.tiktok.com/@sakura_kh',
+    ],
+    badExamples: [
+      'https://t.me/sakura_channel',
+      '123456789',
+      'my tiktok video',
+    ],
+  },
+  facebook: {
+    labelKm: 'លីង Facebook (ផេក ឬ ផុស/វីដេអូ) *',
+    labelEn: 'Facebook Link (Page, Post, or Video) *',
+    placeholderKm: 'https://www.facebook.com/yourpage ឬ https://fb.watch/...',
+    placeholderEn: 'https://www.facebook.com/yourpage or https://fb.watch/...',
+    bannerKm:
+      'សេវាកម្មប៊ូស Facebook ត្រូវប្រើលីង Facebook ផ្ទាល់ (ឧ. https://www.facebook.com/yourpage)',
+    bannerEn:
+      'Facebook Boost requires a valid Facebook URL (e.g. https://www.facebook.com/yourpage).',
+    guideTitleKm: 'របៀបដាក់លីង Facebook ឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid Facebook Boost Link',
+    stepsKm: [
+      'បើក Facebook ហើយចូលទៅផេក ប្រូហ្វាល់ ឬផុស/វីដេអូដែលអ្នកចង់ប៊ូស។',
+      'ចុច Share ឬ (…) → ជ្រើសរើស «Copy Link» (ត្រូវបើកជា Public)។',
+      'យកលីង https://www.facebook.com/... ឬ https://fb.watch/... មកបិទភ្ជាប់នៅប្រអប់ខាងក្រោម។',
+    ],
+    stepsEn: [
+      'Open Facebook and navigate to the public page, post, or video to boost.',
+      'Tap Share or (…) → select Copy Link.',
+      'Paste the https://www.facebook.com/... or https://fb.watch/... link below.',
+    ],
+    goodExamples: [
+      'https://www.facebook.com/sakurashopkh',
+      'https://fb.watch/abc123XYZ/',
+    ],
+    badExamples: [
+      'https://t.me/sakura_channel',
+      'my facebook page',
+    ],
+  },
+  youtube: {
+    labelKm: 'លីង YouTube (វីដេអូ ឬ ឆានែល) *',
+    labelEn: 'YouTube Link (Video or Channel) *',
+    placeholderKm: 'https://www.youtube.com/watch?v=... ឬ https://youtu.be/...',
+    placeholderEn: 'https://www.youtube.com/watch?v=... or https://youtu.be/...',
+    bannerKm:
+      'សេវាកម្មប៊ូស YouTube ត្រូវប្រើលីង YouTube ផ្ទាល់ (ឧ. https://youtu.be/...)',
+    bannerEn:
+      'YouTube Boost requires a valid YouTube URL (e.g. https://youtu.be/...).',
+    guideTitleKm: 'របៀបដាក់លីង YouTube ឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid YouTube Boost Link',
+    stepsKm: [
+      'បើក YouTube ហើយចូលទៅកាន់វីដេអូ ឬឆានែលដែលអ្នកចង់ប៊ូស។',
+      'ចុច Share → «Copy Link»។',
+      'យកលីង https://www.youtube.com/... ឬ https://youtu.be/... មកបិទភ្ជាប់ខាងក្រោម។',
+    ],
+    stepsEn: [
+      'Open YouTube and go to the video or channel to boost.',
+      'Tap Share → Copy Link.',
+      'Paste the https://www.youtube.com/... or https://youtu.be/... link below.',
+    ],
+    goodExamples: [
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://youtu.be/dQw4w9WgXcQ',
+    ],
+    badExamples: [
+      'https://www.tiktok.com/@username',
+      'my youtube video',
+    ],
+  },
+  instagram: {
+    labelKm: 'លីង Instagram (ប្រូហ្វាល់ ឬ ផុស/Reel) *',
+    labelEn: 'Instagram Link (Profile, Post, or Reel) *',
+    placeholderKm: 'https://www.instagram.com/username ឬ /p/...',
+    placeholderEn: 'https://www.instagram.com/username or /p/...',
+    bannerKm:
+      'សេវាកម្មប៊ូស Instagram ត្រូវប្រើលីង Instagram ផ្ទាល់ (ឧ. https://www.instagram.com/username)',
+    bannerEn:
+      'Instagram Boost requires a valid Instagram URL (e.g. https://www.instagram.com/username).',
+    guideTitleKm: 'របៀបដាក់លីង Instagram ឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid Instagram Boost Link',
+    stepsKm: [
+      'បើក Instagram ហើយចូលទៅកាន់គណនី ឬផុស/Reel ដែលអ្នកចង់ប៊ូស (ត្រូវបើក Public)។',
+      'ចុច (…) ឬ Share → «Copy Link»។',
+      'យកលីង https://www.instagram.com/... មកបិទភ្ជាប់ខាងក្រោម។',
+    ],
+    stepsEn: [
+      'Open Instagram and navigate to the public profile, post, or Reel.',
+      'Tap (…) or Share → Copy Link.',
+      'Paste the https://www.instagram.com/... link below.',
+    ],
+    goodExamples: [
+      'https://www.instagram.com/sakura_kh',
+      'https://www.instagram.com/reel/AbCd1234/',
+    ],
+    badExamples: [
+      'https://facebook.com/mypage',
+      'sakura_kh',
+    ],
+  },
+  other: {
+    labelKm: 'លីងសេវាកម្មប៊ូស (URL) *',
+    labelEn: 'Boost Target Link (URL) *',
+    placeholderKm: 'https://...',
+    placeholderEn: 'https://...',
+    bannerKm:
+      'គ្រប់សេវាកម្មប៊ូសទាំងអស់ត្រូវប្រើលីង URL ពេញលេញ (ចាប់ផ្តើមដោយ https://...)',
+    bannerEn:
+      'All boost services require a full URL link starting with https://...',
+    guideTitleKm: 'របៀបដាក់លីងប៊ូសឲ្យត្រឹមត្រូវ',
+    guideTitleEn: 'How to paste a valid Boost Link',
+    stepsKm: [
+      'ចូលទៅកាន់វេបសាយ ឬកម្មវិធីដែលអ្នកចង់ប៊ូស។',
+      'ចុច Share → «Copy Link» ដើម្បីចម្លងលីងពេញលេញ។',
+      'យកលីងដែលចាប់ផ្តើមដោយ https:// មកបិទភ្ជាប់នៅប្រអប់ខាងក្រោម (កុំដាក់ដកឃ្លា ឬលេខ ID ទទេ)។',
+    ],
+    stepsEn: [
+      'Open the app or webpage you want to boost.',
+      'Tap Share → Copy Link to copy the full URL.',
+      'Paste the https://... link below (no spaces or bare numeric IDs).',
+    ],
+    goodExamples: [
+      'https://t.me/my_channel',
+      'https://www.tiktok.com/@username/video/12345',
+    ],
+    badExamples: [
+      '123456789',
+      'my channel link',
+    ],
+  },
+};
 
 interface TopUpPageViewProps {
   product: ProductItem;
@@ -123,30 +328,29 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   const [pendingOrderId, setPendingOrderId] = useState<string>('');
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [shatteredPkgIds, setShatteredPkgIds] = useState<Record<string, boolean>>({});
+  const [showBoostGuide, setShowBoostGuide] = useState(false);
 
   const isKm = t.nav.home === 'ទំព័រដើម';
   const billingMode = product.billingMode ?? 'standard';
-  const titleSlugHay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
-  const isTelegramBoost = isTelegramBoostProduct(product);
+  const isBoost = isBoostProduct(product);
+  const boostPlatform: BoostPlatform | null = isBoost ? detectBoostPlatform(product) : null;
+  const boostGuide = boostPlatform ? BOOST_LINK_GUIDES[boostPlatform] : null;
+  const isTelegramBoost = boostPlatform === 'telegram';
   const isTelegramProduct = product.id.includes('telegram') || isTelegramBoost;
-  const isTikTokProduct = titleSlugHay.includes('tiktok');
+  const isTikTokProduct = boostPlatform === 'tiktok';
   // Telegram Stars & Premium are fulfilled manually via Telegram Bot buttons, not auto credentials
   const isProApp = product.category === 'pro_apps' && !isTelegramProduct;
-  const isBoost =
-    billingMode === 'boost_link' ||
-    product.category === 'boost' ||
-    isTelegramBoost ||
-    isTikTokProduct;
   const supportsNameVerify =
     isTelegramProduct ||
     isBoost ||
-    isTikTokProduct ||
     product.id === 'genshin' ||
     product.id === 'roblox' ||
     product.id === 'mlbb' ||
     product.id === 'starlight-pass' ||
     product.id === 'free-fire' ||
     product.id === 'valorant';
+  const showVerifyButton =
+    supportsNameVerify && (!isBoost || boostPlatform === 'telegram' || boostPlatform === 'tiktok');
 
   const specialPackages = useMemo(() => {
     const flagged = product.packages.filter((p) => p.specialDiscount === true);
@@ -168,9 +372,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   }, [product.packages, specialPackages]);
   const unshatteredSpecialCount = specialPackages.filter((p) => !shatteredPkgIds[p.id]).length;
 
-  const telegramChannelCheck = useMemo(
-    () => (isTelegramBoost && playerId.trim().length > 0 ? validateTelegramChannelLink(playerId) : null),
-    [isTelegramBoost, playerId],
+  const boostLinkCheck = useMemo(
+    () =>
+      isBoost && boostPlatform && playerId.trim().length > 0
+        ? validateBoostLink(playerId, boostPlatform)
+        : null,
+    [isBoost, boostPlatform, playerId],
   );
 
   useEffect(() => {
@@ -193,6 +400,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     const defaultPkg = defaultPool.find((p) => p.popular) ?? defaultPool[0];
     setSelectedPackageId(defaultPkg?.id ?? '');
     setShatteredPkgIds({});
+    setShowBoostGuide(false);
     setPlayerId('');
     setServerId('');
     setQuantity(1);
@@ -362,13 +570,16 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     let ready = false;
     if (product.id === 'genshin') {
       ready = /^[1-9][0-9]{8,9}$/.test(idVal);
-    } else if (isTikTokProduct) {
-      ready = idVal.replace(/^@+/, '').length >= 2 || /tiktok\.com\//i.test(idVal);
+    } else if (isBoost && boostPlatform === 'tiktok') {
+      const check = validateBoostLink(idVal, 'tiktok');
+      ready = check.valid;
+    } else if (isBoost && boostPlatform === 'telegram') {
+      const check = validateBoostLink(idVal, 'telegram');
+      ready = check.valid && !check.isInvite;
+    } else if (isBoost) {
+      ready = false;
     } else if (product.id === 'roblox') {
       ready = /^[a-zA-Z0-9_]{3,20}$/.test(idVal.replace(/^@+/, ''));
-    } else if (isTelegramBoost) {
-      const check = validateTelegramChannelLink(idVal);
-      ready = check.valid && !check.isInvite;
     } else if (isTelegramProduct) {
       ready = idVal.replace(/^@+/, '').length >= 4 || /t\.me\//i.test(idVal);
     } else if (product.needsServerId) {
@@ -386,9 +597,9 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   }, [
     step,
     supportsNameVerify,
-    isTelegramBoost,
+    isBoost,
+    boostPlatform,
     isTelegramProduct,
-    isTikTokProduct,
     playerId,
     serverId,
     product.id,
@@ -437,20 +648,54 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       return;
     }
 
-    // Mode 2A: Telegram Channel Boost — STRICT channel link validation
-    if (isTelegramBoost) {
-      const check = validateTelegramChannelLink(playerId);
-      if (!check.valid || !check.normalized) {
-        setFormErrors({
-          playerIdError: isKm ? check.errorKm : check.errorEn,
-          serverIdError: null,
-          telegramError: null,
-        });
+    // Mode 2A: ALL Boost services — STRICT platform-specific link-only validation
+    if (isBoost && boostPlatform) {
+      const check = validateBoostLink(playerId, boostPlatform);
+      if (isTelegramBoost) {
+        if (!check.valid || !check.normalized) {
+          setShowBoostGuide(true);
+          setFormErrors({
+            playerIdError: isKm ? check.errorKm : check.errorEn,
+            serverIdError: null,
+            telegramError: null,
+          });
+          return;
+        }
+        setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
+        setPlayerId(check.normalized);
+        setTelegramUsername(check.normalized);
+        if (user && canPayWithWallet(user.walletBalanceUsd, pricing.totalUsd)) {
+          setPaymentMethod('wallet');
+        } else if (paymentMethod === 'wallet') {
+          setPaymentMethod('aba');
+        }
+        setStep('pay');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      setFormErrors({ playerIdError: null, serverIdError: null, telegramError: null });
+
+      const normalizedTg = normalizeTelegramUsername(telegramUsername);
+      const telegramError = normalizedTg
+        ? null
+        : isKm
+          ? 'សូមភ្ជាប់ Telegram @username របស់អ្នកជាមុនសិន (ឧ. @username)។'
+          : 'Please link your Telegram @username (e.g. @username).';
+      if (!check.valid || !check.normalized) {
+        setShowBoostGuide(true);
+      }
+      setFormErrors({
+        playerIdError: check.valid ? null : (isKm ? check.errorKm : check.errorEn),
+        serverIdError: null,
+        telegramError,
+      });
+      if (!check.valid || !check.normalized || !normalizedTg) return;
       setPlayerId(check.normalized);
-      setTelegramUsername(check.normalized);
+      setTelegramUsername(normalizedTg);
+      try {
+        window.localStorage.setItem(CUSTOMER_TG_STORAGE_KEY, normalizedTg);
+      } catch {
+        // ignore
+      }
       if (user && canPayWithWallet(user.walletBalanceUsd, pricing.totalUsd)) {
         setPaymentMethod('wallet');
       } else if (paymentMethod === 'wallet') {
@@ -492,7 +737,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       return;
     }
 
-    // Mode 3: Games / Roblox / TikTok — verify ID field + required customer Telegram @username
+    // Mode 3: Games / Roblox — verify ID field + required customer Telegram @username
     const normalizedTg = normalizeTelegramUsername(telegramUsername);
     const telegramError = normalizedTg
       ? null
@@ -500,32 +745,17 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         ? 'សូមភ្ជាប់ Telegram @username របស់អ្នកជាមុនសិន (ឧ. @username)។'
         : 'Please link your Telegram @username (e.g. @username).';
 
-    if (isBoost) {
-      const check = checkAccountFormat({
-        billingMode: 'boost_link',
-        playerId,
-        serverId,
-        needsServerId: false,
-      });
-      setFormErrors({
-        playerIdError: check.ok ? null : (isKm ? check.messageKm : check.messageEn),
-        serverIdError: null,
-        telegramError,
-      });
-      if (!check.ok || !normalizedTg) return;
-    } else {
-      const validation = validateTopUpForm({
-        playerId,
-        serverId,
-        needsServerId: product.needsServerId,
-      });
-      setFormErrors({
-        playerIdError: validation.playerIdError,
-        serverIdError: validation.serverIdError,
-        telegramError,
-      });
-      if (!validation.valid || !normalizedTg) return;
-    }
+    const validation = validateTopUpForm({
+      playerId,
+      serverId,
+      needsServerId: product.needsServerId,
+    });
+    setFormErrors({
+      playerIdError: validation.playerIdError,
+      serverIdError: validation.serverIdError,
+      telegramError,
+    });
+    if (!validation.valid || !normalizedTg) return;
 
     setTelegramUsername(normalizedTg);
     try {
@@ -809,21 +1039,14 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   </div>
                 )}
 
-                {isTelegramBoost && (
-                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#7DD3FC] bg-[#F0F9FF] px-3.5 py-2 text-xs font-medium text-[#0C4A6E]">
-                    <TelegramLogoSvg className="h-4 w-4 shrink-0" />
-                    <span>
-                      {isKm
-                        ? 'សូមដាក់លីងឆានែល Telegram ផ្ទាល់របស់អ្នក (ឧ. https://t.me/mychannel ឬ @mychannel)'
-                        : 'Enter your direct Telegram channel link (e.g. https://t.me/mychannel or @mychannel)'}
-                    </span>
-                  </div>
-                )}
-
-                {isBoost && !isTelegramBoost && (
-                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#F5CBE0] bg-[#FFF4F9] px-3.5 py-2 text-xs font-medium text-[#8C1D4E]">
-                    <Link2 className="h-4 w-4 shrink-0 text-[#C9145C]" />
-                    <span>{t.topup.boostLinkNote}</span>
+                {isBoost && boostGuide && (
+                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]">
+                    {isTelegramBoost ? (
+                      <TelegramLogoSvg className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <Link2 className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                    )}
+                    <span>{isKm ? boostGuide.bannerKm : boostGuide.bannerEn}</span>
                   </div>
                 )}
 
@@ -988,7 +1211,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               <div className="space-y-3 border-t border-[#F7DCE8] pt-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-bold text-[#2A1121]">2. {t.topup.enterAccount}</h2>
-                  {supportsNameVerify && (
+                  {showVerifyButton && (
                     <button
                       type="button"
                       data-testid="verify-id-btn"
@@ -1012,24 +1235,80 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   <>
                     <div className={product.needsServerId ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'}>
                       <div className={product.needsServerId ? 'sm:col-span-2' : ''}>
-                        <label
-                          htmlFor="player-id-input"
-                          className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
-                        >
-                          {isTelegramBoost
-                            ? isKm
-                              ? 'លីងឆានែល Telegram របស់អ្នក *'
-                              : 'Your Telegram Channel Link *'
-                            : isTikTokProduct
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                          <label
+                            htmlFor="player-id-input"
+                            className="block text-xs font-semibold text-[#5C3147]"
+                          >
+                            {isBoost && boostGuide
                               ? isKm
-                                ? 'លីង TikTok ឬ @username របស់អ្នក *'
-                                : 'Your TikTok Link or @username *'
-                              : isBoost
-                                ? isKm
-                                  ? 'លីង / @username *'
-                                  : 'Link / @username *'
-                                : product.playerIdLabel}
-                        </label>
+                                ? boostGuide.labelKm
+                                : boostGuide.labelEn
+                              : product.playerIdLabel}
+                          </label>
+                          {isBoost && boostGuide && (
+                            <button
+                              type="button"
+                              data-testid="boost-guide-toggle"
+                              onClick={() => setShowBoostGuide((prev) => !prev)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]"
+                            >
+                              <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+                              <span>{isKm ? 'របៀបដាក់លីង' : 'How to paste link'}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Interactive red guide box explaining exact link format (incl. Bot Channel / Channel for Telegram) */}
+                        {isBoost && boostGuide && showBoostGuide && (
+                          <div
+                            data-testid="boost-guide-box"
+                            className="mb-2.5 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B] shadow-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-1.5 font-bold text-[#B91C1C]">
+                                <AlertTriangle className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                                <span>{isKm ? boostGuide.guideTitleKm : boostGuide.guideTitleEn}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setShowBoostGuide(false)}
+                                aria-label={isKm ? 'បិទ' : 'Close'}
+                                className="cursor-pointer rounded-md p-0.5 text-[#B91C1C] hover:bg-[#FEE2E2]"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                            <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed text-[#7F1D1D]">
+                              {(isKm ? boostGuide.stepsKm : boostGuide.stepsEn).map((stepLine, idx) => (
+                                <li key={idx}>{stepLine}</li>
+                              ))}
+                            </ol>
+                            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                              <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-2.5 py-2 text-[11px] text-[#166534]">
+                                <div className="mb-1 font-bold">
+                                  {isKm ? '✅ ឧទាហរណ៍ត្រឹមត្រូវ៖' : '✅ Valid examples:'}
+                                </div>
+                                <div className="space-y-0.5 font-mono break-all">
+                                  {boostGuide.goodExamples.map((ex) => (
+                                    <div key={ex}>{ex}</div>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="rounded-xl border border-[#FCA5A5] bg-white px-2.5 py-2 text-[11px] text-[#991B1B]">
+                                <div className="mb-1 font-bold">
+                                  {isKm ? '❌ ឧទាហរណ៍ខុស៖' : '❌ Wrong examples:'}
+                                </div>
+                                <div className="space-y-0.5 font-mono break-all">
+                                  {boostGuide.badExamples.map((ex) => (
+                                    <div key={ex}>{ex}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         <input
                           id="player-id-input"
                           type="text"
@@ -1042,55 +1321,52 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                             }
                           }}
                           placeholder={
-                            isTelegramBoost
+                            isBoost && boostGuide
                               ? isKm
-                                ? 'https://t.me/mychannel ឬ @mychannel'
-                                : 'https://t.me/mychannel or @mychannel'
-                              : isTikTokProduct
-                                ? isKm
-                                  ? 'https://tiktok.com/@username ឬ @username'
-                                  : 'https://tiktok.com/@username or @username'
-                                : product.playerIdPlaceholder
+                                ? boostGuide.placeholderKm
+                                : boostGuide.placeholderEn
+                              : product.playerIdPlaceholder
                           }
                           className={`min-h-[46px] w-full rounded-2xl border px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:bg-white focus:outline-none focus:ring-2 ${
-                            isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid
+                            isBoost && boostLinkCheck && !boostLinkCheck.valid
                               ? 'border-[#DC2626] bg-[#FFF5F5] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
-                              : isTelegramBoost && telegramChannelCheck?.valid
+                              : isBoost && boostLinkCheck?.valid
                                 ? 'border-[#10B981] bg-[#F0FDF4] focus:border-[#10B981] focus:ring-[#10B981]/20'
                                 : 'border-[#EAC0D4] bg-[#FFFBFD] focus:border-[#D81B68] focus:ring-[#D81B68]/20'
                           }`}
                         />
 
-                        {/* Real-time strict Telegram Channel Boost link feedback */}
-                        {isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid && (
+                        {/* Real-time strict Boost link feedback for ALL boost platforms */}
+                        {isBoost && boostGuide && boostLinkCheck && !boostLinkCheck.valid && (
                           <div
                             role="alert"
-                            data-testid="telegram-channel-error"
+                            data-testid={isTelegramBoost ? 'telegram-channel-error' : 'boost-link-error'}
                             className="mt-2 flex items-start gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-semibold text-[#991B1B]"
                           >
                             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                             <div className="space-y-0.5 leading-relaxed">
-                              <div>{isKm ? telegramChannelCheck.errorKm : telegramChannelCheck.errorEn}</div>
+                              <div>{isKm ? boostLinkCheck.errorKm : boostLinkCheck.errorEn}</div>
                               <div className="font-mono text-[11px] font-medium text-[#B91C1C]">
-                                {isKm ? 'ឧទាហរណ៍ត្រឹមត្រូវ៖ https://t.me/sakura_channel ឬ @sakura_channel' : 'Valid example: https://t.me/sakura_channel or @sakura_channel'}
+                                {isKm ? 'ឧទាហរណ៍ត្រឹមត្រូវ៖ ' : 'Valid example: '}
+                                {boostGuide.goodExamples[0]}
                               </div>
                             </div>
                           </div>
                         )}
-                        {isTelegramBoost && telegramChannelCheck?.valid && (
+                        {isBoost && boostLinkCheck?.valid && (
                           <div
-                            data-testid="telegram-channel-valid"
+                            data-testid={isTelegramBoost ? 'telegram-channel-valid' : 'boost-link-valid'}
                             className="mt-2 flex items-center gap-2 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2 text-xs font-semibold text-[#166534]"
                           >
                             <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
-                            <span>
-                              {isKm ? 'លីងឆានែលត្រឹមត្រូវ៖ ' : 'Valid channel link: '}
-                              <span className="font-mono">{telegramChannelCheck.normalized}</span>
+                            <span className="break-all">
+                              {isKm ? 'លីងត្រឹមត្រូវ៖ ' : 'Valid link: '}
+                              <span className="font-mono">{boostLinkCheck.normalized}</span>
                             </span>
                           </div>
                         )}
 
-                        {formErrors.playerIdError && !(isTelegramBoost && telegramChannelCheck && !telegramChannelCheck.valid) && (
+                        {formErrors.playerIdError && !(isBoost && boostLinkCheck && !boostLinkCheck.valid) && (
                           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                             <span>{formErrors.playerIdError}</span>

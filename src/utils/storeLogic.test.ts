@@ -7,6 +7,7 @@ import {
   canPayWithWallet,
   checkAccountFormat,
   countByStock,
+  detectBoostPlatform,
   filterProducts,
   formatUsd,
   generateOrderId,
@@ -14,8 +15,10 @@ import {
   getIceBorderTier,
   getOrderDeliveryMeta,
   getStartingPrice,
+  isBoostProduct,
   isTelegramBoostProduct,
   normalizeTelegramUsername,
+  validateBoostLink,
   validateTelegramChannelLink,
   validateTopUpForm,
   type ProductItem,
@@ -320,3 +323,97 @@ test('validateTelegramChannelLink strictly accepts valid Telegram channel links 
   assert.equal(validateTelegramChannelLink('random text').valid, false);
   assert.match(validateTelegramChannelLink('https://tiktok.com/@x').errorKm ?? '', /ខុស/);
 });
+
+test('isBoostProduct matches boost category, billingMode, boost keyword, and Khmer ប៊ូស', () => {
+  assert.equal(
+    isBoostProduct({
+      id: 'custom-kh-1',
+      slug: 'custom-kh-1',
+      title: 'ប៊ូស ឡាយ TikTok',
+      category: 'games',
+      billingMode: 'standard',
+    }),
+    true,
+  );
+  assert.equal(
+    isBoostProduct({
+      id: 'tg-sub-1',
+      slug: 'tg-sub-1',
+      title: 'Telegram ប៊ូសឆានែល',
+      category: 'pro_apps',
+      billingMode: 'standard',
+    }),
+    true,
+  );
+  assert.equal(
+    isBoostProduct({
+      id: 'mlbb',
+      slug: 'mobile-legends',
+      title: 'Mobile Legends',
+      category: 'games',
+      billingMode: 'standard',
+    }),
+    false,
+  );
+});
+
+test('detectBoostPlatform routes each boost product to the right platform', () => {
+  assert.equal(
+    detectBoostPlatform({ id: 'tg-1', slug: 'telegram-boost', title: 'Telegram ប៊ូស' }),
+    'telegram',
+  );
+  assert.equal(
+    detectBoostPlatform({ id: 'tt-1', slug: 'tiktok-boost', title: 'ប៊ូស TikTok' }),
+    'tiktok',
+  );
+  assert.equal(
+    detectBoostPlatform({ id: 'fb-1', slug: 'fb-like', title: 'Facebook Boost' }),
+    'facebook',
+  );
+  assert.equal(
+    detectBoostPlatform({ id: 'yt-1', slug: 'youtube-views', title: 'ប៊ូស YouTube' }),
+    'youtube',
+  );
+  assert.equal(
+    detectBoostPlatform({ id: 'ig-1', slug: 'instagram-follow', title: 'Instagram Boost' }),
+    'instagram',
+  );
+  assert.equal(
+    detectBoostPlatform({ id: 'other-1', slug: 'social-boost', title: 'ប៊ូសសេវាកម្មទូទៅ' }),
+    'other',
+  );
+});
+
+test('validateBoostLink enforces platform-specific URLs and rejects cross-platform mistakes', () => {
+  // Telegram
+  assert.equal(validateBoostLink('https://t.me/my_bot', 'telegram').valid, true);
+  assert.equal(validateBoostLink('https://www.tiktok.com/@x', 'telegram').valid, false);
+
+  // TikTok
+  assert.equal(validateBoostLink('https://www.tiktok.com/@sakura_kh/video/712345', 'tiktok').valid, true);
+  assert.equal(validateBoostLink('https://vt.tiktok.com/ZS1234/', 'tiktok').valid, true);
+  assert.equal(validateBoostLink('https://t.me/sakura_channel', 'tiktok').valid, false);
+  assert.equal(validateBoostLink('12345678', 'tiktok').valid, false);
+  assert.equal(validateBoostLink('@sakura_kh', 'tiktok').valid, false);
+  assert.equal(validateBoostLink('https://www.tiktok.com/', 'tiktok').valid, false);
+
+  // Facebook
+  assert.equal(validateBoostLink('https://www.facebook.com/sakurashop', 'facebook').valid, true);
+  assert.equal(validateBoostLink('https://fb.watch/abc123/', 'facebook').valid, true);
+  assert.equal(validateBoostLink('https://t.me/sakura', 'facebook').valid, false);
+
+  // YouTube
+  assert.equal(validateBoostLink('https://youtu.be/abc123XYZ', 'youtube').valid, true);
+  assert.equal(validateBoostLink('https://www.youtube.com/watch?v=abc123', 'youtube').valid, true);
+  assert.equal(validateBoostLink('https://tiktok.com/@x', 'youtube').valid, false);
+
+  // Instagram
+  assert.equal(validateBoostLink('https://www.instagram.com/sakura_kh', 'instagram').valid, true);
+  assert.equal(validateBoostLink('https://facebook.com/sakura_kh', 'instagram').valid, false);
+
+  // Other
+  assert.equal(validateBoostLink('https://example.com/profile/123', 'other').valid, true);
+  assert.equal(validateBoostLink('not a url', 'other').valid, false);
+  assert.equal(validateBoostLink('012345678', 'other').valid, false);
+});
+

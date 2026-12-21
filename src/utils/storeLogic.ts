@@ -166,6 +166,46 @@ export function normalizeTelegramUsername(raw: string): string | null {
   return `@${cleaned}`;
 }
 
+export type BoostPlatform =
+  | 'telegram'
+  | 'tiktok'
+  | 'facebook'
+  | 'youtube'
+  | 'instagram'
+  | 'other';
+
+export function isBoostProduct(
+  product: Pick<ProductItem, 'id' | 'slug' | 'title' | 'category' | 'billingMode'>,
+): boolean {
+  if (product.category === 'boost' || product.billingMode === 'boost_link') {
+    return true;
+  }
+  const hay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
+  return hay.includes('boost') || hay.includes('ប៊ូស') || hay.includes('បូស');
+}
+
+export function detectBoostPlatform(
+  product: Pick<ProductItem, 'id' | 'slug' | 'title'>,
+): BoostPlatform {
+  const hay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
+  if (hay.includes('telegram') || hay.includes('តេឡេក្រាម') || /\btg\b/.test(hay)) {
+    return 'telegram';
+  }
+  if (hay.includes('tiktok') || hay.includes('ធីកថក') || hay.includes('ទិកតុក')) {
+    return 'tiktok';
+  }
+  if (hay.includes('facebook') || hay.includes('ហ្វេសប៊ុក') || /\bfb\b/.test(hay)) {
+    return 'facebook';
+  }
+  if (hay.includes('youtube') || hay.includes('យូធូប') || /\byt\b/.test(hay)) {
+    return 'youtube';
+  }
+  if (hay.includes('instagram') || hay.includes('អ៊ីនស្តាក្រាម') || /\big\b/.test(hay)) {
+    return 'instagram';
+  }
+  return 'other';
+}
+
 export function isTelegramBoostProduct(
   product: Pick<ProductItem, 'id' | 'slug' | 'title' | 'category' | 'billingMode'>,
 ): boolean {
@@ -181,6 +221,7 @@ export function isTelegramBoostProduct(
     hay.includes('member') ||
     hay.includes('subscriber') ||
     hay.includes('view') ||
+    hay.includes('ប៊ូស') ||
     hay.includes('បូស');
   return mentionsTelegram && mentionsBoostOrChannel;
 }
@@ -203,8 +244,8 @@ export function validateTelegramChannelLink(raw: string): TelegramChannelValidat
     return {
       valid: false,
       normalized: null,
-      errorKm: 'សូមបញ្ចូលលីងឆានែល Telegram របស់អ្នក (ឧ. https://t.me/mychannel ឬ @mychannel)។',
-      errorEn: 'Please enter your Telegram channel link (e.g. https://t.me/mychannel or @mychannel).',
+      errorKm: 'សូមបញ្ចូលលីង Bot Channel ឬ Public Channel Telegram (ឧ. https://t.me/my_channel ឬ https://t.me/my_bot)។',
+      errorEn: 'Please enter a Telegram Bot Channel or Channel link (e.g. https://t.me/my_channel or https://t.me/my_bot).',
     };
   }
 
@@ -385,8 +426,179 @@ export function validateTelegramChannelLink(raw: string): TelegramChannelValidat
     valid: false,
     normalized: null,
     errorKm:
-      'លោកអ្នកបានដាក់លីងប៊ូតឆានែលខុសហើយ! សូមប្រើទម្រង់ https://t.me/ឈ្មោះឆានែល ឬ @ឈ្មោះឆានែល។',
-    errorEn: 'Invalid Telegram channel link! Please use https://t.me/yourchannel or @yourchannel.',
+      'លោកអ្នកបានដាក់លីងប៊ូសឆានែលខុសហើយ! សូមប្រើលីង Bot Channel ឬ Channel Telegram (ឧ. https://t.me/my_channel ឬ https://t.me/my_bot)។',
+    errorEn:
+      'Invalid Telegram Bot Channel / Channel link! Please use https://t.me/my_channel or https://t.me/my_bot.',
+  };
+}
+
+export interface BoostLinkValidationResult {
+  valid: boolean;
+  normalized: string | null;
+  platform: BoostPlatform;
+  isInvite?: boolean;
+  errorKm: string | null;
+  errorEn: string | null;
+}
+
+const PLATFORM_DOMAIN_RULES: Record<
+  Exclude<BoostPlatform, 'telegram' | 'other'>,
+  {
+    hosts: string[];
+    labelKm: string;
+    labelEn: string;
+    example: string;
+  }
+> = {
+  tiktok: {
+    hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'],
+    labelKm: 'TikTok',
+    labelEn: 'TikTok',
+    example: 'https://www.tiktok.com/@username/video/123456',
+  },
+  facebook: {
+    hosts: ['facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.com', 'fb.watch'],
+    labelKm: 'Facebook',
+    labelEn: 'Facebook',
+    example: 'https://www.facebook.com/yourpage',
+  },
+  youtube: {
+    hosts: ['youtube.com', 'm.youtube.com', 'youtu.be'],
+    labelKm: 'YouTube',
+    labelEn: 'YouTube',
+    example: 'https://www.youtube.com/watch?v=VIDEO_ID',
+  },
+  instagram: {
+    hosts: ['instagram.com', 'instagr.am'],
+    labelKm: 'Instagram',
+    labelEn: 'Instagram',
+    example: 'https://www.instagram.com/username',
+  },
+};
+
+function matchesAllowedHost(hostname: string, allowedHosts: string[]): boolean {
+  const clean = hostname.toLowerCase().replace(/^www\./, '');
+  return allowedHosts.some((h) => clean === h || clean.endsWith(`.${h}`));
+}
+
+/**
+ * Strict link-only validator for ALL Boost services across platforms.
+ * Telegram delegates to validateTelegramChannelLink; TikTok/Facebook/YouTube/Instagram/Other
+ * require a valid URL matching that exact platform with no spaces.
+ */
+export function validateBoostLink(raw: string, platform: BoostPlatform): BoostLinkValidationResult {
+  if (platform === 'telegram') {
+    const res = validateTelegramChannelLink(raw);
+    return { ...res, platform };
+  }
+
+  const trimmed = raw.trim();
+  const meta =
+    platform === 'other'
+      ? {
+          labelKm: 'សេវាកម្ម',
+          labelEn: 'service',
+          example: 'https://example.com/your-link',
+        }
+      : PLATFORM_DOMAIN_RULES[platform];
+
+  if (!trimmed) {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `សូមបញ្ចូលលីង ${meta.labelKm} របស់អ្នក (ឧ. ${meta.example})។`,
+      errorEn: `Please enter your ${meta.labelEn} link (e.g. ${meta.example}).`,
+    };
+  }
+
+  if (/\s/.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `លីងប៊ូស ${meta.labelKm} មិនត្រឹមត្រូវ! លីងមិនអាចមានដកឃ្លា (space) ទេ។`,
+      errorEn: `Invalid ${meta.labelEn} boost link! Links cannot contain spaces.`,
+    };
+  }
+
+  if (/^\+?[0-9-]{4,}$/.test(trimmed)) {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `សេវាកម្មប៊ូសត្រូវការលីងប៉ុណ្ណោះ — សូមកុំដាក់លេខ ID ឬលេខទូរស័ព្ទ! (ឧ. ${meta.example})`,
+      errorEn: `Boost services require a link only — do not enter a numeric ID or phone number (e.g. ${meta.example}).`,
+    };
+  }
+
+  const hasScheme = /^https?:\/\//i.test(trimmed);
+  const looksLikeDomain = /^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(trimmed);
+  if (!hasScheme && !looksLikeDomain) {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `លីងប៊ូស ${meta.labelKm} មិនត្រឹមត្រូវ! សូមចម្លងលីងពេញលេញ (ឧ. ${meta.example})។`,
+      errorEn: `Invalid ${meta.labelEn} link! Please paste the full URL (e.g. ${meta.example}).`,
+    };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(hasScheme ? trimmed : `https://${trimmed}`);
+  } catch {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `ទម្រង់លីង ${meta.labelKm} មិនត្រឹមត្រូវ! (ឧ. ${meta.example})`,
+      errorEn: `Invalid ${meta.labelEn} URL format (e.g. ${meta.example}).`,
+    };
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: 'សូមប្រើលីងដែលចាប់ផ្តើមដោយ https:// ឬ http://។',
+      errorEn: 'Please use a link starting with https:// or http://.',
+    };
+  }
+
+  if (platform !== 'other') {
+    const allowedHosts = PLATFORM_DOMAIN_RULES[platform].hosts;
+    if (!matchesAllowedHost(parsed.hostname, allowedHosts)) {
+      const cleanHost = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      return {
+        valid: false,
+        normalized: null,
+        platform,
+        errorKm: `លោកអ្នកដាក់លីងខុសប្រភេទហើយ! "${cleanHost}" មិនមែនជាលីង ${meta.labelKm} ទេ — សូមដាក់លីង ${meta.labelKm} (ឧ. ${meta.example})។`,
+        errorEn: `Wrong platform link! "${cleanHost}" is not a ${meta.labelEn} link (e.g. ${meta.example}).`,
+      };
+    }
+  }
+
+  const segments = parsed.pathname.split('/').filter(Boolean);
+  if (segments.length === 0) {
+    return {
+      valid: false,
+      normalized: null,
+      platform,
+      errorKm: `លីង ${meta.labelKm} មិនពេញលេញទេ! សូមចម្លងលីងគណនី ឬវីដេអូ/ផុសពេញលេញ (ឧ. ${meta.example})។`,
+      errorEn: `Incomplete ${meta.labelEn} link! Please paste the full profile, post, or video URL (e.g. ${meta.example}).`,
+    };
+  }
+
+  const normalized = hasScheme ? parsed.toString() : `https://${trimmed}`;
+  return {
+    valid: true,
+    normalized,
+    platform,
+    errorKm: null,
+    errorEn: null,
   };
 }
 

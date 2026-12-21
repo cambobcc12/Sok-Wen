@@ -26,6 +26,82 @@ interface OrderReceiptViewProps {
   extraSection?: React.ReactNode;
 }
 
+interface ReceiptMeta {
+  categoryLabel: string;
+  badgeClass: string;
+  accountLabel: string;
+  isLink: boolean;
+}
+
+function getReceiptMeta(order: OrderRecord, isKm: boolean): ReceiptMeta {
+  const hay = `${order.productId} ${order.productTitle} ${order.packageLabel}`.toLowerCase();
+  const target = (order.playerId || '').trim();
+  const isUrl = /^https?:\/\//i.test(target);
+
+  if (hay.includes('love-gift') || hay.includes('កាតជូនពរ') || hay.includes('gift card studio') || order.productId === 'gift-card-studio') {
+    return {
+      categoryLabel: isKm ? 'កាតជូនពរ' : 'Gift Card',
+      badgeClass: 'bg-[#FFE4EE] text-[#9B134C] border-[#F7BDD3]',
+      accountLabel: isKm ? 'អ្នកទទួល / គណនី' : 'Recipient',
+      isLink: isUrl,
+    };
+  }
+  if (hay.includes('fragment') || hay.includes('tg-username') || hay.includes('username telegram')) {
+    return {
+      categoryLabel: isKm ? 'Fragment @username' : 'Fragment @username',
+      badgeClass: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
+      accountLabel: isKm ? 'Telegram @username ទទួល' : 'Recipient @username',
+      isLink: false,
+    };
+  }
+  if (hay.includes('tg-gift') || hay.includes('telegram gift') || hay.includes('កាដូ telegram')) {
+    return {
+      categoryLabel: isKm ? 'កាដូ Telegram' : 'Telegram Gift',
+      badgeClass: 'bg-[#F3E8FF] text-[#7E22CE] border-[#E9D5FF]',
+      accountLabel: isKm ? 'Telegram @username ទទួល' : 'Recipient @username',
+      isLink: false,
+    };
+  }
+  if (hay.includes('boost') || hay.includes('ប៊ូស') || hay.includes('បូស') || isUrl) {
+    return {
+      categoryLabel: isKm ? 'ប៊ូសសេវាកម្ម' : 'Boost Service',
+      badgeClass: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+      accountLabel: isKm ? 'លីងប៊ូស' : 'Boost Link',
+      isLink: true,
+    };
+  }
+  if (order.deliveryEmail || hay.includes('capcut') || hay.includes('canva') || hay.includes('chatgpt') || hay.includes('netflix') || hay.includes('spotify') || hay.includes('youtube premium')) {
+    return {
+      categoryLabel: isKm ? 'កម្មវិធី Pro' : 'Pro App',
+      badgeClass: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+      accountLabel: isKm ? 'គណនី / អ៊ីមែលទទួល' : 'Account / Contact',
+      isLink: false,
+    };
+  }
+  if (hay.includes('gift') || hay.includes('steam') || hay.includes('apple') || hay.includes('google play') || hay.includes('កាតកាដូ')) {
+    return {
+      categoryLabel: isKm ? 'កាតកាដូ' : 'Gift Card',
+      badgeClass: 'bg-[#FFE4EE] text-[#9B134C] border-[#F7BDD3]',
+      accountLabel: isKm ? 'អ៊ីមែល / Telegram ទទួល' : 'Delivery Contact',
+      isLink: false,
+    };
+  }
+  if (hay.includes('telegram') || hay.includes('តេឡេក្រាម')) {
+    return {
+      categoryLabel: isKm ? 'Telegram' : 'Telegram',
+      badgeClass: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
+      accountLabel: isKm ? 'Telegram @username' : 'Telegram @username',
+      isLink: false,
+    };
+  }
+  return {
+    categoryLabel: isKm ? 'ហ្គេម' : 'Game Top-Up',
+    badgeClass: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+    accountLabel: isKm ? 'ID ហ្គេម' : 'Game ID',
+    isLink: false,
+  };
+}
+
 /**
  * Single unified receipt component displayed identically across ALL services:
  * Games, Pro Apps, Boost, Gift Cards, Memberships, Telegram Gifts, Fragment Usernames,
@@ -41,6 +117,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
 }) => {
   const t = COPY[isKm ? 'km' : 'en'];
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const receiptMeta = getReceiptMeta(order, isKm);
 
   const handleCopy = (fieldKey: string, text: string) => {
     try {
@@ -74,6 +151,14 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
       <h2 className="mt-4 font-display text-2xl font-bold text-[#2A1121]">
         {t.topup.orderSuccess}
       </h2>
+      <div className="mt-2 flex justify-center">
+        <span
+          data-testid="receipt-service-badge"
+          className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-[11px] font-bold ${receiptMeta.badgeClass}`}
+        >
+          {receiptMeta.categoryLabel}
+        </span>
+      </div>
       <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
         {t.topup.orderSuccessSub}
       </p>
@@ -254,9 +339,13 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
               {order.packageLabel} × {order.quantity}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="shrink-0">{t.topup.accountLabel}</span>
-            <span className="truncate font-mono font-semibold text-[#2A1121]">
+          <div className="flex items-start justify-between gap-3">
+            <span className="shrink-0">{receiptMeta.accountLabel}</span>
+            <span
+              className={`max-w-[65%] text-right font-mono font-semibold text-[#2A1121] ${
+                receiptMeta.isLink ? 'break-all text-[#B91C1C]' : 'truncate'
+              }`}
+            >
               {order.playerId}
               {order.serverId ? ` (${order.serverId})` : ''}
             </span>
