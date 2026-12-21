@@ -652,11 +652,23 @@ interface StoredOrderStatus {
   updatedAtIso: string;
 }
 
-const DATA_DIR = path.resolve(__dirname, '.data');
+const CONFIGURED_PERSISTENT_DIR =
+  process.env.PERSISTENT_DATA_DIR?.trim() || process.env.DATA_DIR?.trim() || '';
+const DATA_DIR = CONFIGURED_PERSISTENT_DIR
+  ? path.resolve(CONFIGURED_PERSISTENT_DIR)
+  : path.resolve(__dirname, '.data');
 const ORDERS_FILE = path.resolve(DATA_DIR, 'orders-status.json');
 const WEBHOOK_SECRET =
   process.env.TELEGRAM_WEBHOOK_SECRET?.trim() ||
   crypto.randomBytes(24).toString('hex');
+
+if (process.env.RENDER === 'true' && !CONFIGURED_PERSISTENT_DIR) {
+  console.warn(
+    '[Sakura TopUp] WARNING: Running on Render without PERSISTENT_DATA_DIR/DATA_DIR. ' +
+      'Telegram accounts, bot links, and order history stored in .data/ will reset on redeploy/restart. ' +
+      'Mount a Persistent Disk (e.g. /var/data) and set PERSISTENT_DATA_DIR=/var/data and SESSION_SECRET.',
+  );
+}
 
 const orderStore = new Map<string, StoredOrderStatus>();
 
@@ -698,8 +710,26 @@ loadOrdersStore();
 
 // ---- Telegram Account Auth (Password + 6-digit Bot OTP 2FA) ----
 const TG_AUTH_FILE = path.resolve(DATA_DIR, 'telegram-auth.json');
-const SESSION_SECRET =
-  process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET_FILE = path.resolve(DATA_DIR, 'session-secret.key');
+function loadOrCreateSessionSecret(): string {
+  const fromEnv = process.env.SESSION_SECRET?.trim();
+  if (fromEnv && fromEnv.length >= 16) return fromEnv;
+  try {
+    if (fs.existsSync(SESSION_SECRET_FILE)) {
+      const saved = fs.readFileSync(SESSION_SECRET_FILE, 'utf8').trim();
+      if (saved.length >= 32) return saved;
+    }
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(SESSION_SECRET_FILE, generated, { encoding: 'utf8', mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+const SESSION_SECRET = loadOrCreateSessionSecret();
 
 interface StoredWalletTx {
   id: string;
@@ -821,7 +851,9 @@ function saveTelegramAuthStore(): void {
     for (const [k, v] of Array.from(tgChatLinks.entries()).slice(-5000)) {
       links[k] = v;
     }
-    fs.writeFileSync(TG_AUTH_FILE, JSON.stringify({ accounts, links }, null, 2), 'utf8');
+    const tmpFile = `${TG_AUTH_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify({ accounts, links }, null, 2), 'utf8');
+    fs.renameSync(tmpFile, TG_AUTH_FILE);
   } catch (err) {
     console.error('Could not persist telegram-auth.json:', err);
   }
@@ -1269,37 +1301,125 @@ async function verifyAdminRequest(
   }
 }
 
-// Lightweight background long-polling when TELEGRAM_BOT_TOKEN is configured and no webhook is active
+// Shared offset & webhook status so long-polling and on-demand /start checks never collide
 let telegramPollingActive = false;
-async function maybeStartTelegramPolling(): Promise<void> {
-  const { token } = getTelegramConfig();
-  if (!token || telegramPollingActive) return;
+let telegramPollOffset = 0;
+let telegramSyncInFlight: Promise<void> | null = null;
+let cachedWebhookActive: { active: boolean; checkedAt: number } | null = null;
 
+async function isTelegramWebhookActive(token: string, maxAgeMs = 60_000): Promise<boolean> {
+  if (cachedWebhookActive && Date.now() - cachedWebhookActive.checkedAt < maxAgeMs) {
+    return cachedWebhookActive.active;
+  }
   try {
     const info = (await telegramApiCall(token, 'getWebhookInfo', {})) as {
       ok: boolean;
       result?: { url?: string };
     };
-    if (info.ok && info.result?.url) {
-      // A webhook is already configured — do not compete with getUpdates
-      console.log('Telegram Bot webhook is active; skipping long-polling.');
-      return;
-    }
+    const active = Boolean(info.ok && info.result?.url);
+    cachedWebhookActive = { active, checkedAt: Date.now() };
+    return active;
   } catch {
+    return cachedWebhookActive?.active ?? false;
+  }
+}
+
+async function processTelegramUpdateBatch(
+  updates: Array<{
+    update_id: number;
+    callback_query?: {
+      id?: string;
+      data?: string;
+      from?: { id?: number };
+      message?: { chat?: { id?: number | string }; message_id?: number };
+    };
+    message?: TelegramIncomingMessage;
+  }>,
+): Promise<void> {
+  for (const upd of updates) {
+    if (upd.update_id + 1 > telegramPollOffset) {
+      telegramPollOffset = upd.update_id + 1;
+    }
+    if (upd.callback_query) {
+      await processTelegramCallbackQuery(upd.callback_query);
+    }
+    if (upd.message) {
+      await processTelegramMessage(upd.message);
+    }
+  }
+}
+
+/**
+ * On-demand non-blocking sync of pending /start messages from Telegram getUpdates.
+ * Safely no-ops if a webhook is active so it never interferes with webhook delivery.
+ */
+async function syncTelegramBotUpdatesOnce(token: string): Promise<void> {
+  if (!token) return;
+  if (telegramSyncInFlight) return telegramSyncInFlight;
+
+  const task = (async () => {
+    const webhookActive = await isTelegramWebhookActive(token, 45_000);
+    if (webhookActive) return;
+    try {
+      const res = await fetch(
+        `https://api.telegram.org/bot${token}/getUpdates?timeout=0&limit=50&offset=${telegramPollOffset}&allowed_updates=${encodeURIComponent(JSON.stringify(['callback_query', 'message']))}`,
+        { signal: AbortSignal.timeout(4000) },
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        result?: Array<{
+          update_id: number;
+          callback_query?: {
+            id?: string;
+            data?: string;
+            from?: { id?: number };
+            message?: { chat?: { id?: number | string }; message_id?: number };
+          };
+          message?: TelegramIncomingMessage;
+        }>;
+      };
+      if (data.ok && Array.isArray(data.result) && data.result.length > 0) {
+        await processTelegramUpdateBatch(data.result);
+      }
+    } catch {
+      // ignore transient network timeout
+    }
+  })().finally(() => {
+    telegramSyncInFlight = null;
+  });
+
+  telegramSyncInFlight = task;
+  return task;
+}
+
+async function maybeStartTelegramPolling(): Promise<void> {
+  const { token } = getTelegramConfig();
+  if (!token || telegramPollingActive) return;
+
+  const webhookActive = await isTelegramWebhookActive(token, 0);
+  if (webhookActive) {
+    // A webhook is already configured — do not compete with getUpdates
+    console.log('Telegram Bot webhook is active; skipping long-polling.');
     return;
   }
 
   telegramPollingActive = true;
-  let offset = 0;
-  console.log('Telegram Bot long-polling enabled for inline order buttons.');
+  console.log('Telegram Bot long-polling enabled for inline order buttons & /start linking.');
 
   const loop = async () => {
     while (telegramPollingActive) {
       try {
         const res = await fetch(
-          `https://api.telegram.org/bot${token}/getUpdates?timeout=25&offset=${offset}&allowed_updates=${encodeURIComponent(JSON.stringify(['callback_query', 'message']))}`,
+          `https://api.telegram.org/bot${token}/getUpdates?timeout=25&offset=${telegramPollOffset}&allowed_updates=${encodeURIComponent(JSON.stringify(['callback_query', 'message']))}`,
           { signal: AbortSignal.timeout(32000) },
         );
+        if (res.status === 409) {
+          // Another instance or webhook is consuming updates — back off gently
+          console.warn('Telegram getUpdates 409 conflict (another polling instance or webhook active).');
+          await new Promise((r) => setTimeout(r, 12000));
+          continue;
+        }
         if (!res.ok) {
           await new Promise((r) => setTimeout(r, 5000));
           continue;
@@ -1318,15 +1438,7 @@ async function maybeStartTelegramPolling(): Promise<void> {
           }>;
         };
         if (data.ok && Array.isArray(data.result)) {
-          for (const upd of data.result) {
-            offset = Math.max(offset, upd.update_id + 1);
-            if (upd.callback_query) {
-              await processTelegramCallbackQuery(upd.callback_query);
-            }
-            if (upd.message) {
-              await processTelegramMessage(upd.message);
-            }
-          }
+          await processTelegramUpdateBatch(data.result);
         }
       } catch {
         await new Promise((r) => setTimeout(r, 4000));
@@ -1687,6 +1799,9 @@ async function startServer() {
       }
 
       const { token } = getTelegramConfig();
+      if (token && !tgChatLinks.has(normalized)) {
+        await syncTelegramBotUpdatesOnce(token);
+      }
       const [profile, botUsername] = await Promise.all([
         verifyTelegram(`@${normalized}`).catch(() => null),
         token ? getTelegramBotUsername() : Promise.resolve(''),
@@ -1815,7 +1930,11 @@ async function startServer() {
         return;
       }
 
-      const linked = tgChatLinks.get(normalized);
+      let linked = tgChatLinks.get(normalized);
+      if (!linked) {
+        await syncTelegramBotUpdatesOnce(token);
+        linked = tgChatLinks.get(normalized);
+      }
       if (!linked) {
         const botUsername = await getTelegramBotUsername();
         res.status(409).json({

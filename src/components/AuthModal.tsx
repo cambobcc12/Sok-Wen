@@ -112,6 +112,70 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return () => window.clearInterval(timer);
   }, [resendCooldown]);
 
+  const [checkingBot, setCheckingBot] = useState(false);
+
+  const recheckBotLink = async (silent = false) => {
+    if (!checkedAccount) return;
+    if (!silent) {
+      setCheckingBot(true);
+      setErrorMsg(null);
+    }
+    try {
+      const res = await fetch('/api/auth/telegram/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: checkedAccount.username }),
+      });
+      const data = (await res.json()) as Partial<CheckAccountResult> & { ok?: boolean };
+      if (!res.ok || !data.ok) return;
+      if (data.botUsername) setBotUsernameOverride(data.botUsername);
+      const linked = Boolean(data.botLinked);
+      setCheckedAccount((prev) =>
+        prev
+          ? {
+              ...prev,
+              botLinked: linked,
+              botUsername: data.botUsername || prev.botUsername,
+              exists: typeof data.exists === 'boolean' ? data.exists : prev.exists,
+            }
+          : prev,
+      );
+      if (linked) {
+        setNeedsBotStart(false);
+        setErrorMsg(null);
+        setInfoMsg(
+          isKm
+            ? '✅ បានភ្ជាប់ Bot រួចរាល់! សូមចុចប៊ូតុងខាងក្រោមដើម្បីទទួលកូដ 6 ខ្ទង់។'
+            : '✅ Bot linked! Tap the button below to receive your 6-digit code.',
+        );
+      } else if (!silent) {
+        setErrorMsg(
+          isKm
+            ? 'មិនទាន់ឃើញការចុច Start នៅលើ Bot ទេ។ សូមចុចបើក Bot ហើយចុច Start (ឬផ្ញើ /start) ម្តងទៀត។'
+            : 'We have not received /start from Telegram yet. Please open the Bot and tap Start.',
+        );
+      }
+    } catch {
+      // ignore transient network check error
+    } finally {
+      if (!silent) setCheckingBot(false);
+    }
+  };
+
+  // Automatically detect /start as soon as the user taps Start in Telegram and returns
+  useEffect(() => {
+    if (!open || tgStep !== 'password' || !checkedAccount || !needsBotStart) return;
+    const poll = () => {
+      void recheckBotLink(true);
+    };
+    const timer = window.setInterval(poll, 2500);
+    window.addEventListener('focus', poll);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', poll);
+    };
+  }, [open, tgStep, checkedAccount?.username, needsBotStart]);
+
   if (!open) return null;
 
   const activeBotUsername = botUsernameOverride || checkedAccount?.botUsername || '';
@@ -566,6 +630,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </div>
                   )}
 
+                  {checkedAccount.botLinked && !needsBotStart && infoMsg && (
+                    <div className="flex items-center gap-2 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2.5 text-xs font-semibold text-[#166534]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                      <span>{infoMsg}</span>
+                    </div>
+                  )}
+
                   {needsBotStart && (
                     <div className="space-y-2 rounded-2xl border border-[#8BD1F0] bg-[#EFF9FE] p-3 text-xs text-[#0F5C83]">
                       <div className="font-bold">
@@ -578,7 +649,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           href={botStartUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 text-xs font-bold text-white hover:brightness-105"
+                          className="inline-flex min-h-[38px] w-full select-none items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 text-xs font-bold text-white hover:brightness-105"
                         >
                           <TelegramLogoSvg className="h-4 w-4" />
                           <span>
@@ -591,16 +662,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       )}
                       <button
                         type="button"
+                        disabled={checkingBot}
                         onClick={() => {
-                          void handleCheckUsername();
+                          void recheckBotLink(false);
                         }}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-semibold text-[#0F5C83] hover:underline"
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-semibold text-[#0F5C83] hover:underline disabled:opacity-60"
                       >
-                        <RefreshCw className="h-3 w-3" />
+                        <RefreshCw className={`h-3 w-3 ${checkingBot ? 'animate-spin' : ''}`} />
                         <span>
-                          {isKm ? 'ខ្ញុំបានចុច Start រួចហើយ — ពិនិត្យម្តងទៀត' : 'I tapped Start — check again'}
+                          {checkingBot
+                            ? isKm
+                              ? 'កំពុងពិនិត្យ...'
+                              : 'Checking...'
+                            : isKm
+                              ? 'ខ្ញុំបានចុច Start រួចហើយ — ពិនិត្យម្តងទៀត'
+                              : 'I tapped Start — check again'}
                         </span>
                       </button>
+                      <p className="text-center text-[10px] text-[#3B7998]">
+                        {isKm
+                          ? 'ប្រព័ន្ធកំពុងពិនិត្យស្វ័យប្រវត្តិរៀងរាល់ 2.5 វិនាទី (មិនបាត់លេខសម្ងាត់ទេ)។'
+                          : 'Auto-checking every 2.5s — your password stays intact.'}
+                      </p>
                     </div>
                   )}
 
@@ -680,7 +763,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                    className="flex min-h-[48px] w-full cursor-pointer select-none items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
