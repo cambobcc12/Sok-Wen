@@ -54,6 +54,7 @@ function writeSpinState(state: SpinStoredState): void {
 interface LuckySpinModalProps {
   open: boolean;
   isKm: boolean;
+  snowEnabled?: boolean;
   onClose: () => void;
   onClaimPromoCode: (code: string) => void;
   onToast?: (msg: string) => void;
@@ -62,6 +63,7 @@ interface LuckySpinModalProps {
 export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
   open,
   isKm,
+  snowEnabled = true,
   onClose,
   onClaimPromoCode,
   onToast,
@@ -200,6 +202,7 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
             </span>
             <SnowIceButton
               size="sm"
+              snowEnabled={snowEnabled}
               disabled={alreadyCheckedIn}
               onClick={handleCheckIn}
             >

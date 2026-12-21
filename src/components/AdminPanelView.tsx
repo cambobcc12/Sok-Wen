@@ -1424,6 +1424,48 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
             </div>
 
+            {/* Christmas Falling Snow inside Ice Buttons toggle */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#7DD3FC] bg-gradient-to-r from-[#F0F9FF] via-white to-[#FFF1F2] p-4">
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-[#0C4A6E]">
+                  ❄️ {t.nav.home === 'ទំព័រដើម'
+                    ? 'ព្រិលធ្លាក់ក្នុងប៊ូតុងទឹកកក (Christmas Snow)'
+                    : 'Falling Snow Inside Ice Buttons (Christmas)'}
+                </div>
+                <p className="mt-0.5 text-xs text-[#475569]">
+                  {t.nav.home === 'ទំព័រដើម'
+                    ? 'ពេលផុតថ្ងៃគ្រីស្មាស អាចបិទព្រិលធ្លាក់បាន ប៉ុន្តែប៊ូតុងទឹកកកពណ៌ ស/ក្រហម/ខៀវ នៅតែរក្សាទុកដដែល។'
+                    : 'Turn off falling snow after Christmas while keeping all White / Red / Blue snow-capped ice buttons.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draftSite.christmasSnowEnabled !== false}
+                onClick={() =>
+                  setDraftSite({
+                    ...draftSite,
+                    christmasSnowEnabled: draftSite.christmasSnowEnabled === false ? true : false,
+                  })
+                }
+                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-extrabold transition-all ${
+                  draftSite.christmasSnowEnabled !== false
+                    ? 'btn-hd-sky-red'
+                    : 'btn-hd-secondary text-[#64748b]'
+                }`}
+              >
+                <span>
+                  {draftSite.christmasSnowEnabled !== false
+                    ? t.nav.home === 'ទំព័រដើម'
+                      ? 'កំពុងបើក (ON)'
+                      : 'ON'
+                    : t.nav.home === 'ទំព័រដើម'
+                      ? 'បានបិទ (OFF)'
+                      : 'OFF'}
+                </span>
+              </button>
+            </div>
+
             <button
               type="button"
               disabled={saving}

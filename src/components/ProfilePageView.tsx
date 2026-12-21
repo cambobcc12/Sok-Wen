@@ -40,6 +40,7 @@ interface ProfilePageViewProps {
   referredByCode?: string | null;
   initialTab?: 'overview' | 'deposit';
   isAdmin?: boolean;
+  snowEnabled?: boolean;
   t: Translations;
   onBack: () => void;
   onDeposit: (amountUsd: number, method: Exclude<PaymentMethodId, 'wallet'>) => Promise<void>;
@@ -64,6 +65,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   referredByCode = null,
   initialTab = 'overview',
   isAdmin = false,
+  snowEnabled = true,
   t,
   onBack,
   onDeposit,
@@ -449,6 +451,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             claimedOrderIds={claimedCashbackOrderIds}
             referredByCode={referredByCode}
             isKm={isKm}
+            snowEnabled={snowEnabled}
             onClaimCashback={(amount, ids) => onClaimCashback?.(amount, ids)}
             onToast={onToast}
           />

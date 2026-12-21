@@ -127,6 +127,7 @@ export interface SiteConfig {
   heroBanners: PromoBanner[];
   promoCodes?: PromoCodeRule[];
   customTelegramGifts?: CustomTelegramGift[];
+  christmasSnowEnabled?: boolean;
 }
 
 export interface OrderRecord {

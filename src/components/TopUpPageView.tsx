@@ -270,6 +270,7 @@ interface TopUpPageViewProps {
   reorderPreset?: ReorderPreset | null;
   vipCashbackRate?: number;
   promoCodes?: PromoCodeRule[];
+  snowEnabled?: boolean;
   user: UserProfileData | null;
   t: Translations;
   onBack: () => void;
@@ -293,6 +294,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   reorderPreset = null,
   vipCashbackRate = 0.01,
   promoCodes,
+  snowEnabled = true,
   user,
   t,
   onBack,
@@ -1113,8 +1115,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                           <div className="text-[11px] font-medium text-[#0369A1]">
                             {unshatteredSpecialCount > 0
                               ? isKm
-                                ? 'ចុចលើកញ្ចក់ទឹកកកខៀវ ដើម្បីបំបែកមើលតម្លៃពិសេស!'
-                                : 'Tap any frozen blue ice box to shatter & reveal the special price!'
+                                ? 'ចុចលើប៊ូតុងទឹកកក ដើម្បីបំបែកមើលតម្លៃពិសេស!'
+                                : 'Tap any frozen ice button to shatter & reveal the special price!'
                               : isKm
                                 ? 'បានបំបែកទឹកកករួចរាល់ — ជ្រើសរើសទិញបានភ្លាមៗ!'
                                 : 'Ice shattered — pick your special deal!'}
@@ -1139,21 +1141,26 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     </div>
 
                     <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {specialPackages.map((pkg) => (
-                        <RedIceShatterCard
-                          key={pkg.id}
-                          pkg={pkg}
-                          tone="blue"
-                          productDiscountPercent={product.discountPercent}
-                          active={pkg.id === selectedPackage.id}
-                          shattered={Boolean(shatteredPkgIds[pkg.id])}
-                          isKm={isKm}
-                          onShatterAndSelect={(id) => {
-                            setShatteredPkgIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
-                            setSelectedPackageId(id);
-                          }}
-                        />
-                      ))}
+                      {specialPackages.map((pkg, idx) => {
+                        const tones = ['blue', 'red', 'white'] as const;
+                        const tone = tones[idx % tones.length];
+                        return (
+                          <RedIceShatterCard
+                            key={pkg.id}
+                            pkg={pkg}
+                            tone={tone}
+                            snowEnabled={snowEnabled}
+                            productDiscountPercent={product.discountPercent}
+                            active={pkg.id === selectedPackage.id}
+                            shattered={Boolean(shatteredPkgIds[pkg.id])}
+                            isKm={isKm}
+                            onShatterAndSelect={(id) => {
+                              setShatteredPkgIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+                              setSelectedPackageId(id);
+                            }}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -1172,13 +1179,30 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {regularPackages.map((pkg) => {
+                      {regularPackages.map((pkg, idx) => {
                         const active = pkg.id === selectedPackage.id;
                         const pct = getEffectiveDiscountPercent(
                           pkg.priceUsd,
                           pkg.originalPriceUsd,
                           pkg.discountPercent ?? product.discountPercent,
                         );
+                        if (pct > 0) {
+                          const regTones = ['white', 'red', 'blue'] as const;
+                          return (
+                            <RedIceShatterCard
+                              key={pkg.id}
+                              pkg={pkg}
+                              tone={regTones[idx % regTones.length]}
+                              snowEnabled={snowEnabled}
+                              requireShatter={false}
+                              shattered={true}
+                              productDiscountPercent={product.discountPercent}
+                              active={active}
+                              isKm={isKm}
+                              onShatterAndSelect={(id) => setSelectedPackageId(id)}
+                            />
+                          );
+                        }
                         const iceClass =
                           getIceBorderTier(pct) === 'red' ? 'ice-box-red' : 'ice-box-white';
 

@@ -21,6 +21,7 @@ interface ReviewItem {
 
 interface CommunityTrustSectionProps {
   isKm: boolean;
+  snowEnabled?: boolean;
   defaultAuthor?: string;
   productTitles: string[];
   onToast?: (msg: string) => void;
@@ -28,6 +29,7 @@ interface CommunityTrustSectionProps {
 
 export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   isKm,
+  snowEnabled = true,
   defaultAuthor = '',
   productTitles,
   onToast,
@@ -149,7 +151,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
           </div>
 
           {tab === 'reviews' && (
-            <SnowIceButton size="sm" onClick={() => setShowForm((v) => !v)}>
+            <SnowIceButton size="sm" snowEnabled={snowEnabled} onClick={() => setShowForm((v) => !v)}>
               <MessageSquarePlus className="h-3.5 w-3.5 text-[#e11d48]" />
               <span>{isKm ? 'ដាក់មតិយោបល់' : 'Write Review'}</span>
             </SnowIceButton>
@@ -236,7 +238,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 />
 
                 <div className="flex justify-end">
-                  <SnowIceButton type="submit" size="sm" disabled={submitting}>
+                  <SnowIceButton type="submit" size="sm" snowEnabled={snowEnabled} disabled={submitting}>
                     <Send className="h-3.5 w-3.5 text-[#0284c7]" />
                     <span>
                       {submitting

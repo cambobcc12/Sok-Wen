@@ -25,6 +25,7 @@ interface VipReferralCardProps {
   claimedOrderIds: string[];
   referredByCode?: string | null;
   isKm: boolean;
+  snowEnabled?: boolean;
   onClaimCashback: (amountUsd: number, orderIds: string[]) => Promise<void> | void;
   onToast?: (msg: string) => void;
 }
@@ -35,6 +36,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
   claimedOrderIds,
   referredByCode,
   isKm,
+  snowEnabled = true,
   onClaimCashback,
   onToast,
 }) => {
@@ -263,6 +265,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
             href={telegramShareUrl}
             target="_blank"
             rel="noopener noreferrer"
+            snowEnabled={snowEnabled}
             className="flex-1"
           >
             <Share2 className="h-4 w-4 text-[#182722]" />

@@ -379,6 +379,7 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     heroBanners: cleanBanners,
     promoCodes: cleanPromoCodes,
     customTelegramGifts: cleanCustomGifts,
+    christmasSnowEnabled: config.christmasSnowEnabled !== false,
     updatedAt: serverTimestamp(),
   };
 }
@@ -921,6 +922,7 @@ export default function App() {
 
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
+  const christmasSnowEnabled = siteConfig.christmasSnowEnabled !== false;
 
   const vipStatus = useMemo(() => computeVipStatus(orders), [orders]);
 
@@ -1892,6 +1894,7 @@ export default function App() {
             reorderPreset={reorderPreset}
             vipCashbackRate={vipStatus.cashbackRate}
             promoCodes={siteConfig.promoCodes}
+            snowEnabled={christmasSnowEnabled}
             user={activeUser}
             t={t}
             onBack={goHome}
@@ -1912,6 +1915,7 @@ export default function App() {
             referredByCode={referredByCode}
             initialTab={profileInitialTab}
             isAdmin={isAdmin}
+            snowEnabled={christmasSnowEnabled}
             t={t}
             onBack={goHome}
             onDeposit={async (amt, method) => {
@@ -1960,6 +1964,7 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <SnowIceButton
                     size="sm"
+                    snowEnabled={christmasSnowEnabled}
                     data-testid="open-spin-btn"
                     onClick={() => setSpinOpen(true)}
                   >
@@ -2248,6 +2253,7 @@ export default function App() {
             <div className="pt-5">
               <CommunityTrustSection
                 isKm={locale === 'km'}
+                snowEnabled={christmasSnowEnabled}
                 defaultAuthor={activeUser?.displayName ?? ''}
                 productTitles={storefrontProducts.map((p) => p.title)}
                 onToast={showToast}
@@ -2433,6 +2439,7 @@ export default function App() {
       <LuckySpinModal
         open={spinOpen}
         isKm={locale === 'km'}
+        snowEnabled={christmasSnowEnabled}
         onClose={() => setSpinOpen(false)}
         onClaimPromoCode={handleClaimCouponCode}
         onToast={showToast}

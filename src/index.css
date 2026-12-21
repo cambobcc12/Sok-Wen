@@ -303,6 +303,124 @@ html {
     0 0 22px -14px rgba(225, 29, 72, 0.32);
 }
 
+/* 3D Snow-Capped Ice Package Buttons: White, Red, and Blue variants */
+.ice-card-white {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f3ee 58%, #eceae3 100%);
+  border: 1.5px solid #d7d2c6;
+  color: #182722;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 5px 0 #b8b3a8,
+    0 11px 22px -10px rgba(15, 23, 42, 0.28),
+    0 0 16px -6px rgba(125, 211, 252, 0.55);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ice-card-white:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 6.5px 0 #b8b3a8,
+    0 14px 26px -10px rgba(14, 165, 233, 0.38),
+    0 0 20px -4px rgba(186, 230, 253, 0.85);
+}
+
+.ice-card-white:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 0 #b8b3a8,
+    0 6px 12px -6px rgba(15, 23, 42, 0.25);
+}
+
+.ice-card-red {
+  background: linear-gradient(180deg, #fff5f7 0%, #ffe0e6 52%, #fecdd3 100%);
+  border: 1.5px solid #fb7185;
+  color: #4c0519;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 5px 0 #be123c,
+    0 11px 24px -10px rgba(225, 29, 72, 0.48),
+    0 0 18px -6px rgba(244, 63, 94, 0.52);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ice-card-red:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 6.5px 0 #be123c,
+    0 15px 28px -10px rgba(225, 29, 72, 0.6),
+    0 0 22px -4px rgba(251, 113, 133, 0.72);
+}
+
+.ice-card-red:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 2px 0 #be123c,
+    0 6px 12px -6px rgba(159, 18, 57, 0.35);
+}
+
+.ice-card-blue {
+  background: linear-gradient(180deg, #f0f9ff 0%, #dbeafe 54%, #bae6fd 100%);
+  border: 1.5px solid #38bdf8;
+  color: #0c4a6e;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    0 5px 0 #0284c7,
+    0 11px 24px -10px rgba(14, 165, 233, 0.52),
+    0 0 18px -6px rgba(56, 189, 248, 0.58);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ice-card-blue:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    0 6.5px 0 #0284c7,
+    0 15px 28px -10px rgba(14, 165, 233, 0.64),
+    0 0 22px -4px rgba(125, 211, 252, 0.82);
+}
+
+.ice-card-blue:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 2px 0 #0284c7,
+    0 6px 12px -6px rgba(3, 105, 161, 0.35);
+}
+
+/* Soft falling snowflakes INSIDE ice buttons & cards (toggled via Admin Christmas setting) */
+@keyframes snowFallInCard {
+  0% {
+    transform: translate3d(0, -14px, 0) scale(0.8);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(var(--sway, 8px), 58px, 0) scale(1);
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 8px) * -0.5), 140px, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+.animate-snow-in-card {
+  animation: snowFallInCard var(--snow-dur, 4.2s) linear infinite;
+  will-change: transform, opacity;
+}
+
 /* Crystalline FROST / ICE wrapped card borders */
 .ice-box-white {
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 250, 255, 0.92) 100%);
@@ -681,7 +799,8 @@ html {
   .animate-duck-wing,
   .animate-duck-dust,
   .animate-aura-spin,
-  .animate-aura-spin-reverse {
+  .animate-aura-spin-reverse,
+  .animate-snow-in-card {
     animation: none;
   }
   html {
