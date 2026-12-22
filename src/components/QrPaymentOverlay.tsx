@@ -290,9 +290,9 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
             className="animate-rocket-float pointer-events-none absolute top-0 left-1/2 z-[2] h-[170px] w-auto select-none object-contain drop-shadow-[0_14px_24px_rgba(30,64,120,0.22)] sm:h-[196px]"
           />
 
-          <div className="animate-qr-pop relative z-10 w-full rounded-[32px] border border-white/90 bg-white/88 p-6 text-center shadow-[0_24px_64px_-20px_rgba(179,18,83,0.28)] backdrop-blur-md sm:p-7">
+          <div className="animate-qr-pop relative z-10 w-full rounded-[26px] border border-white/90 bg-white/90 p-4 text-center shadow-[0_24px_64px_-20px_rgba(179,18,83,0.28)] backdrop-blur-md sm:rounded-[32px] sm:p-7">
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-              <h2 className="font-display text-xl font-bold text-[#2A1121]">{title}</h2>
+              <h2 className="font-display text-lg font-bold text-[#2A1121] sm:text-xl">{title}</h2>
               {activePayment && !activePayment.livemode && (
                 <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
                   TEST MODE
@@ -327,7 +327,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
               </div>
             ) : activePayment ? (
               <div className="space-y-3">
-                <div className="mx-auto w-[240px] overflow-hidden rounded-2xl border border-[#EAC0D4] bg-white shadow-sm">
+                <div className="mx-auto w-full max-w-[230px] overflow-hidden rounded-2xl border border-[#EAC0D4] bg-white shadow-sm sm:max-w-[240px]">
                   {/^https:\/\//i.test(activePayment.qrImageUrl) && (
                     <img
                       src={activePayment.qrImageUrl}

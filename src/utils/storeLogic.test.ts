@@ -8,6 +8,7 @@ import {
   checkAccountFormat,
   computeClaimableCashback,
   computeNextCheckInStreak,
+  computeReferralMilestone,
   computeVipStatus,
   countByStock,
   DEFAULT_SPIN_PRIZES,
@@ -471,6 +472,40 @@ test('generateReferralCode returns deterministic SKREF-XXXXXX format', () => {
   assert.match(a, /^SKREF-[A-Z0-9]{6}$/);
   assert.equal(a, b);
   assert.notEqual(a, c);
+});
+
+test('computeReferralMilestone awards $0.50 for every 10 referred friends', () => {
+  const zero = computeReferralMilestone(0);
+  assert.equal(zero.completedMilestones, 0);
+  assert.equal(zero.earnedBonusUsd, 0);
+  assert.equal(zero.progressInCurrentTier, 0);
+  assert.equal(zero.remainingToNext, 10);
+  assert.equal(zero.progressPercent, 0);
+
+  const four = computeReferralMilestone(4);
+  assert.equal(four.completedMilestones, 0);
+  assert.equal(four.earnedBonusUsd, 0);
+  assert.equal(four.progressInCurrentTier, 4);
+  assert.equal(four.remainingToNext, 6);
+  assert.equal(four.progressPercent, 40);
+
+  const ten = computeReferralMilestone(10);
+  assert.equal(ten.completedMilestones, 1);
+  assert.equal(ten.earnedBonusUsd, 0.5);
+  assert.equal(ten.progressInCurrentTier, 0);
+  assert.equal(ten.remainingToNext, 10);
+  assert.equal(ten.progressPercent, 0);
+
+  const twentyThree = computeReferralMilestone(23);
+  assert.equal(twentyThree.completedMilestones, 2);
+  assert.equal(twentyThree.earnedBonusUsd, 1.0);
+  assert.equal(twentyThree.progressInCurrentTier, 3);
+  assert.equal(twentyThree.remainingToNext, 7);
+  assert.equal(twentyThree.progressPercent, 30);
+
+  const neg = computeReferralMilestone(-5);
+  assert.equal(neg.referredCount, 0);
+  assert.equal(neg.earnedBonusUsd, 0);
 });
 
 test('formatCountdown and getFlashSaleEndTimestamp produce valid ticking values', () => {

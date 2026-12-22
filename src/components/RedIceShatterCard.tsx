@@ -198,7 +198,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         type="button"
         onClick={handleClick}
         data-testid={`special-ice-card-${pkg.id}`}
-        className={`relative flex min-h-[126px] w-full cursor-pointer flex-col items-start justify-between rounded-[20px] px-3.5 pt-5 pb-3.5 text-left ${cardSurfaceClass} ${ringClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]`}
+        className={`relative flex min-h-[120px] w-full cursor-pointer flex-col items-start justify-between rounded-[18px] px-2.5 pt-5 pb-3 text-left sm:min-h-[126px] sm:rounded-[20px] sm:px-3.5 sm:pb-3.5 ${cardSurfaceClass} ${ringClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]`}
       >
         {/* Fluffy white snow cap with pale sky-blue dripping icicles hanging over top edge */}
         <SnowCapSvg />
@@ -207,8 +207,8 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         {snowEnabled && <InsideSnowfall tone={tone} dense />}
 
         {/* Top label + discount / check badge */}
-        <div className="relative z-20 flex w-full items-start justify-between gap-1.5">
-          <span className={`line-clamp-2 font-display text-[13px] font-extrabold leading-snug ${labelColor}`}>
+        <div className="relative z-20 flex w-full items-start justify-between gap-1">
+          <span className={`min-w-0 line-clamp-2 font-display text-xs font-extrabold leading-snug break-words sm:text-[13px] ${labelColor}`}>
             {pkg.label}
           </span>
           {isRevealed && active ? (
@@ -239,27 +239,22 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         >
           <div className="flex items-center justify-between gap-1">
             {pkg.bonus ? (
-              <span className={`truncate text-[11px] font-bold ${priceColor}`}>
+              <span className={`truncate text-[10.5px] font-bold sm:text-[11px] ${priceColor}`}>
                 {pkg.bonus}
               </span>
             ) : (
-              <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${priceColor}`}>
-                <Sparkles className="h-2.5 w-2.5" />
-                {isKm ? 'តម្លៃពិសេស' : 'Special Price'}
-              </span>
-            )}
-            {pct > 0 && (
-              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-white ${checkBg}`}>
-                -{pct}%
+              <span className={`inline-flex items-center gap-0.5 truncate text-[10px] font-bold ${priceColor}`}>
+                <Sparkles className="h-2.5 w-2.5 shrink-0" />
+                <span className="truncate">{isKm ? 'តម្លៃពិសេស' : 'Special Price'}</span>
               </span>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-            <span className={`font-display text-lg font-extrabold tabular-nums ${priceColor}`}>
+          <div className="mt-1 flex flex-wrap items-baseline gap-1">
+            <span className={`font-display text-base font-extrabold tabular-nums sm:text-lg ${priceColor}`}>
               {formatUsd(pkg.priceUsd)}
             </span>
             {pkg.originalPriceUsd && (
-              <span className="font-display text-[11px] tabular-nums text-[#64748b] line-through">
+              <span className="font-display text-[10.5px] tabular-nums text-[#64748b] line-through sm:text-[11px]">
                 {formatUsd(pkg.originalPriceUsd)}
               </span>
             )}

@@ -98,6 +98,7 @@ import { LuckySpinModal } from './components/LuckySpinModal';
 import { CouponCenterSection } from './components/CouponCenterSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -1781,19 +1782,19 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen bg-[#FFF9FB] text-[#2A1121]">
+    <div id="top" className="min-h-screen overflow-x-clip bg-[#FFF9FB] pb-[76px] text-[#2A1121] sm:pb-0">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Translucent Frosted-Glass Top Bar with Transparent HD Buttons */}
-      <header className="sticky top-0 z-40 border-b border-white/75 bg-gradient-to-r from-[#FFF0F6]/78 via-[#FFF9FB]/74 to-[#FFF0F6]/78 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(179,18,83,0.28)]">
-        <div className="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-3 px-3 sm:gap-6 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-white/75 bg-gradient-to-r from-[#FFF0F6]/86 via-[#FFF9FB]/82 to-[#FFF0F6]/86 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(179,18,83,0.28)]">
+        <div className="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
           {/* Zone 1: HD Logo + Wordmark */}
           <button
             type="button"
             onClick={goHome}
-            className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C9145C]"
+            className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C9145C] sm:gap-2"
           >
-            <SakuraLogoMark size={34} className="shrink-0 sm:h-9 sm:w-9" />
-            <span className="hd-wordmark font-display text-lg font-bold tracking-tight sm:text-xl">
+            <SakuraLogoMark size={30} className="shrink-0 sm:h-9 sm:w-9" />
+            <span className="hd-wordmark truncate font-display text-base font-bold tracking-tight sm:text-xl">
               Sakura TopUp
             </span>
           </button>
@@ -1842,16 +1843,16 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Language flag switcher + Wallet/History + Login/Profile (never overlaps on mobile!) */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Real SVG Flag Switcher */}
             <button
               type="button"
               data-testid="lang-switcher"
               onClick={() => setLocale((prev) => (prev === 'km' ? 'en' : 'km'))}
               aria-label={locale === 'km' ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}
-              className="btn-glass-top inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-[#6B1D42] whitespace-nowrap sm:px-3"
+              className="btn-glass-top inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 text-[11px] font-bold text-[#6B1D42] whitespace-nowrap sm:min-h-[40px] sm:gap-1.5 sm:px-3 sm:text-xs"
             >
-              {locale === 'km' ? <FlagCambodia className="h-3.5 w-5" /> : <FlagUK className="h-3.5 w-5" />}
+              {locale === 'km' ? <FlagCambodia className="h-3 w-4 sm:h-3.5 sm:w-5" /> : <FlagUK className="h-3 w-4 sm:h-3.5 sm:w-5" />}
               <span className="font-display">{locale === 'km' ? 'KM' : 'EN'}</span>
             </button>
 
@@ -1884,12 +1885,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenProfile('overview')}
-                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
+                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3 sm:text-xs ${
                   view === 'profile' ? 'btn-glass-top-active' : 'btn-glass-top text-[#2A1121]'
                 }`}
               >
-                <User className="h-3.5 w-3.5 text-[#C9145C]" />
-                <span className="max-w-[82px] truncate sm:max-w-[110px]">
+                <User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />
+                <span className="max-w-[68px] truncate sm:max-w-[110px]">
                   {activeUser.displayName}
                 </span>
               </button>
@@ -1898,9 +1899,9 @@ export default function App() {
                 type="button"
                 data-testid="header-login-btn"
                 onClick={() => setAuthModalOpen(true)}
-                className="btn-glass-top inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#9B134C] whitespace-nowrap sm:px-3.5"
+                className="btn-obsidian-chrome inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold whitespace-nowrap sm:min-h-[40px] sm:gap-1.5 sm:px-3.5 sm:text-xs"
               >
-                <LogIn className="h-3.5 w-3.5 text-[#C9145C]" />
+                <LogIn className="h-3.5 w-3.5 shrink-0 text-[#7dd3fc]" />
                 <span>{t.nav.login}</span>
               </button>
             )}
@@ -2013,52 +2014,57 @@ export default function App() {
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
 
-            {/* 1.5 Flash Sale Countdown + Quick Order Tracker + VIP & Reorder Action Bar */}
-            <div className="mx-auto mt-3 max-w-[1200px] px-3 sm:px-6">
-              <div className="card-hd-vip flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 sm:px-4">
-                <FlashSaleCountdown isKm={locale === 'km'} variant="compact" />
+            {/* 1.5 Flash Sale Countdown + Quick Order Tracker + VIP Action Bar */}
+            <div className="mx-auto mt-2.5 max-w-[1200px] px-3 sm:mt-3 sm:px-6">
+              <div className="card-hd-vip flex flex-col gap-2.5 rounded-2xl px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+                <div className="flex justify-center sm:justify-start">
+                  <FlashSaleCountdown isKm={locale === 'km'} variant="compact" />
+                </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="grid grid-cols-2 gap-2 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:pt-1">
                   <SnowIceButton
                     size="sm"
                     snowEnabled={christmasSnowEnabled}
                     data-testid="open-spin-btn"
                     onClick={() => setSpinOpen(true)}
+                    className="w-full justify-center px-2.5 text-[11px] sm:w-auto sm:px-3.5 sm:text-xs"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#0284c7]" />
-                    <span>{locale === 'km' ? 'កង់សំណាង & Check-in' : 'Lucky Spin'}</span>
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#0284c7]" />
+                    <span className="truncate">{locale === 'km' ? 'កង់សំណាង' : 'Lucky Spin'}</span>
                   </SnowIceButton>
 
                   <button
                     type="button"
                     data-testid="open-tracker-btn"
                     onClick={() => setTrackerOpen(true)}
-                    className="btn-hd-red-sky inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                    className="btn-hd-red-sky inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap"
                   >
-                    <PackageSearch className="h-3.5 w-3.5" />
-                    <span>{locale === 'km' ? 'តាមដាន Order (SK-ID)' : 'Track Order'}</span>
+                    <PackageSearch className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{locale === 'km' ? 'តាមដាន Order' : 'Track Order'}</span>
                   </button>
 
                   {orders.length > 0 && (
                     <button
                       type="button"
                       onClick={() => handleReorder(orders[0])}
-                      className="btn-hd-gold inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                      className="btn-hd-gold inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      <span>{locale === 'km' ? 'ទិញឡើងវិញ ១ ចុច' : 'Quick Reorder'}</span>
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{locale === 'km' ? 'ទិញឡើងវិញ' : 'Reorder'}</span>
                     </button>
                   )}
 
                   <button
                     type="button"
                     onClick={() => handleOpenProfile('overview')}
-                    className="btn-hd-sky-red inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold whitespace-nowrap"
+                    className={`btn-hd-sky-red inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap ${
+                      orders.length > 0 ? 'w-full' : 'col-span-2 w-full sm:col-span-1'
+                    }`}
                   >
-                    <Crown className="h-3.5 w-3.5" />
-                    <span>
+                    <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde047]" />
+                    <span className="truncate">
                       {locale === 'km'
-                        ? `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & ណែនាំមិត្ត`
+                        ? `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & មិត្ត`
                         : `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & Invite`}
                     </span>
                   </button>
@@ -2109,21 +2115,21 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Unified Clean Menu: All Products (no Gift Card) · Gift Cards · Telegram Gift & Fragment */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-y border-[#F4D2E2] py-2.5">
+              {/* Unified Clean Menu: crisp 2×2 grid on phones, inline row on desktop, distinct button styles */}
+              <div className="mt-4 grid grid-cols-2 gap-2 border-y border-[#F4D2E2] py-2.5 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   aria-pressed={!wishlistOnly}
                   onClick={() => setWishlistOnly(false)}
                   className={`${
                     !wishlistOnly ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#9B134C]'
-                  } inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold whitespace-nowrap shrink-0`}
+                  } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
                 >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  <span>
+                  <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
                     {locale === 'km'
-                      ? `ទំនិញទាំងអស់ (${allGridProducts.length})`
-                      : `All Products (${allGridProducts.length})`}
+                      ? `ទាំងអស់ (${allGridProducts.length})`
+                      : `All (${allGridProducts.length})`}
                   </span>
                 </button>
 
@@ -2132,11 +2138,11 @@ export default function App() {
                   aria-pressed={wishlistOnly}
                   onClick={() => setWishlistOnly((v) => !v)}
                   className={`${
-                    wishlistOnly ? 'btn-hd-red-sky' : 'btn-hd-sky-red'
-                  } inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold whitespace-nowrap shrink-0`}
+                    wishlistOnly ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
+                  } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
                 >
-                  <Heart className={`h-3.5 w-3.5 ${wishlistOnly ? 'fill-white' : ''}`} />
-                  <span>
+                  <Heart className={`h-3.5 w-3.5 shrink-0 ${wishlistOnly ? 'fill-white' : 'text-[#db2777]'}`} />
+                  <span className="truncate">
                     {locale === 'km'
                       ? `ចូលចិត្ត (${wishlistIds.length})`
                       : `Favorites (${wishlistIds.length})`}
@@ -2150,10 +2156,10 @@ export default function App() {
                     setView('gift_studio');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#9B134C] whitespace-nowrap shrink-0"
+                  className="btn-sunset-coral inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap"
                 >
-                  <Gift className="h-3.5 w-3.5 text-[#D81B68]" />
-                  <span>{locale === 'km' ? 'កាដូកាត' : 'Gift Cards'}</span>
+                  <Gift className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{locale === 'km' ? 'កាដូកាត' : 'Gift Cards'}</span>
                 </button>
 
                 <button
@@ -2163,23 +2169,23 @@ export default function App() {
                     setView('telegram_market');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#7DD3FC] bg-gradient-to-b from-[#F0F9FF] to-[#E0F2FE] px-4 text-xs font-bold text-[#0369A1] shadow-xs transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+                  className="btn-royal-violet inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap"
                 >
                   <TelegramLogoSvg className="h-4 w-4 shrink-0" />
-                  <span>
-                    {locale === 'km' ? 'Telegram Gift & Fragment' : 'Telegram Gift & Fragment'}
+                  <span className="truncate">
+                    {locale === 'km' ? 'TG Gift & Fragment' : 'TG Gift & Fragment'}
                   </span>
                 </button>
               </div>
 
-              {/* Ultra-compact tightly-packed x3 Product Grid (click anywhere on card -> Top-Up!) */}
+              {/* Balanced 2-col phone grid so Khmer titles & prices never squeeze; expands cleanly up to 6-col desktop */}
               {!catalogLoaded && products.length === 0 ? (
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="h-44 animate-pulse rounded-2xl border border-[#F3C8DB] bg-gradient-to-b from-white to-[#FFF4F8]"
+                      className="h-48 animate-pulse rounded-2xl border border-[#F3C8DB] bg-gradient-to-b from-white to-[#FFF4F8]"
                     />
                   ))}
                 </div>
@@ -2201,7 +2207,7 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-2.5 md:grid-cols-4 lg:grid-cols-6">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                   {(wishlistOnly
                     ? filteredProducts.filter((p) => wishlistIds.includes(p.id))
                     : filteredProducts
@@ -2217,7 +2223,7 @@ export default function App() {
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`${iceClass} group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
+                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
                       >
                         <button
                           type="button"
@@ -2244,7 +2250,7 @@ export default function App() {
                             <ProductArtwork product={product} muted={isOut} />
                             {(product.discountPercent ?? 0) > 0 && (
                               <span
-                                className={`absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 font-display text-[9px] font-bold text-white shadow-sm sm:text-[10px] ${
+                                className={`absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 font-display text-[10px] font-bold text-white shadow-sm ${
                                   iceTier === 'red' ? 'bg-[#E11D48]' : 'bg-[#6E455C]/85'
                                 }`}
                               >
@@ -2253,13 +2259,13 @@ export default function App() {
                             )}
                           </div>
 
-                          <div className="flex flex-1 flex-col p-2 sm:p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.3em] font-display text-[11px] font-bold leading-[1.28] text-[#2A1121] sm:text-xs">
+                          <div className="flex flex-1 flex-col p-2.5">
+                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-xs font-bold leading-[1.3] text-[#2A1121] break-words">
                               {product.title}
                             </h3>
 
-                            <div className="mt-1 flex items-center justify-between gap-1 text-[9px] sm:text-[10px]">
-                              <span className="font-display text-[11px] font-bold tabular-nums text-[#C9145C] sm:text-xs">
+                            <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
+                              <span className="font-display text-xs font-bold tabular-nums text-[#C9145C]">
                                 {formatUsd(minPrice)}
                               </span>
                               <span
@@ -2285,9 +2291,9 @@ export default function App() {
                             </div>
 
                             {!isOut && (
-                              <div className="mt-1.5 hidden w-full items-center justify-center gap-1 rounded-lg bg-[#D81B68] py-1 text-[10px] font-semibold text-white transition-colors group-hover:bg-[#B81457] sm:flex">
-                                <ShoppingCart className="h-2.5 w-2.5 shrink-0" />
-                                <span>{t.catalog.buyNow}</span>
+                              <div className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-[#D81B68] py-1.5 text-[10.5px] font-bold text-white shadow-xs transition-colors group-hover:bg-[#B81457] sm:py-1 sm:text-[10px]">
+                                <ShoppingCart className="h-3 w-3 shrink-0 sm:h-2.5 sm:w-2.5" />
+                                <span className="truncate">{t.catalog.buyNow}</span>
                               </div>
                             )}
                           </div>
@@ -2340,13 +2346,13 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-6 md:grid-cols-3">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-[#2A1121]">
+                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
                         {t.support.fastTitle}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
                         {t.support.fastDesc}
                       </p>
                     </div>
@@ -2354,16 +2360,16 @@ export default function App() {
                       src={MASCOT_SCOOTER_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-[#2A1121]">
+                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
                         {t.support.safeTitle}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
                         {t.support.safeDesc}
                       </p>
                     </div>
@@ -2371,16 +2377,16 @@ export default function App() {
                       src={MASCOT_WALLET_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3C8DB] bg-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-[#2A1121]">
+                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
                         {t.support.helpTitle}
                       </h3>
-                      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C]">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
                         {t.support.helpDesc}
                       </p>
                     </div>
@@ -2388,7 +2394,7 @@ export default function App() {
                       src={MASCOT_RECEIPT_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-20 w-20 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)]"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
                     />
                   </div>
                 </div>
@@ -2408,13 +2414,13 @@ export default function App() {
         <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
             <div className="max-w-lg space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <SakuraLogoMark size={30} />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <SakuraLogoMark size={30} className="shrink-0" />
                 <span className="hd-wordmark font-display text-lg font-bold">Sakura TopUp</span>
-                <span aria-hidden="true" className="text-[#D9A7BC]">
+                <span aria-hidden="true" className="hidden text-[#D9A7BC] sm:inline">
                   ·
                 </span>
-                <span className="text-xs text-[#6E455C]">
+                <span className="w-full text-xs text-[#6E455C] sm:w-auto">
                   {locale === 'km' ? siteConfig.footerNoteKm : siteConfig.footerNoteEn}
                 </span>
               </div>
@@ -2435,16 +2441,16 @@ export default function App() {
                 <KhqrRealLogo className="h-8" />
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                 <a
                   href={siteConfig.telegramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="footer-telegram-btn"
-                  className="btn-hd-secondary inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 text-xs font-bold text-[#0E5E8A] whitespace-nowrap"
+                  className="btn-neon-emerald inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold text-white sm:px-4"
                 >
                   <TelegramLogoSvg className="h-4 w-4 shrink-0" />
-                  <span>
+                  <span className="truncate">
                     {t.support.contactTelegram} ({siteConfig.telegramHandle})
                   </span>
                 </a>
@@ -2502,15 +2508,33 @@ export default function App() {
         onToast={showToast}
       />
 
+      {/* Sticky Frosted Mobile Bottom Navigation Dock */}
+      <MobileBottomNav
+        activeView={view}
+        orderCount={orders.length}
+        isSignedIn={Boolean(activeUser)}
+        isKm={locale === 'km'}
+        onHome={goHome}
+        onOpenTracker={() => setTrackerOpen(true)}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onOpenProfileOrLogin={() => {
+          if (activeUser) {
+            handleOpenProfile('overview');
+          } else {
+            setAuthModalOpen(true);
+          }
+        }}
+      />
+
       {/* Subtle Real Masked Live Purchase Ticker (only on storefront, hidden if 0 real orders) */}
       {view === 'store' && <LivePurchaseTicker isKm={locale === 'km'} />}
 
-      {/* Transient feedback toast positioned clear of top bar and full-page actions */}
+      {/* Transient feedback toast positioned clear of mobile bottom dock and top bar */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-5 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl border border-[#F0BDD3] bg-[#2A1121] px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_28px_-10px_rgba(42,17,33,0.45)] sm:right-6"
+          className="fixed right-3 bottom-[78px] z-[60] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#F0BDD3] bg-[#2A1121] px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_28px_-10px_rgba(42,17,33,0.45)] sm:right-6 sm:bottom-5 sm:max-w-md"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF85B8]" />
           <span className="truncate">{toastMessage}</span>

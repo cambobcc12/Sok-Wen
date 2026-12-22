@@ -1088,7 +1088,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
 
                 {/* TOP SECTION: SPECIAL DISCOUNT (SNOW-CAPPED TRANSPARENT BLUE ICE SHATTER!) */}
                 {specialPackages.length > 0 && (
-                  <div className="relative mb-5 overflow-hidden rounded-[24px] border-2 border-[#7DD3FC] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#F8FCFF] p-4 shadow-[0_16px_36px_-18px_rgba(14,165,233,0.55)]">
+                  <div className="relative mb-5 overflow-hidden rounded-[22px] border-2 border-[#7DD3FC] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#F8FCFF] p-3 shadow-[0_16px_36px_-18px_rgba(14,165,233,0.55)] sm:rounded-[24px] sm:p-4">
                     {/* Snow cap frost strip along top edge */}
                     <svg
                       aria-hidden="true"
@@ -1140,7 +1140,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="relative z-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="relative z-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                       {specialPackages.map((pkg, idx) => {
                         const tones = ['blue', 'red', 'white'] as const;
                         const tone = tones[idx % tones.length];
@@ -1178,7 +1178,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         </span>
                       </div>
                     )}
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                       {regularPackages.map((pkg, idx) => {
                         const active = pkg.id === selectedPackage.id;
                         const pct = getEffectiveDiscountPercent(

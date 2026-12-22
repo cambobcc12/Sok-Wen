@@ -1,7 +1,47 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  type Timestamp,
+} from 'firebase/firestore';
 import { MessageSquarePlus, Send, Star, Trophy } from 'lucide-react';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatUsd } from '../utils/storeLogic';
 import { SnowIceButton } from './SnowIceButton';
+
+const REVIEW_COOLDOWN_KEY = 'sakura_review_last_submit_ms';
+const REVIEW_COOLDOWN_MS = 10_000;
+
+function generateReviewId(): string {
+  const bytes = new Uint8Array(4);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return `RV-${Date.now()}-${hex}`;
+}
+
+function toIsoString(value: unknown): string {
+  if (typeof value === 'string' && value.trim()) return value;
+  if (value && typeof value === 'object' && 'toDate' in value) {
+    try {
+      return (value as Timestamp).toDate().toISOString();
+    } catch {
+      // ignore
+    }
+  }
+  return new Date().toISOString();
+}
 
 interface LeaderboardRow {
   rank: number;
@@ -51,6 +91,38 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   }, [defaultAuthor, author]);
 
   const loadData = useCallback(async () => {
+    const mergedMap = new Map<string, ReviewItem>();
+
+    // 1. Primary durable source: Firebase Firestore /reviews
+    try {
+      const q = query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(40));
+      const snap = await getDocs(q);
+      for (const docSnap of snap.docs) {
+        const d = docSnap.data() as Record<string, unknown>;
+        const id = typeof d.id === 'string' ? d.id : docSnap.id;
+        const revAuthor = typeof d.author === 'string' ? d.author.trim() : '';
+        const revComment = typeof d.comment === 'string' ? d.comment.trim() : '';
+        const revProduct = typeof d.productTitle === 'string' ? d.productTitle.trim() : 'Sakura TopUp';
+        const revRating =
+          typeof d.rating === 'number' && Number.isFinite(d.rating)
+            ? Math.max(1, Math.min(5, Math.round(d.rating)))
+            : 5;
+        if (!revAuthor || !revComment) continue;
+        const item: ReviewItem = {
+          id,
+          author: revAuthor,
+          productTitle: revProduct || 'Sakura TopUp',
+          rating: revRating,
+          comment: revComment,
+          createdAtIso: toIsoString(d.createdAt),
+        };
+        mergedMap.set(id, item);
+      }
+    } catch (err) {
+      console.error('Could not load Firestore reviews:', err);
+    }
+
+    // 2. Non-blocking leaderboard + legacy API review merge
     try {
       const [hRes, rRes] = await Promise.all([
         fetch('/api/community/highlights'),
@@ -61,15 +133,37 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         if (Array.isArray(hData.leaderboard)) setLeaderboard(hData.leaderboard);
       }
       if (rRes.ok) {
-        const rData = (await rRes.json()) as {
-          reviews?: ReviewItem[];
-          averageRating?: number;
-        };
-        if (Array.isArray(rData.reviews)) setReviews(rData.reviews);
-        if (typeof rData.averageRating === 'number') setAvgRating(rData.averageRating);
+        const rData = (await rRes.json()) as { reviews?: ReviewItem[] };
+        if (Array.isArray(rData.reviews)) {
+          const existingFingerprints = new Set(
+            Array.from(mergedMap.values()).map(
+              (r) => `${r.author.toLowerCase()}::${r.comment.trim().toLowerCase()}`,
+            ),
+          );
+          for (const legacy of rData.reviews) {
+            if (!legacy?.id || !legacy.author || !legacy.comment) continue;
+            const fp = `${legacy.author.toLowerCase()}::${legacy.comment.trim().toLowerCase()}`;
+            if (!mergedMap.has(legacy.id) && !existingFingerprints.has(fp)) {
+              mergedMap.set(legacy.id, legacy);
+              existingFingerprints.add(fp);
+            }
+          }
+        }
       }
     } catch {
       // non-blocking
+    }
+
+    const ordered = Array.from(mergedMap.values())
+      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso))
+      .slice(0, 40);
+    setReviews(ordered);
+    if (ordered.length > 0) {
+      const avg =
+        Math.round((ordered.reduce((sum, r) => sum + r.rating, 0) / ordered.length) * 10) / 10;
+      setAvgRating(avg);
+    } else {
+      setAvgRating(0);
     }
   }, []);
 
@@ -80,36 +174,96 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    setSubmitting(true);
+
+    const cleanAuthor = author.trim().slice(0, 40);
+    const cleanProduct = (productTitle.trim() || 'Sakura TopUp').slice(0, 80);
+    const cleanComment = comment.trim().slice(0, 280);
+    const cleanRating = Math.max(1, Math.min(5, Math.round(rating)));
+
+    if (cleanAuthor.length < 2 || cleanComment.length < 4) {
+      onToast?.(
+        isKm
+          ? 'សូមបញ្ចូលឈ្មោះ (យ៉ាងតិច ២ តួ) និងមតិយោបល់ (យ៉ាងតិច ៤ តួ)។'
+          : 'Please enter a name (2+ chars) and review comment (4+ chars).',
+      );
+      return;
+    }
+
     try {
-      const res = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ author, productTitle, rating, comment }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        review?: ReviewItem;
-        messageKm?: string;
-        messageEn?: string;
-      };
-      if (!res.ok || !data.ok) {
+      const lastMs = Number(window.localStorage.getItem(REVIEW_COOLDOWN_KEY) || '0');
+      if (Number.isFinite(lastMs) && Date.now() - lastMs < REVIEW_COOLDOWN_MS) {
         onToast?.(
-          (isKm ? data.messageKm : data.messageEn) ||
-            (isKm ? 'មិនអាចផ្ញើមតិបានទេ។' : 'Could not submit review.'),
+          isKm
+            ? 'សូមរង់ចាំបន្តិចមុននឹងផ្ញើមតិយោបល់ម្តងទៀត។'
+            : 'Please wait a moment before posting another review.',
         );
         return;
       }
-      if (data.review) {
-        setReviews((prev) => [data.review!, ...prev]);
+    } catch {
+      // ignore storage errors
+    }
+
+    setSubmitting(true);
+    const reviewId = generateReviewId();
+    const optimisticReview: ReviewItem = {
+      id: reviewId,
+      author: cleanAuthor,
+      productTitle: cleanProduct,
+      rating: cleanRating,
+      comment: cleanComment,
+      createdAtIso: new Date().toISOString(),
+    };
+
+    try {
+      await setDoc(doc(db, 'reviews', reviewId), {
+        id: reviewId,
+        author: cleanAuthor,
+        productTitle: cleanProduct,
+        rating: cleanRating,
+        comment: cleanComment,
+        createdAt: serverTimestamp(),
+      });
+
+      try {
+        window.localStorage.setItem(REVIEW_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // ignore
       }
+
+      // Non-blocking backup to Express server store
+      void fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          author: cleanAuthor,
+          productTitle: cleanProduct,
+          rating: cleanRating,
+          comment: cleanComment,
+        }),
+      }).catch(() => undefined);
+
+      setReviews((prev) => {
+        const next = [optimisticReview, ...prev.filter((r) => r.id !== reviewId)].slice(0, 40);
+        const avg = Math.round((next.reduce((sum, r) => sum + r.rating, 0) / next.length) * 10) / 10;
+        setAvgRating(avg);
+        return next;
+      });
       setComment('');
       setRating(5);
       setShowForm(false);
-      onToast?.(isKm ? 'អរគុណសម្រាប់ការវាយតម្លៃ!' : 'Thanks for your review!');
+      onToast?.(isKm ? 'អរគុណ! មតិយោបល់របស់អ្នកត្រូវបានរក្សាទុកជាអចិន្ត្រៃយ៍។' : 'Thanks! Your review has been saved.');
       void loadData();
-    } catch {
-      onToast?.(isKm ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។' : 'Could not reach server.');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.CREATE, `reviews/${reviewId}`);
+      } catch {
+        // logged structured error above
+      }
+      onToast?.(
+        isKm
+          ? 'មិនអាចរក្សាទុកមតិយោបល់បានទេ។ សូមព្យាយាមម្តងទៀត។'
+          : 'Could not save review right now. Please try again.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -120,20 +274,20 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
       aria-label={isKm ? 'តារាង Top-Up និងមតិយោបល់ភ្ញៀវ' : 'Leaderboard & Customer Reviews'}
       className="mx-auto max-w-[1200px] px-3 pb-8 sm:px-6"
     >
-      <div className="card-hd-frost rounded-[28px] p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="card-hd-frost rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-6">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => setTab('reviews')}
               className={`${
-                tab === 'reviews' ? 'btn-hd-red-sky' : 'btn-hd-secondary text-[#0369a1]'
-              } inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold whitespace-nowrap`}
+                tab === 'reviews' ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
+              } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
             >
-              <Star className="h-3.5 w-3.5" />
-              <span>
+              <Star className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
                 {isKm
-                  ? `មតិយោបល់ភ្ញៀវ (${reviews.length})`
+                  ? `មតិភ្ញៀវ (${reviews.length})`
                   : `Reviews (${reviews.length})`}
               </span>
             </button>
@@ -142,16 +296,21 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
               type="button"
               onClick={() => setTab('leaderboard')}
               className={`${
-                tab === 'leaderboard' ? 'btn-hd-sky-red' : 'btn-hd-secondary text-[#9f1239]'
-              } inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold whitespace-nowrap`}
+                tab === 'leaderboard' ? 'btn-hd-sky-red' : 'btn-hd-secondary text-[#0369a1]'
+              } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
             >
-              <Trophy className="h-3.5 w-3.5" />
-              <span>{isKm ? 'តារាង Top-Up កំពូល' : 'Top Buyers'}</span>
+              <Trophy className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{isKm ? 'Top Buyers' : 'Top Buyers'}</span>
             </button>
           </div>
 
           {tab === 'reviews' && (
-            <SnowIceButton size="sm" snowEnabled={snowEnabled} onClick={() => setShowForm((v) => !v)}>
+            <SnowIceButton
+              size="sm"
+              snowEnabled={snowEnabled}
+              onClick={() => setShowForm((v) => !v)}
+              className="w-full justify-center sm:w-auto"
+            >
               <MessageSquarePlus className="h-3.5 w-3.5 text-[#e11d48]" />
               <span>{isKm ? 'ដាក់មតិយោបល់' : 'Write Review'}</span>
             </SnowIceButton>

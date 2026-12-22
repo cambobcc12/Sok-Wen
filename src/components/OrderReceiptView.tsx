@@ -134,7 +134,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
   return (
     <div
       data-testid="order-receipt"
-      className="mx-auto max-w-xl rounded-[30px] border border-[#F3C4D8] bg-white p-6 text-center shadow-[0_20px_50px_-24px_rgba(179,18,83,0.3)] sm:p-9"
+      className="mx-auto max-w-xl rounded-[24px] border border-[#F3C4D8] bg-white p-4 text-center shadow-[0_20px_50px_-24px_rgba(179,18,83,0.3)] sm:rounded-[30px] sm:p-9"
     >
       <div className="relative mx-auto flex w-fit items-center justify-center">
         <img

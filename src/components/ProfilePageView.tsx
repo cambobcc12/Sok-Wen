@@ -190,64 +190,64 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       </div>
 
       {/* Hero Profile + Wallet Card */}
-      <div className="overflow-hidden rounded-[30px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-6 shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] sm:p-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-4">
+      <div className="overflow-hidden rounded-[24px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-4 shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] sm:rounded-[30px] sm:p-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             <SafeAvatar
               src={user.photoUrl}
               telegramHandle={user.provider === 'telegram' ? user.email : null}
               alt={user.displayName}
-              className="h-16 w-16 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
+              className="h-14 w-14 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
               fallback={
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
                   {user.provider === 'telegram' ? (
-                    <TelegramLogoSvg className="h-9 w-9" />
+                    <TelegramLogoSvg className="h-8 w-8 sm:h-9 sm:w-9" />
                   ) : (
-                    <User className="h-8 w-8" />
+                    <User className="h-7 w-7 sm:h-8 sm:w-8" />
                   )}
                 </div>
               }
             />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#8C1D4E]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8C1D4E] sm:text-xs">
                 {user.provider === 'google' ? (
-                  <GoogleLogoSvg className="h-4 w-4" />
+                  <GoogleLogoSvg className="h-4 w-4 shrink-0" />
                 ) : (
-                  <TelegramLogoSvg className="h-4 w-4" />
+                  <TelegramLogoSvg className="h-4 w-4 shrink-0" />
                 )}
-                <span>
+                <span className="truncate">
                   {user.provider === 'google'
                     ? t.profile.providerGoogle
                     : t.profile.providerTelegram}
                 </span>
               </div>
-              <h1 className="mt-1 truncate font-display text-2xl font-bold text-[#2A1121]">
+              <h1 className="mt-0.5 truncate font-display text-xl font-bold text-[#2A1121] sm:mt-1 sm:text-2xl">
                 {user.displayName}
               </h1>
               <p className="truncate text-xs text-[#6E455C]">{user.email}</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 rounded-[24px] border border-white/80 bg-white/75 p-4 backdrop-blur-md sm:gap-4 sm:px-6">
+          <div className="grid grid-cols-2 items-center gap-3 rounded-[20px] border border-white/80 bg-white/80 p-3.5 backdrop-blur-md sm:flex sm:flex-wrap sm:gap-4 sm:rounded-[24px] sm:px-6 sm:py-4">
             <img
               src={MASCOT_WALLET_URL}
               alt=""
               aria-hidden="true"
               className="animate-mascot-bob hidden h-16 w-auto shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.18)] sm:block"
             />
-            <div>
+            <div className="min-w-0">
               <div className="text-[11px] font-semibold text-[#7B4D66]">
                 {t.profile.availableBalance}
               </div>
               <div
                 data-testid="wallet-balance-display"
-                className="font-display text-3xl font-bold tabular-nums text-[#C9145C]"
+                className="font-display text-2xl font-bold tabular-nums text-[#C9145C] sm:text-3xl"
               >
                 {formatUsd(user.walletBalanceUsd)}
               </div>
             </div>
-            <div className="h-10 w-px bg-[#F2C8DA]" aria-hidden="true" />
-            <div>
+            <div className="hidden h-10 w-px bg-[#F2C8DA] sm:block" aria-hidden="true" />
+            <div className="min-w-0 border-l border-[#F2C8DA] pl-3 sm:border-l-0 sm:pl-0">
               <div className="text-[11px] font-semibold text-[#7B4D66]">
                 {t.profile.ordersCountLabel}
               </div>
@@ -259,35 +259,35 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
         </div>
 
         {/* Dedicated Menu Tabs: Deposit Funds / Profile Overview */}
-        <div className="mt-6 flex flex-wrap gap-2.5">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2.5">
           <button
             type="button"
             onClick={() => setTab('deposit')}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold whitespace-nowrap transition-all ${
-              tab === 'deposit' ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+            className={`inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-bold transition-all sm:min-h-[44px] sm:px-5 sm:text-sm sm:whitespace-nowrap ${
+              tab === 'deposit' ? 'btn-neon-emerald text-white' : 'btn-glass-top text-[#0f766e]'
             }`}
           >
-            <Plus className="h-4 w-4" />
-            <span>{t.profile.depositBtn}</span>
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t.profile.depositBtn}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('overview')}
-            className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold whitespace-nowrap transition-all ${
-              tab === 'overview' ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+            className={`inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-bold transition-all sm:min-h-[44px] sm:px-5 sm:text-sm sm:whitespace-nowrap ${
+              tab === 'overview' ? 'btn-royal-violet text-white' : 'btn-glass-top text-[#6d28d9]'
             }`}
           >
-            <Wallet className="h-4 w-4" />
-            <span>{t.profile.title}</span>
+            <Wallet className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t.profile.title}</span>
           </button>
           {isAdmin && onOpenAdmin && (
             <button
               type="button"
               data-testid="open-admin-btn"
               onClick={onOpenAdmin}
-              className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#9B134C] whitespace-nowrap transition-all"
+              className="btn-obsidian-chrome col-span-2 inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-xs font-bold transition-all sm:col-span-1 sm:min-h-[44px] sm:px-5 sm:text-sm sm:whitespace-nowrap"
             >
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>{t.profile.adminPanelBtn}</span>
             </button>
           )}

@@ -56,17 +56,17 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
           />
         )}
 
-        {/* Measured light blush scrim for guaranteed AA Khmer legibility */}
+        {/* Measured light blush scrim for guaranteed AA Khmer legibility on every phone */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#FFF7FA]/96 via-[#FFF2F7]/92 to-[#FFF2F7]/38 sm:via-[#FFF2F7]/78 sm:to-[#FFF2F7]/15"
+          className="absolute inset-0 bg-gradient-to-r from-[#FFF7FA]/98 via-[#FFF2F7]/94 to-[#FFF2F7]/72 sm:via-[#FFF2F7]/80 sm:to-[#FFF2F7]/18"
         />
 
-        <div className="relative z-10 flex min-h-[146px] flex-col justify-between p-4 sm:min-h-[192px] sm:p-6 lg:min-h-[218px] lg:p-8">
-          <div className="max-w-lg">
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-medium text-[#8C1D4E] sm:mb-2 sm:text-xs">
+        <div className="relative z-10 flex min-h-[152px] flex-col justify-between p-3.5 sm:min-h-[192px] sm:p-6 lg:min-h-[218px] lg:p-8">
+          <div className="max-w-lg min-w-0">
+            <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-semibold text-[#8C1D4E] sm:mb-2 sm:text-xs">
               <Tag className="h-3 w-3 shrink-0" />
-              <span>{current.kicker}</span>
+              <span className="min-w-0 break-words">{current.kicker}</span>
               <span aria-hidden="true">·</span>
               <span className="font-display font-bold tabular-nums text-[#C9145C]">
                 {t.promo.discountPrefix} {current.discountText}
@@ -74,13 +74,13 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
             </div>
 
             <h1
-              className="font-display text-[clamp(1rem,2.4vw,1.85rem)] font-bold leading-[1.32] tracking-tight text-[#2A1121]"
+              className="font-display text-[clamp(0.98rem,2.4vw,1.85rem)] font-bold leading-[1.34] tracking-tight text-[#2A1121] break-words"
               style={{ textWrap: 'balance' }}
             >
               {current.headline}
             </h1>
 
-            <p className="mt-1.5 line-clamp-2 max-w-md text-[11px] leading-[1.5] text-[#5C3147] sm:mt-2 sm:text-xs">
+            <p className="mt-1.5 line-clamp-2 max-w-md text-[11px] leading-[1.55] text-[#4a2438] sm:mt-2 sm:text-xs">
               {current.description}
             </p>
 
@@ -88,7 +88,7 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
               <button
                 type="button"
                 onClick={() => onClaimPromo(current)}
-                className="btn-hd-primary inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-[11px] font-semibold text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[38px] sm:px-4 sm:text-xs"
+                className="btn-sunset-coral inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-[11px] font-extrabold text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[40px] sm:px-4 sm:text-xs"
               >
                 <span>{current.ctaLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" />
@@ -97,18 +97,18 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
               <button
                 type="button"
                 onClick={() => handleCopyCode(current.promoCode)}
-                className="btn-glass-top inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11px] font-semibold text-[#7D1844] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[38px] sm:px-3.5"
+                className="btn-sakura-jelly inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11px] font-bold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[40px] sm:px-3.5"
               >
-                <span className="font-mono text-[10px] font-semibold tracking-wider sm:text-[11px]">
+                <span className="font-mono text-[10px] font-extrabold tracking-wider sm:text-[11px]">
                   {current.promoCode}
                 </span>
                 {copiedCode === current.promoCode ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#0D7A56]" />
-                    <span className="text-[10px] text-[#0D7A56]">{t.promo.copied}</span>
+                    <Check className="h-3.5 w-3.5 text-[#047857]" />
+                    <span className="text-[10px] text-[#047857]">{t.promo.copied}</span>
                   </>
                 ) : (
-                  <Copy className="h-3.5 w-3.5 text-[#C9145C]" />
+                  <Copy className="h-3.5 w-3.5 text-[#be185d]" />
                 )}
               </button>
             </div>

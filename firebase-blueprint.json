@@ -450,6 +450,50 @@
         "paymentMethod",
         "createdAt"
       ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Public non-PII customer product review persisted permanently in Firestore",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "productTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating integer between 1 and 5"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "author",
+        "productTitle",
+        "rating",
+        "comment",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -476,6 +520,10 @@
     "/giftCards/{giftId}": {
       "schema": { "$ref": "#/entities/GiftCard" },
       "description": "Immutable shareable romantic gift cards readable strictly by exact unguessable ID (no listing)"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public customer reviews readable by everyone, validated creation, admin-only moderation"
     }
   }
 }

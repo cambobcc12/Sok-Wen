@@ -178,17 +178,17 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="card-hd-vip relative w-full max-w-md overflow-hidden rounded-[28px] p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EF233C] to-[#F59E0B] text-white shadow-[0_6px_14px_-4px_rgba(220,20,60,0.55)]">
-              <PackageSearch className="h-5 w-5" />
+      <div className="card-hd-vip relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[24px] p-4 sm:rounded-[28px] sm:p-6">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EF233C] to-[#F59E0B] text-white shadow-[0_6px_14px_-4px_rgba(220,20,60,0.48)] sm:h-10 sm:w-10">
+              <PackageSearch className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-[#2A1121]">
+            <div className="min-w-0">
+              <h2 className="font-display text-base font-extrabold text-[#2A1121] sm:text-lg">
                 {isKm ? 'តាមដាន Order តាម ID' : 'Track Order by ID'}
               </h2>
-              <p className="text-[11px] text-[#6E455C]">
+              <p className="text-[11px] leading-snug text-[#6E455C]">
                 {isKm
                   ? 'ពិនិត្យស្ថានភាព SK-XXXX ភ្លាមៗដោយមិនចាំបាច់ចូលគណនី'
                   : 'Check any SK-XXXX order status instantly without logging in'}
@@ -210,23 +210,23 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
             e.preventDefault();
             void handleTrack(queryId);
           }}
-          className="mt-4 flex gap-2"
+          className="mt-4 flex flex-col gap-2 sm:flex-row"
         >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#B91C1C]" />
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#D97706]" />
             <input
               type="text"
               value={queryId}
               onChange={(e) => setQueryId(e.target.value.toUpperCase())}
               placeholder="SK-1234"
               aria-label={isKm ? 'លេខ Order ID' : 'Order ID'}
-              className="min-h-[44px] w-full rounded-2xl border border-[#F59E0B]/60 bg-white pr-3 pl-9 font-mono text-sm font-bold uppercase text-[#2A1121] placeholder:text-[#B48A9E] focus:border-[#DC2626] focus:outline-none focus:ring-2 focus:ring-[#FACC15]/40"
+              className="min-h-[44px] w-full rounded-2xl border border-[#F59E0B]/60 bg-white pr-3 pl-9 font-mono text-sm font-bold uppercase text-[#2A1121] placeholder:text-[#B48A9E] focus:border-[#DC2626] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/30"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="btn-hd-red-gold inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap disabled:opacity-60"
+            className="btn-hd-red-gold inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-4 text-xs font-extrabold whitespace-nowrap disabled:opacity-60"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             <span>{isKm ? 'ពិនិត្យ' : 'Track'}</span>

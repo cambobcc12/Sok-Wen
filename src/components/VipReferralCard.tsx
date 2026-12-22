@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   computeClaimableCashback,
+  computeReferralMilestone,
   computeVipStatus,
   formatUsd,
   generateReferralCode,
@@ -23,6 +24,7 @@ interface VipReferralCardProps {
   user: UserProfileData;
   orders: OrderRecord[];
   claimedOrderIds: string[];
+  referralCount?: number;
   referredByCode?: string | null;
   isKm: boolean;
   snowEnabled?: boolean;
@@ -34,6 +36,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
   user,
   orders,
   claimedOrderIds,
+  referralCount = 0,
   referredByCode,
   isKm,
   snowEnabled = true,
@@ -51,6 +54,10 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
   const referralCode = useMemo(
     () => generateReferralCode(user.uid || user.email),
     [user.uid, user.email],
+  );
+  const referralMilestone = useMemo(
+    () => computeReferralMilestone(referralCount),
+    [referralCount],
   );
   const referralUrl = useMemo(() => {
     if (typeof window === 'undefined') return `?ref=${referralCode}`;
@@ -209,8 +216,8 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
                 </h2>
                 <p className="text-[11px] font-semibold text-[#B45309]">
                   {isKm
-                    ? 'ទទួលបាន Bonus $0.50 រាល់មិត្តទិញបានសម្រេច'
-                    : 'Earn $0.50 bonus when a friend completes an order'}
+                    ? 'ណែនាំមិត្តបាន 10 នាក់ ទទួលបាន Bonus $0.50 / 10 នាក់'
+                    : 'Earn $0.50 bonus for every 10 referred friends'}
                 </p>
               </div>
             </div>
@@ -220,10 +227,44 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
             </span>
           </div>
 
+          {/* 10-Friend Milestone Progress */}
+          <div className="mt-4 space-y-1.5 rounded-2xl border border-[#F59E0B]/40 bg-white/85 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5C3147]">
+              <span>
+                {isKm ? 'មិត្តដែលបានណែនាំ:' : 'Friends referred:'}{' '}
+                <strong className="font-display tabular-nums text-[#2A1121]">
+                  {referralMilestone.referredCount}
+                </strong>{' '}
+                <span className="text-[11px] text-[#B45309]">
+                  ({referralMilestone.progressInCurrentTier}/{referralMilestone.friendsPerBonus})
+                </span>
+              </span>
+              <span className="font-display text-xs font-extrabold tabular-nums text-[#059669]">
+                {isKm
+                  ? `Bonus សរុប: ${formatUsd(referralMilestone.earnedBonusUsd)}`
+                  : `Total bonus: ${formatUsd(referralMilestone.earnedBonusUsd)}`}
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#FDE68A]/55 p-0.5 shadow-inner">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#F59E0B] via-[#FACC15] to-[#EF233C] transition-all duration-500"
+                style={{ width: `${Math.max(4, referralMilestone.progressPercent)}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#7B4D66]">
+              <span>
+                {isKm
+                  ? `នៅខ្វះ ${referralMilestone.remainingToNext} នាក់ទៀត ទទួលបាន +$0.50`
+                  : `${referralMilestone.remainingToNext} more friends to earn +$0.50`}
+              </span>
+              <span className="text-[#B91C1C]">$0.50 / 10</span>
+            </div>
+          </div>
+
           <p className="mt-3 text-xs leading-relaxed text-[#6E455C]">
             {isKm
-              ? 'ចែករំលែកលីងខាងក្រោមទៅមិត្តភក្តិ។ ពេលមិត្តចូលតាមលីងនេះ ហើយទិញទំនិញលើ Sakura TopUp ប្រព័ន្ធនឹងកត់ត្រាការណែនាំរបស់អ្នក។'
-              : 'Share your invite link below. When friends visit using your link and purchase on Sakura TopUp, the referral is attributed to you.'}
+              ? 'ចែករំលែកលីងខាងក្រោមទៅមិត្តភក្តិ។ រាល់ពេលអ្នកណែនាំមិត្តបានគ្រប់ 10 នាក់ អ្នកនឹងទទួលបាន Bonus $0.50 ក្នុង 10 នាក់។'
+              : 'Share your invite link below. For every 10 friends who join via your link and purchase, you earn a $0.50 bonus.'}
           </p>
 
           {referredByCode && (

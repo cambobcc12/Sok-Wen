@@ -1051,6 +1051,40 @@ export function generateReferralCode(seed: string): string {
   return `SKREF-${code}`;
 }
 
+export const REFERRAL_FRIENDS_PER_BONUS = 10;
+export const REFERRAL_BONUS_USD_PER_MILESTONE = 0.5;
+
+export interface ReferralMilestoneStatus {
+  referredCount: number;
+  friendsPerBonus: number;
+  bonusPerMilestoneUsd: number;
+  completedMilestones: number;
+  earnedBonusUsd: number;
+  progressInCurrentTier: number;
+  remainingToNext: number;
+  progressPercent: number;
+}
+
+export function computeReferralMilestone(referredCount: number): ReferralMilestoneStatus {
+  const safeCount = Math.max(0, Math.floor(Number.isFinite(referredCount) ? referredCount : 0));
+  const completedMilestones = Math.floor(safeCount / REFERRAL_FRIENDS_PER_BONUS);
+  const earnedBonusUsd = Math.round(completedMilestones * REFERRAL_BONUS_USD_PER_MILESTONE * 100) / 100;
+  const progressInCurrentTier = safeCount % REFERRAL_FRIENDS_PER_BONUS;
+  const remainingToNext = REFERRAL_FRIENDS_PER_BONUS - progressInCurrentTier;
+  const progressPercent = Math.round((progressInCurrentTier / REFERRAL_FRIENDS_PER_BONUS) * 100);
+
+  return {
+    referredCount: safeCount,
+    friendsPerBonus: REFERRAL_FRIENDS_PER_BONUS,
+    bonusPerMilestoneUsd: REFERRAL_BONUS_USD_PER_MILESTONE,
+    completedMilestones,
+    earnedBonusUsd,
+    progressInCurrentTier,
+    remainingToNext,
+    progressPercent,
+  };
+}
+
 export const FLASH_SALE_CYCLE_MS = 6 * 60 * 60 * 1000; // rolling 6-hour window
 
 export function getFlashSaleEndTimestamp(nowMs: number = Date.now()): number {

@@ -408,6 +408,44 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    // Validation blueprint: Public Customer Review
+    function isValidReview(data, reviewId) {
+      return data.keys().hasAll([
+          'id',
+          'author',
+          'productTitle',
+          'rating',
+          'comment',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'author',
+          'productTitle',
+          'rating',
+          'comment',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == reviewId
+        && data.id.size() >= 8
+        && data.id.size() <= 64
+        && isValidId(data.id)
+        && data.author is string
+        && data.author.size() >= 2
+        && data.author.size() <= 40
+        && data.productTitle is string
+        && data.productTitle.size() >= 1
+        && data.productTitle.size() <= 80
+        && data.rating is number
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() >= 4
+        && data.comment.size() <= 280
+        && data.createdAt is timestamp;
+    }
+
     // Public catalog products (anyone can read; only verified allowlisted admins can write/lock/delete)
     match /products/{productId} {
       allow get: if isValidId(productId);
@@ -432,6 +470,22 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isSignedIn() && isValidId(giftId) && giftId.size() >= 8 && isValidGiftCard(incoming(), giftId);
       allow update, delete: if false;
+    }
+
+    // Public customer reviews (non-PII): anyone can read and submit validated reviews; only verified admins can edit/delete
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && reviewId.size() >= 8;
+      allow list: if true;
+      allow create: if isValidId(reviewId)
+        && reviewId.size() >= 8
+        && isValidReview(incoming(), reviewId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reviewId)
+        && isValidReview(incoming(), reviewId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(reviewId);
     }
 
     // Owner-only private user profile & wallet balance (PII strictly isolated)

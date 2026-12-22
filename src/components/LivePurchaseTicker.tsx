@@ -58,7 +58,7 @@ export const LivePurchaseTicker: React.FC<LivePurchaseTickerProps> = ({ isKm }) 
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-3 z-30 flex max-w-[270px] items-center gap-2.5 rounded-2xl border border-[#7dd3fc] bg-white/92 px-3 py-2 shadow-[0_12px_28px_-10px_rgba(14,165,233,0.45),0_0_14px_-6px_rgba(225,29,72,0.35)] backdrop-blur-md sm:left-5"
+      className="fixed bottom-[76px] left-3 z-30 flex max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-2xl border border-[#7dd3fc] bg-white/95 px-3 py-2 shadow-[0_12px_28px_-10px_rgba(14,165,233,0.45),0_0_14px_-6px_rgba(225,29,72,0.35)] backdrop-blur-md sm:bottom-4 sm:left-5 sm:max-w-[270px]"
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#e11d48] to-[#0ea5e9] text-white">
         <ShoppingBag className="h-3.5 w-3.5" />

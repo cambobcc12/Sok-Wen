@@ -53,18 +53,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
             return (
               <div
                 key={code}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#38bdf8]/80 bg-white/95 px-3.5 py-3 shadow-[0_6px_14px_-10px_rgba(14,165,233,0.45)]"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-dashed border-[#38bdf8]/80 bg-white/95 px-3 py-2.5 shadow-[0_6px_14px_-10px_rgba(14,165,233,0.45)] sm:flex-nowrap sm:px-3.5 sm:py-3"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#e11d48]">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#e11d48] break-all">
                       {code}
                     </span>
                     <span className="rounded-md bg-[#e0f2fe] px-1.5 py-0.5 font-display text-[10px] font-extrabold text-[#0369a1]">
                       -{promo.discountPercent}%
                     </span>
                   </div>
-                  <div className="mt-0.5 truncate text-[11px] font-semibold text-[#475569]">
+                  <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[#475569] break-words sm:truncate">
                     {promo.label} · {isKm ? 'ចាប់ពី' : 'Min'} {formatUsd(promo.minUsd)}
                   </div>
                 </div>
@@ -72,7 +72,7 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
                   type="button"
                   onClick={() => onClaimCode(code)}
                   className={`${
-                    isClaimed ? 'btn-hd-sky-red' : 'btn-hd-red-sky'
+                    isClaimed ? 'btn-hd-gold' : 'btn-neon-emerald'
                   } inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap`}
                 >
                   {isClaimed ? (
