@@ -39,7 +39,7 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
       aria-label="ផ្ទាំងប្រូម៉ូសិនចុះតម្លៃ"
       className="mx-auto max-w-[1200px] px-3 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7CADB] shadow-[0_12px_30px_-18px_rgba(179,18,83,0.3)] sm:rounded-3xl">
+      <div className="relative overflow-hidden rounded-2xl border border-[#EDD3DF] bg-gradient-to-br from-[#FFF8FB] via-[#FCECF2] to-[#F7DAE7] shadow-[0_18px_42px_-24px_rgba(42,17,33,0.3)] sm:rounded-[26px]">
         {/* Background HD promotional artwork */}
         {!isImageBroken && (
           <img
@@ -56,10 +56,10 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
           />
         )}
 
-        {/* Measured light blush scrim for guaranteed AA Khmer legibility on every phone */}
+        {/* Silky rose-pearl scrim for crisp AA Khmer legibility while keeping photography rich */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#FFF7FA]/98 via-[#FFF2F7]/94 to-[#FFF2F7]/72 sm:via-[#FFF2F7]/80 sm:to-[#FFF2F7]/18"
+          className="absolute inset-0 bg-gradient-to-r from-[#FFF9FB]/97 via-[#FFF5F8]/92 to-[#FFF5F8]/72 sm:via-[#FFF5F8]/80 sm:to-[#2A1121]/8"
         />
 
         <div className="relative z-10 flex min-h-[152px] flex-col justify-between p-3.5 sm:min-h-[192px] sm:p-6 lg:min-h-[218px] lg:p-8">

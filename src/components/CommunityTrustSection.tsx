@@ -321,11 +321,11 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         {tab === 'reviews' && (
           <div className="mt-4">
             {reviews.length > 0 && avgRating > 0 && (
-              <div className="mb-3 inline-flex items-center gap-2 rounded-xl border border-[#7dd3fc]/70 bg-white px-3 py-1.5 text-xs font-bold text-[#0c4a6e]">
+              <div className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1121]">
                 <Star className="h-3.5 w-3.5 fill-[#facc15] text-[#eab308]" />
-                <span className="font-display text-sm tabular-nums">{avgRating.toFixed(1)}/5.0</span>
-                <span className="text-[#64748b]">
-                  ({reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'})
+                <span className="font-display text-sm font-bold tabular-nums">{avgRating.toFixed(1)}/5.0</span>
+                <span className="text-[#6E455C]">
+                  · {reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'}
                 </span>
               </div>
             )}
@@ -414,7 +414,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             )}
 
             {reviews.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#7dd3fc] bg-white/80 p-6 text-center text-xs text-[#475569]">
+              <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
                 {isKm
                   ? 'មិនទាន់មានមតិយោបល់នៅឡើយទេ — ក្លាយជាអ្នកវាយតម្លៃដំបូងគេ!'
                   : 'No reviews yet — be the first to share your experience!'}
@@ -424,7 +424,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 {reviews.slice(0, 6).map((rev) => (
                   <article
                     key={rev.id}
-                    className="rounded-2xl border border-[#bae6fd] bg-white/95 p-3.5 shadow-xs"
+                    className="rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] p-3.5 transition-colors hover:border-[#E2B0C7]"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs font-extrabold text-[#2A1121]">

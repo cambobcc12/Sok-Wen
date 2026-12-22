@@ -1799,16 +1799,18 @@ export default function App() {
             </span>
           </button>
 
-          {/* Zone 2: Transparent frosted-glass nav links (Desktop) */}
+          {/* Zone 2: Clean typographic nav links (Desktop) */}
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-2 lg:flex"
+            className="hidden items-center gap-6 lg:flex"
           >
             <button
               type="button"
               onClick={goHome}
-              className={`min-h-[38px] cursor-pointer rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
-                view === 'store' ? 'btn-glass-top-active' : 'btn-glass-top text-[#5C3147]'
+              className={`cursor-pointer py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                view === 'store'
+                  ? 'border-b-2 border-[#C9145C] text-[#2A1121]'
+                  : 'text-[#6E455C] hover:text-[#C9145C]'
               }`}
             >
               {t.nav.home}
@@ -1818,7 +1820,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
             >
               {t.nav.promos}
             </a>
@@ -1827,7 +1829,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
             >
               {t.nav.catalog}
             </a>
@@ -1836,7 +1838,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="btn-glass-top inline-flex min-h-[38px] items-center rounded-xl px-3.5 text-xs font-semibold text-[#5C3147] whitespace-nowrap shrink-0"
+              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
             >
               {t.nav.support}
             </a>

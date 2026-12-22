@@ -25,23 +25,23 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
     >
       <div className="card-hd-frost rounded-[24px] p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#e11d48] to-[#0ea5e9] text-white shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
               <Ticket className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base">
+              <h2 className="font-display text-sm font-bold text-[#2A1121] sm:text-base">
                 {isKm ? 'មជ្ឈមណ្ឌលកូប៉ុងបញ្ចុះតម្លៃ' : 'Coupon Center'}
               </h2>
-              <p className="text-[11px] text-[#475569]">
+              <p className="text-[11px] text-[#6E455C]">
                 {isKm
                   ? 'ចុចទទួលកូប៉ុង ១ ចុច — ចម្លង និងអាចប្រើភ្លាមពេលទូទាត់'
                   : '1-click claim & copy coupons ready for instant checkout'}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#7dd3fc] bg-[#f0f9ff] px-2.5 py-1 text-[10px] font-bold text-[#0369a1]">
-            <Sparkles className="h-3 w-3" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E455C]">
+            <Sparkles className="h-3.5 w-3.5 text-[#C9145C]" />
             {isKm ? `${activePromos.length} កូប៉ុងសកម្ម` : `${activePromos.length} active`}
           </span>
         </div>
@@ -53,18 +53,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
             return (
               <div
                 key={code}
-                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-dashed border-[#38bdf8]/80 bg-white/95 px-3 py-2.5 shadow-[0_6px_14px_-10px_rgba(14,165,233,0.45)] sm:flex-nowrap sm:px-3.5 sm:py-3"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] px-3.5 py-3 transition-colors hover:border-[#E2B0C7] sm:flex-nowrap"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#e11d48] break-all">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-sm font-bold tracking-wide text-[#2A1121] break-all">
                       {code}
                     </span>
-                    <span className="rounded-md bg-[#e0f2fe] px-1.5 py-0.5 font-display text-[10px] font-extrabold text-[#0369a1]">
+                    <span className="text-[11px] font-bold text-[#C9145C]">
                       -{promo.discountPercent}%
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[#475569] break-words sm:truncate">
+                  <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#6E455C] break-words sm:truncate">
                     {promo.label} · {isKm ? 'ចាប់ពី' : 'Min'} {formatUsd(promo.minUsd)}
                   </div>
                 </div>
