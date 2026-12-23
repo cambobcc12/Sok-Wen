@@ -139,13 +139,13 @@ export const BankLogoBadge: React.FC<{ bank: BankLogoItem }> = ({ bank }) => {
   if (isSafeBankImageUrl(bank.imageUrl)) {
     return (
       <span
-        className="inline-flex h-8 min-w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white px-2 py-1 shadow-[0_2px_8px_rgba(0,0,0,0.22)] ring-1 ring-white/20 transition-transform duration-150 hover:-translate-y-0.5"
+        className="inline-flex h-9 shrink-0 items-center justify-center overflow-hidden rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.28)] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5"
         title={bank.name}
       >
         <img
           src={bank.imageUrl}
           alt={bank.name}
-          className="h-6 w-auto max-w-[92px] object-contain"
+          className="block h-full w-auto max-w-[128px] object-contain"
           loading="lazy"
         />
       </span>
@@ -182,7 +182,7 @@ export const CambodiaBankStrip: React.FC<BankBadgeProps> = ({
 
   return (
     <div
-      className={`group relative overflow-hidden py-1 ${className}`}
+      className={`group relative overflow-hidden py-2 ${className}`}
       aria-label="Cambodia supported payment banks"
     >
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#141418] to-transparent sm:w-14" />

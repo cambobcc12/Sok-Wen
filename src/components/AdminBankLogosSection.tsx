@@ -26,8 +26,8 @@ function compressBankLogoFile(file: File): Promise<string> {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 160;
-        const maxH = 64;
+        const maxW = 240;
+        const maxH = 128;
         const scale = Math.min(1, maxW / Math.max(1, img.width), maxH / Math.max(1, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -206,7 +206,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-h-[42px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#141418] px-2 py-1.5">
+              <div className="flex min-h-[54px] min-w-0 flex-1 items-center justify-center rounded-xl bg-[#141418] px-3 py-2">
                 <BankLogoBadge bank={bank} />
               </div>
 
