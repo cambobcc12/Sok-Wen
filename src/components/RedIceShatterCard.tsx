@@ -233,7 +233,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
               </span>
             ) : (
               <span
-                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs ${badgeBg}`}
+                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-cute text-[10.5px] font-bold text-white shadow-xs ${badgeBg}`}
               >
                 {tone === 'red' ? (
                   <Flame className="h-2.5 w-2.5" />
@@ -250,7 +250,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
                 <VipCardPillBadge kind={pkgKind} isKm={isKm} />
               </div>
             )}
-            <span className={`block min-w-0 line-clamp-2 font-display text-xs font-extrabold leading-snug break-words sm:text-[13px] ${labelColor}`}>
+            <span className={`block min-w-0 line-clamp-2 font-cute text-[14.5px] font-black leading-[1.32] break-words sm:text-[15.5px] ${labelColor}`}>
               {pkg.label}
             </span>
           </div>
@@ -267,22 +267,22 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         >
           <div className="flex items-center justify-between gap-1">
             {pkg.bonus ? (
-              <span className={`truncate text-[10.5px] font-bold sm:text-[11px] ${priceColor}`}>
+              <span className={`truncate font-cute text-[11.5px] font-bold ${priceColor}`}>
                 {pkg.bonus}
               </span>
             ) : (
-              <span className={`inline-flex items-center gap-0.5 truncate text-[10px] font-bold ${priceColor}`}>
-                <Sparkles className="h-2.5 w-2.5 shrink-0" />
+              <span className={`inline-flex items-center gap-0.5 truncate font-cute text-[11px] font-bold ${priceColor}`}>
+                <Sparkles className="h-3 w-3 shrink-0" />
                 <span className="truncate">{isKm ? 'តម្លៃពិសេស' : 'Special Price'}</span>
               </span>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-1">
-            <span className={`font-display text-base font-extrabold tabular-nums sm:text-lg ${priceColor}`}>
+          <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+            <span className={`font-cute text-[18px] font-black tabular-nums leading-none sm:text-[20px] ${priceColor}`}>
               {formatUsd(pkg.priceUsd)}
             </span>
             {pkg.originalPriceUsd && (
-              <span className="font-display text-[10.5px] tabular-nums text-[#64748b] line-through sm:text-[11px]">
+              <span className="font-cute text-[11.5px] font-semibold tabular-nums text-[#64748b] line-through sm:text-[12px]">
                 {formatUsd(pkg.originalPriceUsd)}
               </span>
             )}

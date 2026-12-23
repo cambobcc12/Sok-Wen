@@ -2369,7 +2369,7 @@ export default function App() {
                             <ProductArtwork product={product} muted={isOut} square />
                             {(product.discountPercent ?? 0) > 0 && (
                               <span
-                                className={`absolute top-0 right-0 rounded-bl-xl px-2 py-0.5 font-display text-[11px] font-extrabold text-white shadow-sm ${
+                                className={`absolute top-0 right-0 rounded-bl-xl px-2.5 py-0.5 font-cute text-[11.5px] font-bold text-white shadow-sm ${
                                   iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
                                 }`}
                               >
@@ -2379,17 +2379,17 @@ export default function App() {
                           </div>
 
                           <div className="flex flex-1 flex-col justify-between p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-[12.5px] font-extrabold leading-[1.3] text-[#222222] break-words dark:text-zinc-100">
+                            <h3 className="line-clamp-2 min-h-[2.45em] font-cute text-[13px] font-black leading-[1.32] text-[#222222] break-words sm:text-[13.5px] dark:text-zinc-100">
                               {product.title}
                             </h3>
 
-                            <div className="mt-2 flex items-center justify-between gap-1 text-[10.5px]">
-                              <span className="inline-flex items-center gap-1 font-bold text-[#F59E0B]">
+                            <div className="mt-2 flex items-center justify-between gap-1 text-[11px]">
+                              <span className="inline-flex items-center gap-1 font-cute font-bold text-[#F59E0B]">
                                 <span aria-hidden="true">★</span>
                                 <span>5.0</span>
                                 <span className="text-[#CBD5E1] dark:text-zinc-600">|</span>
                                 <span
-                                  className={`truncate font-display font-extrabold tabular-nums ${
+                                  className={`truncate font-cute text-[12.5px] font-black tabular-nums ${
                                     isOut ? 'text-[#9B2C4A] dark:text-rose-400' : 'text-[#D81B68] dark:text-[#FF85B8]'
                                   }`}
                                 >

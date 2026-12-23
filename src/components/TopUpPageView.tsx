@@ -1257,7 +1257,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                     <VipCardPillBadge kind={pkgKind} isKm={isKm} />
                                   </div>
                                 )}
-                                <span className="block line-clamp-2 text-[13px] font-bold leading-snug break-words text-[#2A1121]">
+                                <span className="block line-clamp-2 font-cute text-[14.5px] font-black leading-[1.32] break-words text-[#2A1121] sm:text-[15.5px]">
                                   {pkg.label}
                                 </span>
                               </div>
@@ -1266,7 +1266,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                             <div className="mt-2 w-full">
                               <div className="flex items-center justify-between gap-1">
                                 {pkg.bonus ? (
-                                  <span className="truncate text-[11px] font-medium text-[#8C1D4E]">
+                                  <span className="truncate font-cute text-[11.5px] font-bold text-[#8C1D4E]">
                                     {pkg.bonus}
                                   </span>
                                 ) : (
@@ -1274,7 +1274,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                 )}
                                 {pct > 0 && (
                                   <span
-                                    className={`shrink-0 text-[10px] font-bold ${
+                                    className={`shrink-0 font-cute text-[11px] font-bold ${
                                       pct >= 15 ? 'text-[#D61C4E]' : 'text-[#6E455C]'
                                     }`}
                                   >
@@ -1282,12 +1282,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
-                                <span className="font-display text-base font-bold tabular-nums text-[#C9145C]">
+                              <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                                <span className="font-cute text-[18px] font-black tabular-nums leading-none text-[#C9145C] sm:text-[20px]">
                                   {formatUsd(pkg.priceUsd)}
                                 </span>
                                 {pkg.originalPriceUsd && (
-                                  <span className="font-display text-[11px] tabular-nums text-[#9B7287] line-through">
+                                  <span className="font-cute text-[11.5px] font-semibold tabular-nums text-[#9B7287] line-through">
                                     {formatUsd(pkg.originalPriceUsd)}
                                   </span>
                                 )}
