@@ -313,6 +313,8 @@ service cloud.firestore {
           'footerNoteEn',
           'telegramUrl',
           'telegramHandle',
+          'facebookUrl',
+          'bankLogos',
           'heroBanners',
           'promoCodes',
           'customTelegramGifts',
@@ -332,6 +334,8 @@ service cloud.firestore {
         && (data.telegramUrl == '' || data.telegramUrl.matches('^https://(t|telegram)\\.me/.*'))
         && data.telegramHandle is string
         && data.telegramHandle.size() <= 64
+        && (!('facebookUrl' in data) || (data.facebookUrl is string && data.facebookUrl.size() <= 200 && (data.facebookUrl == '' || data.facebookUrl.matches('^https://(www\\.|m\\.|web\\.)?(facebook\\.com|fb\\.com|fb\\.watch)/.*'))))
+        && (!('bankLogos' in data) || (data.bankLogos is list && data.bankLogos.size() <= 24 && (data.bankLogos.size() == 0 || data.bankLogos[0] is map)))
         && data.heroBanners is list
         && data.heroBanners.size() <= 10
         && (data.heroBanners.size() == 0 || data.heroBanners[0] is map)

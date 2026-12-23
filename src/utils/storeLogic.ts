@@ -117,6 +117,28 @@ export interface CustomTelegramGift {
   active: boolean;
 }
 
+export interface BankLogoItem {
+  id: string;
+  name: string;
+  imageUrl: string;
+  active: boolean;
+}
+
+export const DEFAULT_BANK_LOGOS: BankLogoItem[] = [
+  { id: 'aba', name: 'ABA Bank', imageUrl: '', active: true },
+  { id: 'acleda', name: 'ACLEDA Bank', imageUrl: '', active: true },
+  { id: 'khqr', name: 'KHQR', imageUrl: '', active: true },
+  { id: 'bakong', name: 'Bakong', imageUrl: '', active: true },
+  { id: 'amk', name: 'AMK Microfinance', imageUrl: '', active: true },
+  { id: 'wing', name: 'Wing Bank', imageUrl: '', active: true },
+  { id: 'canadia', name: 'Canadia Bank', imageUrl: '', active: true },
+  { id: 'sathapana', name: 'Sathapana Bank', imageUrl: '', active: true },
+  { id: 'truemoney', name: 'TrueMoney', imageUrl: '', active: true },
+  { id: 'chipmong', name: 'Chip Mong Bank', imageUrl: '', active: true },
+  { id: 'pipay', name: 'Pi Pay', imageUrl: '', active: true },
+  { id: 'prince', name: 'Prince Bank', imageUrl: '', active: true },
+];
+
 export interface SiteConfig {
   footerSafetyKm: string;
   footerSafetyEn: string;
@@ -124,6 +146,8 @@ export interface SiteConfig {
   footerNoteEn: string;
   telegramUrl: string;
   telegramHandle: string;
+  facebookUrl?: string;
+  bankLogos?: BankLogoItem[];
   heroBanners: PromoBanner[];
   promoCodes?: PromoCodeRule[];
   customTelegramGifts?: CustomTelegramGift[];

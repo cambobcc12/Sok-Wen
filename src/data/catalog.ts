@@ -1,5 +1,6 @@
 import { BUNDLED_IMAGES } from '../utils/assetUrls';
 import {
+  DEFAULT_BANK_LOGOS,
   DEFAULT_PROMO_CODES,
   type ProductItem,
   type PromoBanner,
@@ -49,6 +50,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   footerNoteEn: 'Game Top-Ups, Pro Apps & Boost Services',
   telegramUrl: 'https://t.me/sakuratopup_kh',
   telegramHandle: '@sakuratopup_kh',
+  facebookUrl: 'https://www.facebook.com/',
+  bankLogos: DEFAULT_BANK_LOGOS,
   heroBanners: PROMO_BANNERS,
   promoCodes: DEFAULT_PROMO_CODES,
 };

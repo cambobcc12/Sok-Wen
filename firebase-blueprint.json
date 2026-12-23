@@ -350,11 +350,25 @@
           "type": "string",
           "maxLength": 64
         },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "bankLogos": {
+          "type": "array",
+          "description": "Up to 24 configurable bank logo entries for the footer strip"
+        },
         "heroBanners": {
           "type": "array"
         },
         "promoCodes": {
           "type": "array"
+        },
+        "customTelegramGifts": {
+          "type": "array"
+        },
+        "christmasSnowEnabled": {
+          "type": "boolean"
         },
         "updatedAt": {
           "type": "string",

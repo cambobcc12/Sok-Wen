@@ -32,6 +32,7 @@ import {
 import { auth } from '../lib/firebase';
 import type { Translations } from '../lib/i18n';
 import {
+  DEFAULT_BANK_LOGOS,
   DEFAULT_PROMO_CODES,
   formatUsd,
   getIceBorderTier,
@@ -49,6 +50,7 @@ import {
 import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
+import { AdminBankLogosSection } from './AdminBankLogosSection';
 
 interface AdminPanelViewProps {
   products: ProductItem[];
@@ -1422,7 +1424,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-xs"
                 />
               </div>
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  Facebook Page URL
+                </label>
+                <input
+                  type="url"
+                  value={draftSite.facebookUrl ?? ''}
+                  placeholder="https://www.facebook.com/yourpage"
+                  onChange={(e) => setDraftSite({ ...draftSite, facebookUrl: e.target.value })}
+                  className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-xs"
+                />
+              </div>
             </div>
+
+            <AdminBankLogosSection
+              bankLogos={
+                Array.isArray(draftSite.bankLogos) && draftSite.bankLogos.length > 0
+                  ? draftSite.bankLogos
+                  : DEFAULT_BANK_LOGOS
+              }
+              isKm={isKm}
+              onChange={(nextBankLogos) =>
+                setDraftSite({ ...draftSite, bankLogos: nextBankLogos })
+              }
+            />
 
             {/* Christmas Falling Snow inside Ice Buttons toggle */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#7DD3FC] bg-gradient-to-r from-[#F0F9FF] via-white to-[#FFF1F2] p-4">

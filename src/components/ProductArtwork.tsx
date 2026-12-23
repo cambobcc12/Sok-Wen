@@ -7,6 +7,7 @@ interface ProductArtworkProps {
   product: ProductItem;
   compact?: boolean;
   muted?: boolean;
+  square?: boolean;
 }
 
 const VARIANT_META: Record<
@@ -135,6 +136,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
   product,
   compact = false,
   muted = false,
+  square = false,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const meta = VARIANT_META[product.artworkVariant];
@@ -149,7 +151,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
   return (
     <div
       className={`relative w-full overflow-hidden bg-gradient-to-br ${meta.bg} ${
-        compact ? 'h-full' : 'aspect-[4/3]'
+        compact ? 'h-full' : square ? 'h-full aspect-square' : 'aspect-[4/3]'
       } ${muted ? 'grayscale-[0.6] opacity-80' : ''}`}
     >
       {showImage ? (

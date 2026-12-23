@@ -55,11 +55,13 @@ import {
   applyWalletDeduction,
   applyWalletDeposit,
   computeVipStatus,
+  DEFAULT_BANK_LOGOS,
   DEFAULT_PROMO_CODES,
   filterProducts,
   formatUsd,
   getIceBorderTier,
   getStartingPrice,
+  type BankLogoItem,
   type CustomTelegramGift,
   type OrderRecord,
   type OrderStatus,
@@ -98,6 +100,7 @@ import { LuckySpinModal } from './components/LuckySpinModal';
 import { CouponCenterSection } from './components/CouponCenterSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
+import { RichStoreFooter } from './components/RichStoreFooter';
 import {
   IconGiftBox,
   IconHeartPlump,
@@ -380,6 +383,38 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
       return item;
     });
 
+  const cleanFacebookUrl = (() => {
+    const raw = String(config.facebookUrl || '').trim().slice(0, 200);
+    if (!raw) return '';
+    return /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.watch)\//i.test(raw) ? raw : '';
+  })();
+
+  const cleanBankLogos = (
+    Array.isArray(config.bankLogos) && config.bankLogos.length > 0
+      ? config.bankLogos
+      : DEFAULT_BANK_LOGOS
+  )
+    .slice(0, 24)
+    .map((b, idx) => {
+      const safeId = String(b.id || `bank_${idx + 1}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '')
+        .slice(0, 48) || `bank_${idx + 1}`;
+      const rawUrl = String(b.imageUrl || '').trim();
+      const safeImageUrl =
+        rawUrl.startsWith('https://') ||
+        rawUrl.startsWith('/') ||
+        /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(rawUrl)
+          ? rawUrl.slice(0, 45000)
+          : '';
+      return {
+        id: safeId,
+        name: String(b.name || 'Bank').trim().slice(0, 60) || 'Bank',
+        imageUrl: safeImageUrl,
+        active: b.active !== false,
+      };
+    });
+
   return {
     footerSafetyKm: String(config.footerSafetyKm || '').slice(0, 600),
     footerSafetyEn: String(config.footerSafetyEn || '').slice(0, 600),
@@ -387,6 +422,8 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     footerNoteEn: String(config.footerNoteEn || '').slice(0, 200),
     telegramUrl: String(config.telegramUrl || '').slice(0, 200),
     telegramHandle: String(config.telegramHandle || '').slice(0, 64),
+    facebookUrl: cleanFacebookUrl,
+    bankLogos: cleanBankLogos,
     heroBanners: cleanBanners,
     promoCodes: cleanPromoCodes,
     customTelegramGifts: cleanCustomGifts,
@@ -528,31 +565,17 @@ export default function App() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
-  const [splashMinDone, setSplashMinDone] = useState(false);
-  const [splashMounted, setSplashMounted] = useState(() => !sharedGiftId);
+  const splashMounted = false;
+  const splashVisible = false;
 
   useEffect(() => {
-    if (sharedGiftId) return;
-    const minTimer = window.setTimeout(() => setSplashMinDone(true), 1700);
     const maxTimer = window.setTimeout(() => {
       setCatalogLoaded(true);
-      setSplashMinDone(true);
-    }, 5500);
+    }, 2500);
     return () => {
-      window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
     };
-  }, [sharedGiftId]);
-
-  const splashVisible = !sharedGiftId && !(catalogLoaded && splashMinDone);
-
-  useEffect(() => {
-    if (!splashVisible && splashMounted) {
-      const unmountTimer = window.setTimeout(() => setSplashMounted(false), 550);
-      return () => window.clearTimeout(unmountTimer);
-    }
-    return undefined;
-  }, [splashVisible, splashMounted]);
+  }, []);
 
   const isAdmin = Boolean(
     firebaseUser &&
@@ -724,6 +747,14 @@ export default function App() {
             footerNoteEn: String(cfg.footerNoteEn ?? DEFAULT_SITE_CONFIG.footerNoteEn),
             telegramUrl: String(cfg.telegramUrl ?? DEFAULT_SITE_CONFIG.telegramUrl),
             telegramHandle: String(cfg.telegramHandle ?? DEFAULT_SITE_CONFIG.telegramHandle),
+            facebookUrl:
+              typeof cfg.facebookUrl === 'string'
+                ? cfg.facebookUrl
+                : DEFAULT_SITE_CONFIG.facebookUrl,
+            bankLogos:
+              Array.isArray(cfg.bankLogos) && cfg.bankLogos.length > 0
+                ? (cfg.bankLogos as BankLogoItem[])
+                : DEFAULT_BANK_LOGOS,
             heroBanners: Array.isArray(cfg.heroBanners)
               ? (cfg.heroBanners as PromoBanner[]).map((b) => ({
                   ...b,
@@ -736,6 +767,7 @@ export default function App() {
             customTelegramGifts: Array.isArray(cfg.customTelegramGifts)
               ? (cfg.customTelegramGifts as CustomTelegramGift[])
               : [],
+            christmasSnowEnabled: cfg.christmasSnowEnabled !== false,
           });
         }
       } catch (err) {
@@ -2211,26 +2243,26 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Balanced 2-col phone grid so Khmer titles & prices never squeeze; expands cleanly up to 6-col desktop */}
+              {/* LootBar-style compact square product grid with soft shadows & corner discount badge */}
               {!catalogLoaded && products.length === 0 ? (
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="h-48 animate-pulse rounded-2xl border border-[#F3C8DB] bg-gradient-to-b from-white to-[#FFF4F8]"
+                      className="h-56 animate-pulse rounded-2xl border border-[#EFEFEF] bg-zinc-100"
                     />
                   ))}
                 </div>
               ) : filteredProducts.length === 0 ? (
-                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#EAC0D4] bg-white px-6 py-10 text-center">
+                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E5E5] bg-white px-6 py-10 text-center">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
                     <Search className="h-4 w-4" />
                   </div>
-                  <h3 className="mt-3 text-sm font-semibold text-[#2A1121]">
+                  <h3 className="mt-3 text-sm font-semibold text-[#2F2F2F]">
                     {t.catalog.emptyTitle}
                   </h3>
-                  <p className="mt-1 text-xs text-[#6E455C]">{t.catalog.emptyDesc}</p>
+                  <p className="mt-1 text-xs text-[#6B6B6B]">{t.catalog.emptyDesc}</p>
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
@@ -2240,7 +2272,7 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {(wishlistOnly
                     ? filteredProducts.filter((p) => wishlistIds.includes(p.id))
                     : filteredProducts
@@ -2256,7 +2288,7 @@ export default function App() {
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md`}
+                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-2xl`}
                       >
                         <button
                           type="button"
@@ -2265,10 +2297,10 @@ export default function App() {
                             handleToggleWishlist(product.id, product.title);
                           }}
                           aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`absolute top-1.5 left-1.5 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 ${
+                          className={`absolute top-2 left-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 ${
                             isLiked
-                              ? 'border-[#e11d48]/50 bg-[#fff1f2]/95 text-[#e11d48] shadow-xs'
-                              : 'border-white/80 bg-white/80 text-[#64748b] hover:text-[#e11d48]'
+                              ? 'border-[#e11d48]/40 bg-white/95 text-[#e11d48]'
+                              : 'border-black/10 bg-white/85 text-[#64748b] hover:text-[#e11d48]'
                           }`}
                         >
                           <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
@@ -2276,15 +2308,15 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleOpenProduct(product)}
-                          className="flex h-full w-full cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C9145C]"
+                          className="flex h-full w-full cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D94]"
                           aria-label={product.title}
                         >
-                          <div className="relative w-full overflow-hidden">
-                            <ProductArtwork product={product} muted={isOut} />
+                          <div className="relative aspect-square w-full overflow-hidden bg-zinc-50">
+                            <ProductArtwork product={product} muted={isOut} square />
                             {(product.discountPercent ?? 0) > 0 && (
                               <span
-                                className={`absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 font-display text-[10px] font-bold text-white shadow-sm ${
-                                  iceTier === 'red' ? 'bg-[#E11D48]' : 'bg-[#6E455C]/85'
+                                className={`absolute top-0 right-0 rounded-bl-xl px-2 py-0.5 font-display text-[11px] font-extrabold text-white shadow-sm ${
+                                  iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
                                 }`}
                               >
                                 -{product.discountPercent}%
@@ -2292,18 +2324,28 @@ export default function App() {
                             )}
                           </div>
 
-                          <div className="flex flex-1 flex-col p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-xs font-bold leading-[1.3] text-[#2A1121] break-words">
+                          <div className="flex flex-1 flex-col justify-between p-2.5">
+                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-[12.5px] font-extrabold leading-[1.3] text-[#222222] break-words">
                               {product.title}
                             </h3>
 
-                            <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px]">
-                              <span className="font-display text-xs font-bold tabular-nums text-[#C9145C]">
-                                {formatUsd(minPrice)}
+                            <div className="mt-2 flex items-center justify-between gap-1 text-[10.5px]">
+                              <span className="inline-flex items-center gap-1 font-bold text-[#F59E0B]">
+                                <span aria-hidden="true">★</span>
+                                <span>5.0</span>
+                                <span className="text-[#CBD5E1]">|</span>
+                                <span
+                                  className={`truncate font-display font-extrabold tabular-nums ${
+                                    isOut ? 'text-[#9B2C4A]' : 'text-[#D81B68]'
+                                  }`}
+                                >
+                                  {formatUsd(minPrice)}
+                                </span>
                               </span>
+
                               <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 font-semibold ${
-                                  isOut ? 'text-[#9B2C4A]' : 'text-[#0E7250]'
+                                className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold ${
+                                  isOut ? 'text-[#9B2C4A]' : 'text-[#46A302]'
                                 }`}
                               >
                                 {isOut ? (
@@ -2322,13 +2364,6 @@ export default function App() {
                                 </span>
                               </span>
                             </div>
-
-                            {!isOut && (
-                              <div className="btn-hd-primary mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-extrabold text-white">
-                                <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{t.catalog.buyNow}</span>
-                              </div>
-                            )}
                           </div>
                         </button>
                       </article>
@@ -2393,7 +2428,7 @@ export default function App() {
                       src={MASCOT_SCOOTER_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
+                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
 
@@ -2410,7 +2445,7 @@ export default function App() {
                       src={MASCOT_WALLET_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
+                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
 
@@ -2427,7 +2462,7 @@ export default function App() {
                       src={MASCOT_RECEIPT_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
+                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
                 </div>
@@ -2438,66 +2473,30 @@ export default function App() {
       </main>
 
       {/* Half-width crystalline Ice Divider Line above Footer */}
-      <div className="border-t-2 border-[#E5E5E5] bg-white" />
-
-      {/* Redesigned Footer: strictly ABA & KHQR logos, editable safety text, real Telegram support link */}
-      <footer className="bg-white">
-        <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-            <div className="max-w-lg space-y-2.5">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <SakuraLogoMark size={30} className="shrink-0" />
-                <span className="hd-wordmark font-display text-lg font-bold">Sakura TopUp</span>
-                <span aria-hidden="true" className="hidden text-[#D9A7BC] sm:inline">
-                  ·
-                </span>
-                <span className="w-full text-xs text-[#6E455C] sm:w-auto">
-                  {locale === 'km' ? siteConfig.footerNoteKm : siteConfig.footerNoteEn}
-                </span>
-              </div>
-              <p
-                data-testid="footer-safety-text"
-                className="text-xs leading-[1.7] text-[#6E455C]"
-              >
-                {locale === 'km' ? siteConfig.footerSafetyKm : siteConfig.footerSafetyEn}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-start gap-4 md:items-end">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-[11px] font-semibold text-[#7B4D66]">
-                  {t.support.onlyAcceptedLabel}:
-                </span>
-                <AbaRealLogo className="h-8" />
-                <KhqrRealLogo className="h-8" />
-              </div>
-
-              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
-                <a
-                  href={siteConfig.telegramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="footer-telegram-btn"
-                  className="btn-neon-emerald inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-xl px-3.5 text-xs font-extrabold text-white sm:px-4"
-                >
-                  <TelegramLogoSvg className="h-4 w-4 shrink-0" />
-                  <span className="truncate">
-                    {t.support.contactTelegram} ({siteConfig.telegramHandle})
-                  </span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F4CFE0] pt-4 text-[11px] text-[#7B4D66]">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
-              {t.support.hours}
-            </span>
-            <span>© 2026 Sakura TopUp</span>
-          </div>
-        </div>
-      </footer>
+      {/* Rich LootBar-style Footer with Cambodian Banks, Download App & Follow Us */}
+      <RichStoreFooter
+        isKm={locale === 'km'}
+        safetyText={locale === 'km' ? siteConfig.footerSafetyKm : siteConfig.footerSafetyEn}
+        footerNote={locale === 'km' ? siteConfig.footerNoteKm : siteConfig.footerNoteEn}
+        hoursText={t.support.hours}
+        telegramHandle={siteConfig.telegramHandle}
+        telegramUrl={siteConfig.telegramUrl}
+        facebookUrl={siteConfig.facebookUrl}
+        bankLogos={siteConfig.bankLogos}
+        onGoHome={goHome}
+        onOpenTracker={() => setTrackerOpen(true)}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onOpenGiftCards={() => {
+          setView('gift_studio');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenTelegramMarket={() => {
+          setView('telegram_market');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenSpin={() => setSpinOpen(true)}
+        onOpenProfile={() => handleOpenProfile('overview')}
+      />
 
       {/* Auth Modal (Gmail / Telegram) */}
       <AuthModal
