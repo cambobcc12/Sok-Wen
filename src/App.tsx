@@ -98,6 +98,16 @@ import { LuckySpinModal } from './components/LuckySpinModal';
 import { CouponCenterSection } from './components/CouponCenterSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
+import {
+  IconGiftBox,
+  IconHeartPlump,
+  IconLuckyWheel,
+  IconReorderBadge,
+  IconShoppingBag,
+  IconTelegramSpark,
+  IconTrackParcel,
+  IconVipCrown,
+} from './components/DuolingoIcons';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import type { GiftCardRecord } from './utils/giftCard';
 
@@ -1782,24 +1792,24 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen overflow-x-clip bg-[#FFF9FB] pb-[76px] text-[#2A1121] sm:pb-0">
+    <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] sm:pb-0">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
-      {/* Translucent Frosted-Glass Top Bar with Transparent HD Buttons */}
-      <header className="sticky top-0 z-40 border-b border-white/75 bg-gradient-to-r from-[#FFF0F6]/86 via-[#FFF9FB]/82 to-[#FFF0F6]/86 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(179,18,83,0.28)]">
+      {/* Clean Pure-White KamLingual-style Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md">
         <div className="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
           {/* Zone 1: HD Logo + Wordmark */}
           <button
             type="button"
             onClick={goHome}
-            className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C9145C] sm:gap-2"
+            className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
           >
             <SakuraLogoMark size={30} className="shrink-0 sm:h-9 sm:w-9" />
-            <span className="hd-wordmark truncate font-display text-base font-bold tracking-tight sm:text-xl">
+            <span className="truncate font-display text-[15px] font-black tracking-tight text-[#2F2F2F] sm:text-xl">
               Sakura TopUp
             </span>
           </button>
 
-          {/* Zone 2: Clean typographic nav links (Desktop) */}
+          {/* Zone 2: Clean typographic nav links (Desktop, KamLingual style) */}
           <nav
             aria-label="Primary"
             className="hidden items-center gap-6 lg:flex"
@@ -1807,10 +1817,10 @@ export default function App() {
             <button
               type="button"
               onClick={goHome}
-              className={`cursor-pointer py-1 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                 view === 'store'
-                  ? 'border-b-2 border-[#C9145C] text-[#2A1121]'
-                  : 'text-[#6E455C] hover:text-[#C9145C]'
+                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68]'
+                  : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
               }`}
             >
               {t.nav.home}
@@ -1820,7 +1830,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
             >
               {t.nav.promos}
             </a>
@@ -1829,7 +1839,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
             >
               {t.nav.catalog}
             </a>
@@ -1838,25 +1848,46 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-xs font-semibold text-[#6E455C] whitespace-nowrap shrink-0 transition-colors hover:text-[#C9145C]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
             >
               {t.nav.support}
             </a>
           </nav>
 
-          {/* Zone 3: Language flag switcher + Wallet/History + Login/Profile (never overlaps on mobile!) */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Real SVG Flag Switcher */}
-            <button
-              type="button"
-              data-testid="lang-switcher"
-              onClick={() => setLocale((prev) => (prev === 'km' ? 'en' : 'km'))}
-              aria-label={locale === 'km' ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}
-              className="btn-glass-top inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 text-[11px] font-bold text-[#6B1D42] whitespace-nowrap sm:min-h-[40px] sm:gap-1.5 sm:px-3 sm:text-xs"
+          {/* Zone 3: KamLingual segmented EN | ខ្មែរ pill + History/Wallet + crisp white Login */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="inline-flex min-h-[36px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:min-h-[40px]"
             >
-              {locale === 'km' ? <FlagCambodia className="h-3 w-4 sm:h-3.5 sm:w-5" /> : <FlagUK className="h-3 w-4 sm:h-3.5 sm:w-5" />}
-              <span className="font-display">{locale === 'km' ? 'KM' : 'EN'}</span>
-            </button>
+              <button
+                type="button"
+                data-testid={locale === 'km' ? 'lang-switcher' : undefined}
+                aria-pressed={locale === 'en'}
+                onClick={() => setLocale('en')}
+                className={`cursor-pointer rounded-xl px-2 py-1 text-[11px] font-extrabold leading-none whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs ${
+                  locale === 'en'
+                    ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                    : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                data-testid={locale === 'en' ? 'lang-switcher' : undefined}
+                aria-pressed={locale === 'km'}
+                onClick={() => setLocale('km')}
+                className={`cursor-pointer rounded-xl px-2 py-1 text-[11px] font-extrabold leading-none whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs ${
+                  locale === 'km'
+                    ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                    : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                }`}
+              >
+                ខ្មែរ
+              </button>
+            </div>
 
             {/* Desktop Orders / Wallet quick button */}
             {activeUser ? (
@@ -1901,9 +1932,9 @@ export default function App() {
                 type="button"
                 data-testid="header-login-btn"
                 onClick={() => setAuthModalOpen(true)}
-                className="btn-obsidian-chrome inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold whitespace-nowrap sm:min-h-[40px] sm:gap-1.5 sm:px-3.5 sm:text-xs"
+                className="btn-obsidian-chrome inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3 text-[11px] font-extrabold whitespace-nowrap sm:min-h-[40px] sm:px-4 sm:text-xs"
               >
-                <LogIn className="h-3.5 w-3.5 shrink-0 text-[#7dd3fc]" />
+                <LogIn className="h-3.5 w-3.5 shrink-0 text-[#FF4D94]" />
                 <span>{t.nav.login}</span>
               </button>
             )}
@@ -2029,9 +2060,9 @@ export default function App() {
                     snowEnabled={christmasSnowEnabled}
                     data-testid="open-spin-btn"
                     onClick={() => setSpinOpen(true)}
-                    className="w-full justify-center px-2.5 text-[11px] sm:w-auto sm:px-3.5 sm:text-xs"
+                    className="w-full justify-center px-3 text-xs sm:w-auto sm:px-4"
                   >
-                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#0284c7]" />
+                    <IconLuckyWheel className="h-5 w-5" />
                     <span className="truncate">{locale === 'km' ? 'កង់សំណាង' : 'Lucky Spin'}</span>
                   </SnowIceButton>
 
@@ -2039,9 +2070,9 @@ export default function App() {
                     type="button"
                     data-testid="open-tracker-btn"
                     onClick={() => setTrackerOpen(true)}
-                    className="btn-hd-red-sky inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap"
+                    className="btn-hd-red-sky inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap"
                   >
-                    <PackageSearch className="h-3.5 w-3.5 shrink-0" />
+                    <IconTrackParcel className="h-5 w-5" />
                     <span className="truncate">{locale === 'km' ? 'តាមដាន Order' : 'Track Order'}</span>
                   </button>
 
@@ -2049,9 +2080,9 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleReorder(orders[0])}
-                      className="btn-hd-gold inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap"
+                      className="btn-hd-gold inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                      <IconReorderBadge className="h-5 w-5" />
                       <span className="truncate">{locale === 'km' ? 'ទិញឡើងវិញ' : 'Reorder'}</span>
                     </button>
                   )}
@@ -2059,11 +2090,11 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleOpenProfile('overview')}
-                    className={`btn-hd-sky-red inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:w-auto sm:px-3.5 sm:text-xs sm:whitespace-nowrap ${
+                    className={`btn-hd-sky-red inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap ${
                       orders.length > 0 ? 'w-full' : 'col-span-2 w-full sm:col-span-1'
                     }`}
                   >
-                    <Crown className="h-3.5 w-3.5 shrink-0 text-[#fde047]" />
+                    <IconVipCrown className="h-5 w-5" />
                     <span className="truncate">
                       {locale === 'km'
                         ? `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & មិត្ត`
@@ -2117,17 +2148,17 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Unified Clean Menu: crisp 2×2 grid on phones, inline row on desktop, distinct button styles */}
-              <div className="mt-4 grid grid-cols-2 gap-2 border-y border-[#F4D2E2] py-2.5 sm:flex sm:flex-wrap sm:items-center">
+              {/* Unified Clean Menu: Duolingo/KamLingual chunky flat 3D buttons with full-color icons */}
+              <div className="mt-4 grid grid-cols-2 gap-2.5 border-y border-[#E5E5E5] py-3 sm:flex sm:flex-wrap sm:items-center">
                 <button
                   type="button"
                   aria-pressed={!wishlistOnly}
                   onClick={() => setWishlistOnly(false)}
                   className={`${
-                    !wishlistOnly ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#9B134C]'
-                  } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
+                    !wishlistOnly ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#D81B68]'
+                  } inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
                 >
-                  <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                  <IconShoppingBag className="h-5 w-5" />
                   <span className="truncate">
                     {locale === 'km'
                       ? `ទាំងអស់ (${allGridProducts.length})`
@@ -2141,9 +2172,9 @@ export default function App() {
                   onClick={() => setWishlistOnly((v) => !v)}
                   className={`${
                     wishlistOnly ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
-                  } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
+                  } inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
                 >
-                  <Heart className={`h-3.5 w-3.5 shrink-0 ${wishlistOnly ? 'fill-white' : 'text-[#db2777]'}`} />
+                  <IconHeartPlump className="h-5 w-5" />
                   <span className="truncate">
                     {locale === 'km'
                       ? `ចូលចិត្ត (${wishlistIds.length})`
@@ -2158,9 +2189,9 @@ export default function App() {
                     setView('gift_studio');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="btn-sunset-coral inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap"
+                  className="btn-sunset-coral inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap"
                 >
-                  <Gift className="h-3.5 w-3.5 shrink-0" />
+                  <IconGiftBox className="h-5 w-5" />
                   <span className="truncate">{locale === 'km' ? 'កាដូកាត' : 'Gift Cards'}</span>
                 </button>
 
@@ -2171,9 +2202,9 @@ export default function App() {
                     setView('telegram_market');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="btn-royal-violet inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap"
+                  className="btn-royal-violet inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap"
                 >
-                  <TelegramLogoSvg className="h-4 w-4 shrink-0" />
+                  <IconTelegramSpark className="h-5 w-5" />
                   <span className="truncate">
                     {locale === 'km' ? 'TG Gift & Fragment' : 'TG Gift & Fragment'}
                   </span>
@@ -2293,8 +2324,8 @@ export default function App() {
                             </div>
 
                             {!isOut && (
-                              <div className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-[#D81B68] py-1.5 text-[10.5px] font-bold text-white shadow-xs transition-colors group-hover:bg-[#B81457] sm:py-1 sm:text-[10px]">
-                                <ShoppingCart className="h-3 w-3 shrink-0 sm:h-2.5 sm:w-2.5" />
+                              <div className="btn-hd-primary mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-extrabold text-white">
+                                <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
                                 <span className="truncate">{t.catalog.buyNow}</span>
                               </div>
                             )}
@@ -2329,7 +2360,7 @@ export default function App() {
             <section
               id="support"
               aria-labelledby="support-heading"
-              className="border-t border-[#F4D0E0] bg-gradient-to-b from-[#FFF3F8] to-[#FFF9FB]"
+              className="border-t-2 border-[#E5E5E5] bg-white"
             >
               <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:py-14">
                 <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -2348,13 +2379,13 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-6 md:grid-cols-3">
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
+                <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-5 md:grid-cols-3">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
                         {t.support.fastTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
                         {t.support.fastDesc}
                       </p>
                     </div>
@@ -2362,16 +2393,16 @@ export default function App() {
                       src={MASCOT_SCOOTER_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
                         {t.support.safeTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
                         {t.support.safeDesc}
                       </p>
                     </div>
@@ -2379,16 +2410,16 @@ export default function App() {
                       src={MASCOT_WALLET_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F3C8DB] bg-white p-4 sm:gap-4 sm:p-6">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#2A1121] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
                         {t.support.helpTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6E455C] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
                         {t.support.helpDesc}
                       </p>
                     </div>
@@ -2396,7 +2427,7 @@ export default function App() {
                       src={MASCOT_RECEIPT_URL}
                       alt=""
                       aria-hidden="true"
-                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.14)] sm:h-20 sm:w-20"
+                      className="animate-mascot-bob h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
                     />
                   </div>
                 </div>
@@ -2407,9 +2438,7 @@ export default function App() {
       </main>
 
       {/* Half-width crystalline Ice Divider Line above Footer */}
-      <div className="bg-gradient-to-b from-[#FFF9FB] to-white pt-8 pb-4">
-        <div className="ice-divider-half" aria-hidden="true" />
-      </div>
+      <div className="border-t-2 border-[#E5E5E5] bg-white" />
 
       {/* Redesigned Footer: strictly ABA & KHQR logos, editable safety text, real Telegram support link */}
       <footer className="bg-white">

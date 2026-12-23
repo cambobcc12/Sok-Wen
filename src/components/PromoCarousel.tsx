@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Tag } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Tag } from 'lucide-react';
+import { IconPromoRocket } from './DuolingoIcons';
 import type { Translations } from '../lib/i18n';
 import { resolveAssetUrl } from '../utils/assetUrls';
 import type { PromoBanner } from '../utils/storeLogic';
@@ -39,7 +40,7 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
       aria-label="ផ្ទាំងប្រូម៉ូសិនចុះតម្លៃ"
       className="mx-auto max-w-[1200px] px-3 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-[#EDD3DF] bg-gradient-to-br from-[#FFF8FB] via-[#FCECF2] to-[#F7DAE7] shadow-[0_18px_42px_-24px_rgba(42,17,33,0.3)] sm:rounded-[26px]">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-[#E5E5E5] bg-[#FFF5F9] shadow-[0_4px_0_#E5E5E5] sm:rounded-[26px]">
         {/* Background HD promotional artwork */}
         {!isImageBroken && (
           <img
@@ -88,10 +89,10 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
               <button
                 type="button"
                 onClick={() => onClaimPromo(current)}
-                className="btn-sunset-coral inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-[11px] font-extrabold text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[40px] sm:px-4 sm:text-xs"
+                className="btn-hd-primary inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] sm:min-h-[44px] sm:px-5 sm:text-[13px]"
               >
+                <IconPromoRocket className="h-5 w-5" />
                 <span>{current.ctaLabel}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </button>
 
               <button

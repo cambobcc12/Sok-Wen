@@ -1,10 +1,10 @@
 import React from 'react';
 import {
-  Home,
-  PackageSearch,
-  ShoppingBag,
-  User,
-} from 'lucide-react';
+  IconBagCute,
+  IconHomeCute,
+  IconTrackParcel,
+  IconUserCute,
+} from './DuolingoIcons';
 
 interface MobileBottomNavProps {
   activeView: string;
@@ -30,39 +30,39 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav
       aria-label={isKm ? 'ម៉ឺនុយទូរសព្ទ' : 'Mobile Navigation'}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f3c4d8]/90 bg-white/92 px-1.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] shadow-[0_-8px_28px_-14px_rgba(179,18,83,0.28)] backdrop-blur-xl sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#E5E5E5] bg-white px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] sm:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1">
+      <div className="mx-auto grid max-w-md grid-cols-4 items-center gap-1.5">
         <button
           type="button"
           onClick={onHome}
-          className={`flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-bold transition-all ${
+          className={`flex min-h-[50px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 text-[10px] font-extrabold transition-all active:scale-95 ${
             activeView === 'store'
-              ? 'bg-[#fff0f6] text-[#c9145c] shadow-[inset_0_0_0_1px_rgba(216,27,104,0.22)]'
-              : 'text-[#6e455c] active:scale-95'
+              ? 'border-[#FF85B8] bg-[#FFF0F6] text-[#D81B68] shadow-[0_2px_0_#FF85B8]'
+              : 'border-transparent text-[#6B6B6B]'
           }`}
         >
-          <Home className="h-[18px] w-[18px] shrink-0" />
+          <IconHomeCute className="h-[22px] w-[22px]" />
           <span className="max-w-full truncate leading-tight">{isKm ? 'ដើម' : 'Home'}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenTracker}
-          className="flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-bold text-[#9f1239] transition-all active:scale-95"
+          className="flex min-h-[50px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-transparent px-1 text-[10px] font-extrabold text-[#6B6B6B] transition-all active:scale-95"
         >
-          <PackageSearch className="h-[18px] w-[18px] shrink-0 text-[#e11d48]" />
+          <IconTrackParcel className="h-[22px] w-[22px]" />
           <span className="max-w-full truncate leading-tight">{isKm ? 'តាមដាន' : 'Track'}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenHistory}
-          className="relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-bold text-[#6e455c] transition-all active:scale-95"
+          className="relative flex min-h-[50px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-transparent px-1 text-[10px] font-extrabold text-[#6B6B6B] transition-all active:scale-95"
         >
-          <ShoppingBag className="h-[18px] w-[18px] shrink-0 text-[#db2777]" />
+          <IconBagCute className="h-[22px] w-[22px]" />
           {orderCount > 0 && (
-            <span className="absolute top-1 right-3.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#e11d48] px-1 font-display text-[9px] font-extrabold leading-none text-white shadow-xs">
+            <span className="absolute top-1 right-3 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#FF4B4B] px-1 font-display text-[9px] font-extrabold leading-none text-white">
               {orderCount > 99 ? '99+' : orderCount}
             </span>
           )}
@@ -72,13 +72,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         <button
           type="button"
           onClick={onOpenProfileOrLogin}
-          className={`flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-bold transition-all ${
+          className={`flex min-h-[50px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 text-[10px] font-extrabold transition-all active:scale-95 ${
             activeView === 'profile' || activeView === 'admin'
-              ? 'bg-[#f0f9ff] text-[#0369a1] shadow-[inset_0_0_0_1px_rgba(2,132,199,0.24)]'
-              : 'text-[#6e455c] active:scale-95'
+              ? 'border-[#84D8FF] bg-[#F0F9FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF]'
+              : 'border-transparent text-[#6B6B6B]'
           }`}
         >
-          <User className="h-[18px] w-[18px] shrink-0 text-[#0284c7]" />
+          <IconUserCute className="h-[22px] w-[22px]" />
           <span className="max-w-full truncate leading-tight">
             {isSignedIn ? (isKm ? 'គណនី' : 'Profile') : isKm ? 'ចូល' : 'Login'}
           </span>

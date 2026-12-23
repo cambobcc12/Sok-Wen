@@ -1,5 +1,6 @@
 import React from 'react';
-import { Check, Ticket, Sparkles } from 'lucide-react';
+import { Check, Sparkles } from 'lucide-react';
+import { IconCouponTicket } from './DuolingoIcons';
 import { formatUsd, type PromoCodeRule } from '../utils/storeLogic';
 
 interface CouponCenterSectionProps {
@@ -26,8 +27,8 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
       <div className="card-hd-frost rounded-[24px] p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
-              <Ticket className="h-4 w-4" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#FFE08A] bg-[#FFF9DB]">
+              <IconCouponTicket className="h-6 w-6" />
             </span>
             <div>
               <h2 className="font-display text-sm font-bold text-[#2A1121] sm:text-base">
@@ -53,18 +54,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
             return (
               <div
                 key={code}
-                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] px-3.5 py-3 transition-colors hover:border-[#E2B0C7] sm:flex-nowrap"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3.5 py-3 shadow-[0_2px_0_#E5E5E5] transition-colors hover:border-[#D4D4D4] sm:flex-nowrap"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold tracking-wide text-[#2A1121] break-all">
+                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#2F2F2F] break-all">
                       {code}
                     </span>
-                    <span className="text-[11px] font-bold text-[#C9145C]">
+                    <span className="rounded-lg bg-[#FFF0F6] px-1.5 py-0.5 text-[11px] font-extrabold text-[#D81B68]">
                       -{promo.discountPercent}%
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#6E455C] break-words sm:truncate">
+                  <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[#6B6B6B] break-words sm:truncate">
                     {promo.label} · {isKm ? 'ចាប់ពី' : 'Min'} {formatUsd(promo.minUsd)}
                   </div>
                 </div>
@@ -73,15 +74,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
                   onClick={() => onClaimCode(code)}
                   className={`${
                     isClaimed ? 'btn-hd-gold' : 'btn-neon-emerald'
-                  } inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap`}
+                  } inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3.5 text-xs font-extrabold whitespace-nowrap`}
                 >
                   {isClaimed ? (
                     <>
-                      <Check className="h-3.5 w-3.5" />
+                      <Check className="h-4 w-4" />
                       <span>{isKm ? 'បានទទួល' : 'Claimed'}</span>
                     </>
                   ) : (
-                    <span>{isKm ? 'ទទួលកូប៉ុង' : 'Claim'}</span>
+                    <>
+                      <IconCouponTicket className="h-5 w-5" />
+                      <span>{isKm ? 'ទទួលកូប៉ុង' : 'Claim'}</span>
+                    </>
                   )}
                 </button>
               </div>

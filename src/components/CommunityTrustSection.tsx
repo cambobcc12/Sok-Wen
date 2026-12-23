@@ -10,7 +10,8 @@ import {
   setDoc,
   type Timestamp,
 } from 'firebase/firestore';
-import { MessageSquarePlus, Send, Star, Trophy } from 'lucide-react';
+import { Send, Star } from 'lucide-react';
+import { IconChatWrite, IconReviewBubble, IconTrophyCup } from './DuolingoIcons';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatUsd } from '../utils/storeLogic';
 import { SnowIceButton } from './SnowIceButton';
@@ -282,9 +283,9 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
               onClick={() => setTab('reviews')}
               className={`${
                 tab === 'reviews' ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
-              } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
+              } inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
             >
-              <Star className="h-3.5 w-3.5 shrink-0" />
+              <IconReviewBubble className="h-5 w-5" />
               <span className="truncate">
                 {isKm
                   ? `មតិភ្ញៀវ (${reviews.length})`
@@ -296,10 +297,10 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
               type="button"
               onClick={() => setTab('leaderboard')}
               className={`${
-                tab === 'leaderboard' ? 'btn-hd-sky-red' : 'btn-hd-secondary text-[#0369a1]'
-              } inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-extrabold sm:px-4 sm:text-xs sm:whitespace-nowrap`}
+                tab === 'leaderboard' ? 'btn-hd-sky-red' : 'btn-hd-secondary text-[#0284C7]'
+              } inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
             >
-              <Trophy className="h-3.5 w-3.5 shrink-0" />
+              <IconTrophyCup className="h-5 w-5" />
               <span className="truncate">{isKm ? 'Top Buyers' : 'Top Buyers'}</span>
             </button>
           </div>
@@ -311,7 +312,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
               onClick={() => setShowForm((v) => !v)}
               className="w-full justify-center sm:w-auto"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5 text-[#e11d48]" />
+              <IconChatWrite className="h-5 w-5" />
               <span>{isKm ? 'ដាក់មតិយោបល់' : 'Write Review'}</span>
             </SnowIceButton>
           )}
