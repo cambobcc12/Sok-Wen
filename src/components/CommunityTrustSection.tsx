@@ -323,10 +323,10 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         {tab === 'reviews' && (
           <div className="mt-4">
             {reviews.length > 0 && avgRating > 0 && (
-              <div className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1121]">
+              <div className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1121] dark:text-zinc-100">
                 <Star className="h-3.5 w-3.5 fill-[#facc15] text-[#eab308]" />
                 <span className="font-display text-sm font-bold tabular-nums">{avgRating.toFixed(1)}/5.0</span>
-                <span className="text-[#6E455C]">
+                <span className="text-[#6E455C] dark:text-zinc-400">
                   · {reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'}
                 </span>
               </div>
@@ -335,7 +335,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             {showForm && (
               <form
                 onSubmit={(e) => void handleSubmitReview(e)}
-                className="mb-4 space-y-3 rounded-2xl border border-[#7dd3fc] bg-white p-4 shadow-sm"
+                className="mb-4 space-y-3 rounded-2xl border border-[#7dd3fc] bg-white p-4 shadow-sm dark:border-[#1E4761] dark:bg-[#1B1B24]"
               >
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <input
@@ -346,13 +346,14 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder={isKm ? 'ឈ្មោះរបស់អ្នក...' : 'Your name...'}
-                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none"
+                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
                   />
                   <select
                     value={productTitle}
                     onChange={(e) => setProductTitle(e.target.value)}
-                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none"
+                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
                   >
+
                     <option value="Sakura TopUp">Sakura TopUp</option>
                     {productTitles.slice(0, 12).map((title) => (
                       <option key={title} value={title}>
@@ -416,7 +417,8 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             )}
 
             {reviews.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
+              <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#2C2C3A] dark:bg-[#1B1B24] dark:text-zinc-400">
+
                 {isKm
                   ? 'មិនទាន់មានមតិយោបល់នៅឡើយទេ — ក្លាយជាអ្នកវាយតម្លៃដំបូងគេ!'
                   : 'No reviews yet — be the first to share your experience!'}

@@ -46,7 +46,7 @@ export const FlashSaleCountdown: React.FC<FlashSaleCountdownProps> = ({
       className={`inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-2xl border-2 border-[#FFE0E6] bg-[#FFF5F7] px-2.5 py-1.5 sm:flex-nowrap sm:gap-2 sm:px-3 ${className}`}
       aria-label={isKm ? 'ម៉ោងរាប់ថយក្រោយ Flash Sale' : 'Flash Sale countdown'}
     >
-      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2F2F2F] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2F2F2F] whitespace-nowrap dark:text-zinc-100">
         <IconFlashFlame className="h-4 w-4" />
         <span>{isKm ? 'Flash Sale បញ្ចប់ក្នុង' : 'Ends in'}</span>
       </span>
@@ -54,11 +54,11 @@ export const FlashSaleCountdown: React.FC<FlashSaleCountdownProps> = ({
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {hours}
         </span>
-        <span className="text-[#9B134C]">:</span>
+        <span className="text-[#9B134C] dark:text-[#FF85B8]">:</span>
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {minutes}
         </span>
-        <span className="text-[#9B134C]">:</span>
+        <span className="text-[#9B134C] dark:text-[#FF85B8]">:</span>
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {seconds}
         </span>

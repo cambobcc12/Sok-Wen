@@ -52,6 +52,9 @@ import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
 import { SafeAvatar } from './SafeAvatar';
 import { FlashSaleCountdown } from './FlashSaleCountdown';
+import { classifyPackageKind, isVipCardKind } from '../utils/platformAnalytics';
+import { DiamondGemArtIcon, VipCardArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
+
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
 
@@ -1168,19 +1171,31 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 {/* BOTTOM SECTION: REGULAR PACKAGES */}
                 {regularPackages.length > 0 && (
                   <div>
-                    {specialPackages.length > 0 && (
-                      <div className="mb-2.5 flex items-center justify-between">
+                    {(specialPackages.length > 0 ||
+                      product.packages.some((p) => isVipCardKind(classifyPackageKind(p.label, p.bonus)))) && (
+                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-xs font-bold tracking-wide text-[#6E455C] uppercase">
                           {isKm ? 'កញ្ចប់ធម្មតា' : 'Regular Packages'}
                         </h3>
-                        <span className="text-[11px] text-[#8E6A7D]">
-                          {isKm ? `${regularPackages.length} កញ្ចប់` : `${regularPackages.length} packs`}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
+                          {product.packages.some((p) => isVipCardKind(classifyPackageKind(p.label, p.bonus))) && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2 py-0.5 text-[#92400E]">
+                              <span aria-hidden="true">👑</span>
+                              <span>{isKm ? 'សញ្ញា = កាត VIP / សមាជិក' : '= VIP Membership Card'}</span>
+                            </span>
+                          )}
+                          <span className="text-[#8E6A7D]">
+                            {isKm ? `${regularPackages.length} កញ្ចប់` : `${regularPackages.length} packs`}
+                          </span>
+                        </div>
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                       {regularPackages.map((pkg, idx) => {
                         const active = pkg.id === selectedPackage.id;
+                        const pkgKind = classifyPackageKind(pkg.label, pkg.bonus);
+                        const isVipCard = isVipCardKind(pkgKind);
+
                         const pct = getEffectiveDiscountPercent(
                           pkg.priceUsd,
                           pkg.originalPriceUsd,
@@ -1210,23 +1225,45 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                           <button
                             key={pkg.id}
                             type="button"
+                            data-package-kind={pkgKind}
                             onClick={() => setSelectedPackageId(pkg.id)}
-                            className={`flex min-h-[104px] cursor-pointer flex-col items-start justify-between rounded-2xl p-3.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] ${iceClass} ${
+                            className={`flex min-h-[120px] cursor-pointer flex-col items-start justify-between rounded-2xl p-3 text-left transition-all duration-150 sm:p-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] ${iceClass} ${
                               active
                                 ? 'ring-2 ring-[#D81B68] bg-gradient-to-b from-[#FFF2F7] to-[#FFE2EE]'
-                                : 'hover:translate-y-[-1px]'
+                                : isVipCard
+                                  ? 'ring-2 ring-[#F59E0B]/70 bg-gradient-to-b from-[#FFFDF2] to-[#FFF6DA] hover:translate-y-[-1px]'
+                                  : 'hover:translate-y-[-1px]'
                             }`}
                           >
-                            <div className="flex w-full items-start justify-between gap-1.5">
-                              <span className="text-[13px] font-semibold leading-snug text-[#2A1121]">
-                                {pkg.label}
-                              </span>
-                              {active && (
-                                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#D81B68] text-white">
-                                  <Check className="h-2.5 w-2.5" />
-                                </span>
+                            <div className="flex w-full flex-col gap-1.5">
+                              {(isVipCard || pkgKind === 'diamond' || active) && (
+                                <div className="flex w-full items-start justify-between gap-2">
+                                  {isVipCard ? (
+                                    <VipCardArtIcon kind={pkgKind} className="h-9 w-[50px] sm:h-10 sm:w-14" />
+                                  ) : pkgKind === 'diamond' ? (
+                                    <DiamondGemArtIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+                                  ) : (
+                                    <span className="h-1" aria-hidden="true" />
+                                  )}
+                                  {active && (
+                                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D81B68] text-white shadow-xs">
+                                      <Check className="h-3 w-3" />
+                                    </span>
+                                  )}
+                                </div>
                               )}
+                              <div className="min-w-0 w-full">
+                                {isVipCard && (
+                                  <div className="mb-1">
+                                    <VipCardPillBadge kind={pkgKind} isKm={isKm} />
+                                  </div>
+                                )}
+                                <span className="block line-clamp-2 text-[13px] font-bold leading-snug break-words text-[#2A1121]">
+                                  {pkg.label}
+                                </span>
+                              </div>
                             </div>
+
                             <div className="mt-2 w-full">
                               <div className="flex items-center justify-between gap-1">
                                 {pkg.bonus ? (

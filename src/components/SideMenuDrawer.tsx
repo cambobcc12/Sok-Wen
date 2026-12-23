@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
-import { ChevronRight, LogIn, LogOut, ShieldCheck, Wallet, X } from 'lucide-react';
+import { ChevronRight, HelpCircle, LogIn, LogOut, Monitor, Moon, ShieldCheck, Sun, Wallet, X } from 'lucide-react';
 import { formatUsd, type UserProfileData } from '../utils/storeLogic';
+import type { ThemeMode } from '../utils/platformAnalytics';
 import { SakuraLogoMark } from './BrandLogo';
+
 import {
   IconBagCute,
   IconCouponTicket,
@@ -26,7 +28,10 @@ interface SideMenuDrawerProps {
   vipRatePercent: number;
   onClose: () => void;
   onSetLocale: (next: 'km' | 'en') => void;
+  themeMode: ThemeMode;
+  onSetThemeMode: (next: ThemeMode) => void;
   onOpenLogin: () => void;
+
   onOpenProfile: (tab?: 'overview' | 'deposit') => void;
   onOpenAdmin: () => void;
   onSignOut: () => void;
@@ -49,7 +54,10 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   vipRatePercent,
   onClose,
   onSetLocale,
+  themeMode,
+  onSetThemeMode,
   onOpenLogin,
+
   onOpenProfile,
   onOpenAdmin,
   onSignOut,
@@ -81,7 +89,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   };
 
   const rowClass =
-    'flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-[13.5px] font-bold text-[#2F2F2F] transition-colors hover:bg-[#FFF4F8] active:bg-[#FFE8F1]';
+    'flex min-h-[46px] w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-[13.5px] font-bold text-[#2F2F2F] transition-colors hover:bg-[#FFF4F8] active:bg-[#FFE8F1] dark:text-zinc-100 dark:hover:bg-white/8 dark:active:bg-white/12';
 
   return (
     <div
@@ -92,7 +100,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
     >
       {/* Dimmed backdrop */}
       <div
-        className="absolute inset-0 bg-black/35 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
         onClick={onClose}
       />
 
@@ -102,15 +110,15 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
         aria-modal="true"
         aria-label={isKm ? 'ម៉ឺនុយរហ័ស' : 'Quick Menu'}
         data-testid="side-menu-drawer"
-        className={`absolute inset-y-0 right-0 flex w-[min(330px,86vw)] flex-col border-l border-[#E5E5E5] bg-white shadow-[-16px_0_48px_rgba(15,23,42,0.16)] transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-[360px] ${
+        className={`absolute inset-y-0 right-0 flex w-[min(330px,86vw)] flex-col border-l border-[#E5E5E5] bg-white shadow-[-16px_0_48px_rgba(15,23,42,0.16)] transition-transform duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] sm:w-[360px] dark:border-[#2A2A38] dark:bg-[#14141C] dark:shadow-[-16px_0_48px_rgba(0,0,0,0.55)] ${
           open ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {/* Top bar */}
-        <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-[#EFEFEF] px-4 sm:h-[68px] sm:px-5">
+        <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-[#EFEFEF] px-4 sm:h-[68px] sm:px-5 dark:border-[#262634]">
           <div className="flex items-center gap-2">
             <SakuraLogoMark size={28} />
-            <span className="font-display text-base font-black text-[#2F2F2F]">
+            <span className="font-display text-base font-black text-[#2F2F2F] dark:text-white">
               {isKm ? 'ម៉ឺនុយ Sakura' : 'Sakura Menu'}
             </span>
           </div>
@@ -118,11 +126,12 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label={isKm ? 'បិទម៉ឺនុយ' : 'Close menu'}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#F5F5F5] hover:text-[#171717]"
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#F5F5F5] hover:text-[#171717] dark:border-[#2F2F3E] dark:bg-[#1C1C26] dark:text-zinc-300 dark:hover:bg-[#272736] dark:hover:text-white"
           >
             <X className="h-4.5 w-4.5" />
           </button>
         </div>
+
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
@@ -156,12 +165,13 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
               <ChevronRight className="h-4 w-4 shrink-0 text-[#B05A80]" />
             </button>
           ) : (
-            <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5">
-              <div className="text-xs font-semibold text-[#525252]">
+            <div className="rounded-2xl border border-[#EFEFEF] bg-[#FAFAFA] p-3.5 dark:border-[#2A2A38] dark:bg-[#1B1B24]">
+              <div className="text-xs font-semibold text-[#525252] dark:text-zinc-300">
                 {isKm
                   ? 'ចូលគណនី ដើម្បីរក្សាទុកប្រវត្តិទិញ សន្សំពិន្ទុ VIP និងណែនាំមិត្ត។'
                   : 'Sign in to keep orders, VIP cashback, and friend referrals.'}
               </div>
+
               <button
                 type="button"
                 onClick={() => runAction(onOpenLogin)}
@@ -258,7 +268,8 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
             </div>
           </div>
 
-          <div className="my-4 border-t border-[#EFEFEF]" />
+          <div className="my-4 border-t border-[#EFEFEF] dark:border-[#262634]" />
+
 
           {/* Group 2: Store Services */}
           <div>
@@ -315,27 +326,38 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#BDBDBD]" />
               </button>
+              <button
+                type="button"
+                onClick={() => runAction(() => onScrollToSection('faq'))}
+                className={rowClass}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <HelpCircle className="h-5 w-5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                  <span className="truncate">{isKm ? 'សំណួរញឹកញាប់ (FAQ)' : 'FAQ & Buying Guide'}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#BDBDBD]" />
+              </button>
             </div>
           </div>
 
-          <div className="my-4 border-t border-[#EFEFEF]" />
+          <div className="my-4 border-t border-[#EFEFEF] dark:border-[#262634]" />
 
-          {/* Group 3: Language & Admin / Sign Out */}
+          {/* Group 3: Language, Theme & Admin / Sign Out */}
           <div className="space-y-3">
             <div className="flex items-center justify-between px-3">
-              <span className="text-xs font-bold text-[#6B6B6B]">
+              <span className="text-xs font-bold text-[#6B6B6B] dark:text-zinc-400">
                 {isKm ? 'ភាសា' : 'Language'}
               </span>
               <div
                 role="group"
                 aria-label="Language switcher"
-                className="inline-flex items-center rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-0.5"
+                className="inline-flex items-center rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-0.5 dark:border-[#2E2E3E] dark:bg-[#1B1B24]"
               >
                 <button
                   type="button"
                   onClick={() => onSetLocale('en')}
                   className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                    locale === 'en' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B]'
+                    locale === 'en' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
                   }`}
                 >
                   EN
@@ -344,13 +366,52 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                   type="button"
                   onClick={() => onSetLocale('km')}
                   className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                    locale === 'km' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B]'
+                    locale === 'km' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
                   }`}
                 >
                   ខ្មែរ
                 </button>
               </div>
             </div>
+
+            <div className="flex items-center justify-between px-3">
+              <span className="text-xs font-bold text-[#6B6B6B] dark:text-zinc-400">
+                {isKm ? 'ពន្លឺ / ងងឹត' : 'Theme'}
+              </span>
+              <div
+                role="group"
+                aria-label={isKm ? 'ប្តូរពន្លឺ និងផ្ទាំងងងឹត' : 'Theme switcher'}
+                className="inline-flex items-center gap-0.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-0.5 dark:border-[#2E2E3E] dark:bg-[#1B1B24]"
+              >
+                {(
+                  [
+                    { id: 'system', icon: Monitor, label: 'System' },
+                    { id: 'light', icon: Sun, label: 'Light' },
+                    { id: 'dark', icon: Moon, label: 'Dark' },
+                  ] as const
+                ).map(({ id, icon: Icon, label }) => {
+                  const active = themeMode === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={active}
+                      data-testid={`drawer-theme-${id}`}
+                      onClick={() => onSetThemeMode(id)}
+                      className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                        active
+                          ? 'bg-[#FF4D94] text-white'
+                          : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
 
             {isAdmin && (
               <button

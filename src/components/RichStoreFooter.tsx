@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Clock, QrCode, X } from 'lucide-react';
+import { Clock, Monitor, Moon, QrCode, Sun, X } from 'lucide-react';
 import { CambodiaBankStrip } from './CambodiaBankLogos';
 import { SakuraLogoMark } from './BrandLogo';
 import type { BankLogoItem } from '../utils/storeLogic';
+import type { ThemeMode } from '../utils/platformAnalytics';
+
 
 interface RichStoreFooterProps {
   isKm: boolean;
@@ -13,6 +15,8 @@ interface RichStoreFooterProps {
   telegramUrl: string;
   facebookUrl?: string;
   bankLogos?: BankLogoItem[];
+  themeMode: ThemeMode;
+  onSetThemeMode: (next: ThemeMode) => void;
   onGoHome: () => void;
   onOpenTracker: () => void;
   onOpenHistory: () => void;
@@ -21,6 +25,7 @@ interface RichStoreFooterProps {
   onOpenSpin: () => void;
   onOpenProfile: () => void;
 }
+
 
 export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   isKm,
@@ -31,6 +36,8 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   telegramUrl,
   facebookUrl,
   bankLogos,
+  themeMode,
+  onSetThemeMode,
   onGoHome,
   onOpenTracker,
   onOpenHistory,
@@ -39,6 +46,7 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   onOpenSpin,
   onOpenProfile,
 }) => {
+
   const safeFacebookUrl =
     facebookUrl && /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.watch)\//i.test(facebookUrl.trim())
       ? facebookUrl.trim()
@@ -147,12 +155,18 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
                 </button>
               </li>
               <li>
+                <a href="#faq" className="transition-colors hover:text-white">
+                  {isKm ? 'សំណួរញឹកញាប់ (FAQ)' : 'FAQ & Buying Guide'}
+                </a>
+              </li>
+              <li>
                 <a href="#support" className="transition-colors hover:text-white">
                   {isKm ? 'គោលការណ៍សុវត្ថិភាព' : 'Safety & Support'}
                 </a>
               </li>
             </ul>
           </div>
+
 
           {/* Col 3: Contact */}
           <div className="col-span-2 md:col-span-1">
@@ -263,8 +277,46 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
                 </svg>
               </a>
             </div>
+
+            <h4 className="mt-5 font-display text-xs font-extrabold text-white">
+              {isKm ? 'ពន្លឺ & ផ្ទាំងងងឹត' : 'Light & Dark Mode'}
+            </h4>
+            <div
+              role="group"
+              aria-label={isKm ? 'ប្តូរពន្លឺ និងផ្ទាំងងងឹត' : 'Theme mode switcher'}
+              data-testid="footer-theme-switcher"
+              className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 p-1"
+            >
+              {(
+                [
+                  { id: 'system', icon: Monitor, label: isKm ? 'ស្វ័យប្រវត្តិ' : 'System' },
+                  { id: 'light', icon: Sun, label: isKm ? 'ភ្លឺ' : 'Light' },
+                  { id: 'dark', icon: Moon, label: isKm ? 'ងងឹត' : 'Dark' },
+                ] as const
+              ).map(({ id, icon: Icon, label }) => {
+                const active = themeMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={active}
+                    data-testid={`theme-btn-${id}`}
+                    onClick={() => onSetThemeMode(id)}
+                    className={`flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
+                      active
+                        ? 'bg-[#FF4D94]/25 text-[#FF85B8] ring-1 ring-[#FF4D94]/50'
+                        : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
+
 
         {/* Bottom Legal & Brand Line */}
         <div className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-5 text-[11px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">

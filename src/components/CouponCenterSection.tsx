@@ -28,22 +28,22 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
       <div className="card-hd-frost rounded-[24px] p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#FFE08A] bg-[#FFF9DB]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#FFE08A] bg-[#FFF9DB] dark:border-[#6B511A] dark:bg-[#2C2415]">
               <IconCouponTicket className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="font-display text-sm font-bold text-[#2A1121] sm:text-base">
+              <h2 className="font-display text-sm font-bold text-[#2A1121] sm:text-base dark:text-zinc-100">
                 {isKm ? 'មជ្ឈមណ្ឌលកូប៉ុងបញ្ចុះតម្លៃ' : 'Coupon Center'}
               </h2>
-              <p className="text-[11px] text-[#6E455C]">
+              <p className="text-[11px] text-[#6E455C] dark:text-zinc-400">
                 {isKm
                   ? 'ចុចទទួលកូប៉ុង ១ ចុច — ចម្លង និងអាចប្រើភ្លាមពេលទូទាត់'
                   : '1-click claim & copy coupons ready for instant checkout'}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E455C]">
-            <Sparkles className="h-3.5 w-3.5 text-[#C9145C]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E455C] dark:text-zinc-400">
+            <Sparkles className="h-3.5 w-3.5 text-[#C9145C] dark:text-[#FF85B8]" />
             {isKm ? `${activePromos.length} កូប៉ុងសកម្ម` : `${activePromos.length} active`}
           </span>
         </div>
@@ -55,18 +55,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
             return (
               <div
                 key={code}
-                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3.5 py-3 shadow-[0_2px_0_#E5E5E5] transition-colors hover:border-[#D4D4D4] sm:flex-nowrap"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-2 border-[#E5E5E5] bg-white px-3.5 py-3 shadow-[0_2px_0_#E5E5E5] transition-colors hover:border-[#D4D4D4] sm:flex-nowrap dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:shadow-[0_2px_0_#0D0D12] dark:hover:border-[#424257]"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#2F2F2F] break-all">
+                    <span className="font-mono text-sm font-extrabold tracking-wide text-[#2F2F2F] break-all dark:text-white">
                       {code}
                     </span>
-                    <span className="rounded-lg bg-[#FFF0F6] px-1.5 py-0.5 text-[11px] font-extrabold text-[#D81B68]">
+                    <span className="rounded-lg bg-[#FFF0F6] px-1.5 py-0.5 text-[11px] font-extrabold text-[#D81B68] dark:bg-[#3A1829] dark:text-[#FF85B8]">
                       -{promo.discountPercent}%
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[#6B6B6B] break-words sm:truncate">
+                  <div className="mt-0.5 text-[11px] font-semibold leading-snug text-[#6B6B6B] break-words sm:truncate dark:text-zinc-400">
                     {promo.label} · {isKm ? 'ចាប់ពី' : 'Min'} {formatUsd(promo.minUsd)}
                   </div>
                 </div>

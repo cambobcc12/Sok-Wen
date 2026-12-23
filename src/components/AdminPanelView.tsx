@@ -51,6 +51,8 @@ import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
 import { AdminBankLogosSection } from './AdminBankLogosSection';
+import { AdminAnalyticsCard } from './AdminAnalyticsCard';
+
 
 interface AdminPanelViewProps {
   products: ProductItem[];
@@ -1085,11 +1087,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     {isKm ? 'បន្ថែមកញ្ចប់' : 'Add Package'}
                   </button>
                 </div>
-                <p className="mb-2.5 text-[11px] text-[#7B4D66]">
+                <p className="mb-2.5 text-[11px] leading-relaxed text-[#7B4D66]">
                   {isKm
-                    ? 'ចុចប៊ូតុង «កញ្ចប់ពិសេស» លើកញ្ចប់ណាមួយ ដើម្បីដាក់វាចូលប្រអប់បញ្ចុះតម្លៃពិសេសខាងលើ (គ្របកញ្ចក់ទឹកកកពណ៌ក្រហម ភ្ញៀវចុចបំបែកមើលតម្លៃ)!'
-                    : 'Toggle "Special" on any package to place it in the top Red Ice Shatter special discount section.'}
+                    ? 'ចុចប៊ូតុង «កញ្ចប់ពិសេស» លើកញ្ចប់ណាមួយ ដើម្បីដាក់វាចូលប្រអប់ទឹកកកក្រហម។ បើដាក់ឈ្មោះមានពាក្យ Weekly, Monthly, VIP, Membership, Level Up Pass, កាត ឬ សមាជិក ប្រព័ន្ធនឹងបង្ហាញរូប 👑 កាត VIP ស្វ័យប្រវត្តិកុំឱ្យភ្ញៀវច្រំឡំជាមួយពេជ្រធម្មតា!'
+                    : 'Toggle "Special" to place a pack in the Red Ice section. Labels containing Weekly, Monthly, VIP, Membership, Level Up Pass, or កាត automatically display a 👑 VIP Card badge & artwork.'}
                 </p>
+
                 <div className="space-y-2">
                   {editing.packages.map((pkg, idx) => {
                     const isSpecial = Boolean(pkg.specialDiscount);
@@ -1715,10 +1718,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         />
       )}
 
-      {/* TAB 3: TELEGRAM BOT FULFILLMENT & ORDERS LIST */}
+      {/* TAB 3: SALES ANALYTICS, TELEGRAM BOT FULFILLMENT & ORDERS LIST */}
       {tab === 'orders' && (
         <div className="mt-6 space-y-5">
+          {/* Live Sales & Top Products Analytics + CSV Export */}
+          <AdminAnalyticsCard orders={mergedOrders} isKm={isKm} />
+
           {/* Telegram Bot Connection Card */}
+
           <div className="rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] to-white p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3">

@@ -114,10 +114,22 @@ import {
 } from './components/DuolingoIcons';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { SideMenuDrawer } from './components/SideMenuDrawer';
+import { MallHighlightStrip } from './components/MallHighlightStrip';
+import { FaqGuideSection } from './components/FaqGuideSection';
+import {
+  countMallCategories,
+  filterMallProducts,
+  isDarkResolved,
+  resolveThemePreference,
+  type MallCategoryFilter,
+  type ThemeMode,
+} from './utils/platformAnalytics';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
+const STORAGE_THEME_KEY = 'sakura_theme_mode_v1';
 const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
+
 const STORAGE_NOTIFY_KEY = 'sakura_topup_restock_alerts_v1';
 const STORAGE_TG_USER_KEY = 'sakura_topup_tg_user_v1';
 const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
@@ -478,6 +490,13 @@ export default function App() {
       return 'km';
     }
   });
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      return resolveThemePreference(window.localStorage.getItem(STORAGE_THEME_KEY));
+    } catch {
+      return 'light';
+    }
+  });
   const t = COPY[locale];
 
   const [view, setView] = useState<AppView>('store');
@@ -498,7 +517,9 @@ export default function App() {
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
+  const [mallCategory, setMallCategory] = useState<MallCategoryFilter>('all');
   const [wishlistOnly, setWishlistOnly] = useState(false);
+
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     safeReadJson<string[]>(STORAGE_WISHLIST_KEY, []),
   );
@@ -595,6 +616,28 @@ export default function App() {
       // ignore
     }
   }, [locale]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, themeMode);
+    } catch {
+      // ignore
+    }
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const apply = () => {
+      document.documentElement.classList.toggle(
+        'dark',
+        isDarkResolved(themeMode, Boolean(media?.matches)),
+      );
+    };
+    apply();
+    if (themeMode === 'system' && media?.addEventListener) {
+      media.addEventListener('change', apply);
+      return () => media.removeEventListener('change', apply);
+    }
+    return undefined;
+  }, [themeMode]);
+
 
   useEffect(() => {
     try {
@@ -965,6 +1008,19 @@ export default function App() {
       }),
     [allGridProducts, searchQuery],
   );
+
+  const mallCounts = useMemo(() => countMallCategories(allGridProducts), [allGridProducts]);
+
+  const displayedProducts = useMemo(
+    () =>
+      filterMallProducts(filteredProducts, {
+        category: mallCategory,
+        wishlistIds,
+        wishlistOnly,
+      }),
+    [filteredProducts, mallCategory, wishlistIds, wishlistOnly],
+  );
+
 
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
@@ -1827,10 +1883,10 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] sm:pb-0">
+    <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:bg-[#0E0E13] dark:text-zinc-100">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
-      {/* Clean Pure-White KamLingual-style Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md">
+      {/* Clean Pure-White / Dark Luxury Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md transition-colors duration-200 dark:border-[#242430] dark:bg-[#14141C]/95">
         <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
           {/* Zone 1: HD Logo + Wordmark */}
           <button
@@ -1839,10 +1895,11 @@ export default function App() {
             className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
           >
             <SakuraLogoMark size={30} className="shrink-0 sm:h-9 sm:w-9" />
-            <span className="truncate font-display text-[15px] font-black tracking-tight text-[#2F2F2F] sm:text-xl">
+            <span className="truncate font-display text-[15px] font-black tracking-tight text-[#2F2F2F] sm:text-xl dark:text-white">
               Sakura TopUp
             </span>
           </button>
+
 
           {/* Zone 2: Clean typographic nav links (Desktop, KamLingual style) */}
           <nav
@@ -1854,8 +1911,8 @@ export default function App() {
               onClick={goHome}
               className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                 view === 'store'
-                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68]'
-                  : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68] dark:text-[#FF85B8]'
+                  : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
               }`}
             >
               {t.nav.home}
@@ -1865,7 +1922,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white"
             >
               {t.nav.promos}
             </a>
@@ -1874,7 +1931,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white"
             >
               {t.nav.catalog}
             </a>
@@ -1883,7 +1940,7 @@ export default function App() {
               onClick={() => {
                 if (view !== 'store') setView('store');
               }}
-              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F]"
+              className="py-1 text-[13px] font-bold text-[#6B6B6B] whitespace-nowrap shrink-0 transition-colors hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white"
             >
               {t.nav.support}
             </a>
@@ -1894,8 +1951,9 @@ export default function App() {
             <div
               role="group"
               aria-label="Language switcher"
-              className="hidden min-h-[38px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:inline-flex"
+              className="hidden min-h-[38px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:inline-flex dark:border-[#2E2E3E] dark:bg-[#1B1B24]"
             >
+
               <button
                 type="button"
                 data-testid={locale === 'km' ? 'lang-switcher' : undefined}
@@ -1957,10 +2015,11 @@ export default function App() {
               aria-label={locale === 'km' ? 'បើកម៉ឺនុយ' : 'Open menu'}
               aria-expanded={menuDrawerOpen}
               onClick={() => setMenuDrawerOpen(true)}
-              className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#E5E5E5] bg-white text-[#2F2F2F] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] sm:h-[40px] sm:w-[40px]"
+              className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#E5E5E5] bg-white text-[#2F2F2F] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] sm:h-[40px] sm:w-[40px] dark:border-[#2E2E3E] dark:bg-[#1B1B24] dark:text-zinc-100 dark:hover:border-[#424257] dark:hover:bg-[#23232F]"
             >
               <Menu className="h-5 w-5" />
             </button>
+
           </div>
         </div>
       </header>
@@ -2081,9 +2140,9 @@ export default function App() {
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
 
-            {/* 1.5 Slim Flash Sale Strip (actions live neatly in Right-Side Menu & Account Hub) */}
+            {/* 1.5 Slim Flash Sale Strip */}
             <div className="mx-auto mt-2 max-w-[1360px] px-3 sm:mt-3 sm:px-6">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-2 sm:px-5 sm:py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-2 sm:px-5 sm:py-2.5 dark:border-[#4A2236] dark:bg-[#1A131A]">
                 <FlashSaleCountdown
                   isKm={locale === 'km'}
                   variant="compact"
@@ -2091,12 +2150,27 @@ export default function App() {
                 />
                 <a
                   href="#catalog"
-                  className="shrink-0 text-xs font-extrabold text-[#D81B68] whitespace-nowrap hover:underline"
+                  className="shrink-0 text-xs font-extrabold text-[#D81B68] whitespace-nowrap hover:underline dark:text-[#FF85B8]"
                 >
                   {locale === 'km' ? 'មើលទំនិញ →' : 'Shop now →'}
                 </a>
               </div>
             </div>
+
+            {/* 1.75 Flagship Mall Highlight Hubs */}
+            <MallHighlightStrip
+              isKm={locale === 'km'}
+              onOpenCoupons={() => document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' })}
+              onOpenGiftCards={() => {
+                setView('gift_studio');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenTelegramMarket={() => {
+                setView('telegram_market');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+
 
             {/* 2. Seamless Zero-Gap Horizontal Product Strip */}
             <SeamlessMarquee
@@ -2115,20 +2189,20 @@ export default function App() {
                 <div>
                   <h2
                     id="catalog-heading"
-                    className="font-display text-lg font-bold leading-[1.35] tracking-tight text-[#2A1121] sm:text-2xl"
+                    className="font-display text-lg font-bold leading-[1.35] tracking-tight text-[#2A1121] sm:text-2xl dark:text-white"
                   >
                     {t.catalog.heading}
                   </h2>
-                  <p className="mt-0.5 text-[11px] leading-[1.5] text-[#6E455C] sm:text-xs">
+                  <p className="mt-0.5 text-[11px] leading-[1.5] text-[#6E455C] sm:text-xs dark:text-zinc-400">
                     {t.catalog.subheading}
                   </p>
                 </div>
 
                 {/* Search input */}
-                <div className="relative w-full sm:w-[250px]">
+                <div className="relative w-full sm:w-[260px]">
                   <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A4718B]"
+                    className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A4718B] dark:text-zinc-500"
                   />
                   <input
                     type="search"
@@ -2136,47 +2210,67 @@ export default function App() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     aria-label={t.catalog.searchPlaceholder}
                     placeholder={t.catalog.searchPlaceholder}
-                    className="min-h-[38px] w-full rounded-xl border border-[#EAC0D4] bg-white pr-3 pl-9 text-xs text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                    className="min-h-[38px] w-full rounded-xl border border-[#EAC0D4] bg-white pr-3 pl-9 text-xs text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#2F2F3E] dark:bg-[#181821] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                 </div>
               </div>
 
-              {/* Clean Spacious Filter Bar: All / Favorites only (Gift Cards & TG Market live in Right-Side Menu & Account Hub) */}
-              <div className="mt-4 flex flex-nowrap items-center justify-between gap-1.5 border-y border-[#EFEFEF] py-2.5 sm:gap-2">
-                <div className="inline-flex min-w-0 shrink items-center gap-1 rounded-xl bg-[#F5F5F5] p-1">
-                  <button
-                    type="button"
-                    aria-pressed={!wishlistOnly}
-                    onClick={() => setWishlistOnly(false)}
-                    className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
-                      !wishlistOnly
-                        ? 'bg-white text-[#D81B68] shadow-xs'
-                        : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
-                    }`}
-                  >
-                    <IconShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                    <span>
-                      {locale === 'km'
-                        ? `ទាំងអស់ (${allGridProducts.length})`
-                        : `All (${allGridProducts.length})`}
-                    </span>
-                  </button>
+              {/* Flagship Mall Category Hub Rail (dynamically shows only populated categories) */}
+              <div className="mt-4 flex flex-nowrap items-center justify-between gap-2 border-y border-[#EFEFEF] py-2.5 dark:border-[#242430]">
+                <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+                  {(
+                    [
+                      { id: 'all' as MallCategoryFilter, label: locale === 'km' ? 'ទាំងអស់' : 'All', count: mallCounts.all },
+                      { id: 'deals' as MallCategoryFilter, label: locale === 'km' ? 'ប្រូម៉ូសិន' : 'Deals', count: mallCounts.deals },
+                      { id: 'games' as MallCategoryFilter, label: locale === 'km' ? 'ហ្គេម' : 'Games', count: mallCounts.games },
+                      { id: 'pro_apps' as MallCategoryFilter, label: locale === 'km' ? 'កម្មវិធីប្រូ' : 'Pro Apps', count: mallCounts.pro_apps },
+                      { id: 'boost' as MallCategoryFilter, label: locale === 'km' ? 'បូស' : 'Boost', count: mallCounts.boost },
+                      { id: 'giftcards' as MallCategoryFilter, label: locale === 'km' ? 'កាតកាដូ' : 'Gift Cards', count: mallCounts.giftcards },
+                      { id: 'membership' as MallCategoryFilter, label: locale === 'km' ? 'សមាជិក' : 'Membership', count: mallCounts.membership },
+                    ]
+                  )
+                    .filter((item) => item.id === 'all' || item.count > 0)
+                    .map((item) => {
+                      const active = !wishlistOnly && mallCategory === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          data-testid={`mall-cat-${item.id}`}
+                          aria-pressed={active}
+                          onClick={() => {
+                            setWishlistOnly(false);
+                            setMallCategory(item.id);
+                          }}
+                          className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:text-xs ${
+                            active
+                              ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                              : 'bg-[#F5F5F5] text-[#5C5C5C] hover:bg-[#EBEBEB] hover:text-[#2F2F2F] dark:bg-[#1C1C26] dark:text-zinc-300 dark:hover:bg-[#272736] dark:hover:text-white'
+                          }`}
+                        >
+                          {item.id === 'all' && <IconShoppingBag className="h-3.5 w-3.5 shrink-0" />}
+                          <span>{item.label}</span>
+                          <span className={`tabular-nums text-[10px] ${active ? 'text-white/90' : 'text-[#8A8A8A] dark:text-zinc-500'}`}>
+                            {item.count}
+                          </span>
+                        </button>
+                      );
+                    })}
 
                   <button
                     type="button"
                     aria-pressed={wishlistOnly}
                     onClick={() => setWishlistOnly((v) => !v)}
-                    className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+                    className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:text-xs ${
                       wishlistOnly
-                        ? 'bg-white text-[#D81B68] shadow-xs'
-                        : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                        ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                        : 'bg-[#F5F5F5] text-[#5C5C5C] hover:bg-[#EBEBEB] hover:text-[#2F2F2F] dark:bg-[#1C1C26] dark:text-zinc-300 dark:hover:bg-[#272736] dark:hover:text-white'
                     }`}
                   >
-                    <IconHeartPlump className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-                    <span>
-                      {locale === 'km'
-                        ? `ចូលចិត្ត (${wishlistIds.length})`
-                        : `Favorites (${wishlistIds.length})`}
+                    <IconHeartPlump className="h-3.5 w-3.5 shrink-0" />
+                    <span>{locale === 'km' ? 'ចូលចិត្ត' : 'Favorites'}</span>
+                    <span className={`tabular-nums text-[10px] ${wishlistOnly ? 'text-white/90' : 'text-[#8A8A8A] dark:text-zinc-500'}`}>
+                      {wishlistIds.length}
                     </span>
                   </button>
                 </div>
@@ -2184,9 +2278,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setMenuDrawerOpen(true)}
-                  className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 text-[11px] font-bold text-[#6B6B6B] whitespace-nowrap transition-colors hover:bg-[#F5F5F5] hover:text-[#2F2F2F] sm:min-h-[36px] sm:gap-1.5 sm:px-3 sm:text-xs"
+                  className="hidden min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#6B6B6B] whitespace-nowrap transition-colors hover:bg-[#F5F5F5] hover:text-[#2F2F2F] sm:inline-flex dark:text-zinc-400 dark:hover:bg-[#1E1E29] dark:hover:text-white"
                 >
-                  <Menu className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <Menu className="h-4 w-4 shrink-0" />
                   <span>{locale === 'km' ? 'សេវាកម្មផ្សេងៗ' : 'More Services'}</span>
                 </button>
               </div>
@@ -2198,39 +2292,41 @@ export default function App() {
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="h-56 animate-pulse rounded-2xl border border-[#EFEFEF] bg-zinc-100"
+                      className="h-56 animate-pulse rounded-2xl border border-[#EFEFEF] bg-zinc-100 dark:border-[#242430] dark:bg-[#1B1B24]"
                     />
                   ))}
                 </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E5E5] bg-white px-6 py-10 text-center">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C]">
+              ) : displayedProducts.length === 0 ? (
+                <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E5E5] bg-white px-6 py-10 text-center dark:border-[#2C2C3A] dark:bg-[#16161E]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C] dark:bg-[#2C1623] dark:text-[#FF85B8]">
                     <Search className="h-4 w-4" />
                   </div>
-                  <h3 className="mt-3 text-sm font-semibold text-[#2F2F2F]">
+                  <h3 className="mt-3 text-sm font-semibold text-[#2F2F2F] dark:text-zinc-100">
                     {t.catalog.emptyTitle}
                   </h3>
-                  <p className="mt-1 text-xs text-[#6B6B6B]">{t.catalog.emptyDesc}</p>
+                  <p className="mt-1 text-xs text-[#6B6B6B] dark:text-zinc-400">{t.catalog.emptyDesc}</p>
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844]"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setMallCategory('all');
+                      setWishlistOnly(false);
+                    }}
+                    className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844] dark:text-[#FF85B8]"
                   >
                     {t.catalog.showAll}
                   </button>
                 </div>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                  {(wishlistOnly
-                    ? filteredProducts.filter((p) => wishlistIds.includes(p.id))
-                    : filteredProducts
-                  ).map((product) => {
+                  {displayedProducts.map((product) => {
                     const isOut = product.stockStatus === 'out_of_stock';
                     const minPrice = getStartingPrice(product);
                     const isNotified = restockAlerts.includes(product.id);
                     const isLiked = wishlistIds.includes(product.id);
                     const iceTier = getIceBorderTier(product.discountPercent);
                     const iceClass = iceTier === 'red' ? 'ice-box-red' : 'ice-box-white';
+
 
                     return (
                       <article
@@ -2273,7 +2369,7 @@ export default function App() {
                           </div>
 
                           <div className="flex flex-1 flex-col justify-between p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-[12.5px] font-extrabold leading-[1.3] text-[#222222] break-words">
+                            <h3 className="line-clamp-2 min-h-[2.45em] font-display text-[12.5px] font-extrabold leading-[1.3] text-[#222222] break-words dark:text-zinc-100">
                               {product.title}
                             </h3>
 
@@ -2281,15 +2377,16 @@ export default function App() {
                               <span className="inline-flex items-center gap-1 font-bold text-[#F59E0B]">
                                 <span aria-hidden="true">★</span>
                                 <span>5.0</span>
-                                <span className="text-[#CBD5E1]">|</span>
+                                <span className="text-[#CBD5E1] dark:text-zinc-600">|</span>
                                 <span
                                   className={`truncate font-display font-extrabold tabular-nums ${
-                                    isOut ? 'text-[#9B2C4A]' : 'text-[#D81B68]'
+                                    isOut ? 'text-[#9B2C4A] dark:text-rose-400' : 'text-[#D81B68] dark:text-[#FF85B8]'
                                   }`}
                                 >
                                   {formatUsd(minPrice)}
                                 </span>
                               </span>
+
 
                               <span
                                 className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold ${
@@ -2339,22 +2436,25 @@ export default function App() {
               />
             </div>
 
+            {/* 3.75 FAQ & Buying Guide Accordion */}
+            <FaqGuideSection isKm={locale === 'km'} />
+
             {/* 4. Trust & Payment Support Section */}
             <section
               id="support"
               aria-labelledby="support-heading"
-              className="border-t-2 border-[#E5E5E5] bg-white"
+              className="border-t-2 border-[#E5E5E5] bg-white transition-colors duration-200 dark:border-[#242430] dark:bg-[#111117]"
             >
               <div className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:py-14">
                 <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                   <div>
                     <h2
                       id="support-heading"
-                      className="font-display text-2xl font-bold leading-[1.35] text-[#2A1121]"
+                      className="font-display text-2xl font-bold leading-[1.35] text-[#2A1121] dark:text-white"
                     >
                       {t.support.heading}
                     </h2>
-                    <p className="mt-1 text-sm text-[#6E455C]">{t.support.subheading}</p>
+                    <p className="mt-1 text-sm text-[#6E455C] dark:text-zinc-400">{t.support.subheading}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <AbaRealLogo className="h-8" />
@@ -2363,12 +2463,12 @@ export default function App() {
                 </div>
 
                 <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-5 md:grid-cols-3">
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
                         {t.support.fastTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
                         {t.support.fastDesc}
                       </p>
                     </div>
@@ -2380,12 +2480,12 @@ export default function App() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
                         {t.support.safeTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
                         {t.support.safeDesc}
                       </p>
                     </div>
@@ -2397,12 +2497,12 @@ export default function App() {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base">
+                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
                         {t.support.helpTitle}
                       </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm">
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
                         {t.support.helpDesc}
                       </p>
                     </div>
@@ -2416,6 +2516,7 @@ export default function App() {
                 </div>
               </div>
             </section>
+
           </>
         )}
       </main>
@@ -2431,7 +2532,10 @@ export default function App() {
         telegramUrl={siteConfig.telegramUrl}
         facebookUrl={siteConfig.facebookUrl}
         bankLogos={siteConfig.bankLogos}
+        themeMode={themeMode}
+        onSetThemeMode={setThemeMode}
         onGoHome={goHome}
+
         onOpenTracker={() => setTrackerOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenGiftCards={() => {
@@ -2497,7 +2601,10 @@ export default function App() {
         vipRatePercent={Math.round(vipStatus.cashbackRate * 100)}
         onClose={() => setMenuDrawerOpen(false)}
         onSetLocale={setLocale}
+        themeMode={themeMode}
+        onSetThemeMode={setThemeMode}
         onOpenLogin={() => setAuthModalOpen(true)}
+
         onOpenProfile={(tab = 'overview') => handleOpenProfile(tab)}
         onOpenAdmin={() => {
           if (isAdmin) {

@@ -6,6 +6,9 @@ import {
   type TopUpPackage,
 } from '../utils/storeLogic';
 import { InsideSnowfall, SnowCapSvg } from './SnowIceButton';
+import { classifyPackageKind, isVipCardKind } from '../utils/platformAnalytics';
+import { DiamondGemArtIcon, VipCardArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
+
 
 export type IceTone = 'white' | 'red' | 'blue';
 
@@ -128,6 +131,9 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
   const timerRef = useRef<number | null>(null);
   const isRevealed = !requireShatter || shattered;
 
+  const pkgKind = useMemo(() => classifyPackageKind(pkg.label, pkg.bonus), [pkg.label, pkg.bonus]);
+  const isVipCard = isVipCardKind(pkgKind);
+
   const pct = useMemo(
     () =>
       getEffectiveDiscountPercent(
@@ -137,6 +143,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
       ),
     [pkg.priceUsd, pkg.originalPriceUsd, pkg.discountPercent, productDiscountPercent],
   );
+
 
   const handleClick = () => {
     if (!shattered && requireShatter) {
@@ -192,13 +199,16 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
   const checkBg =
     tone === 'red' ? 'bg-[#e11d48]' : tone === 'blue' ? 'bg-[#0284c7]' : 'bg-[#0ea5e9]';
 
+  const vipGoldRing = isVipCard && !active ? 'ring-2 ring-[#F59E0B]/70' : '';
+
   return (
     <div className="relative pt-2">
       <button
         type="button"
         onClick={handleClick}
         data-testid={`special-ice-card-${pkg.id}`}
-        className={`relative flex min-h-[120px] w-full cursor-pointer flex-col items-start justify-between rounded-[18px] px-2.5 pt-5 pb-3 text-left sm:min-h-[126px] sm:rounded-[20px] sm:px-3.5 sm:pb-3.5 ${cardSurfaceClass} ${ringClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]`}
+        data-package-kind={pkgKind}
+        className={`relative flex min-h-[128px] w-full cursor-pointer flex-col items-start justify-between rounded-[18px] px-2.5 pt-5 pb-3 text-left sm:min-h-[136px] sm:rounded-[20px] sm:px-3.5 sm:pb-3.5 ${cardSurfaceClass} ${ringClass || vipGoldRing} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]`}
       >
         {/* Fluffy white snow cap with pale sky-blue dripping icicles hanging over top edge */}
         <SnowCapSvg />
@@ -206,28 +216,45 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         {/* Falling snowflakes INSIDE this ice button (toggled from Admin Panel!) */}
         {snowEnabled && <InsideSnowfall tone={tone} dense />}
 
-        {/* Top label + discount / check badge */}
-        <div className="relative z-20 flex w-full items-start justify-between gap-1">
-          <span className={`min-w-0 line-clamp-2 font-display text-xs font-extrabold leading-snug break-words sm:text-[13px] ${labelColor}`}>
-            {pkg.label}
-          </span>
-          {isRevealed && active ? (
-            <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white shadow-xs ${checkBg}`}>
-              <Check className="h-3 w-3" />
+        {/* Top VIP Card / Diamond visual identifier + discount / check badge */}
+        <div className="relative z-20 flex w-full flex-col gap-1.5">
+          <div className="flex w-full items-start justify-between gap-2">
+            {isVipCard ? (
+              <VipCardArtIcon kind={pkgKind} className="h-9 w-[50px] sm:h-10 sm:w-14" />
+            ) : pkgKind === 'diamond' ? (
+              <DiamondGemArtIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            ) : (
+              <span className="h-1" aria-hidden="true" />
+            )}
+            {isRevealed && active ? (
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white shadow-xs ${checkBg}`}>
+                <Check className="h-3 w-3" />
+              </span>
+            ) : (
+              <span
+                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs ${badgeBg}`}
+              >
+                {tone === 'red' ? (
+                  <Flame className="h-2.5 w-2.5" />
+                ) : (
+                  <Snowflake className="h-2.5 w-2.5" />
+                )}
+                <span>{pct > 0 ? `-${pct}%` : 'VIP'}</span>
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 w-full">
+            {isVipCard && (
+              <div className="mb-1">
+                <VipCardPillBadge kind={pkgKind} isKm={isKm} />
+              </div>
+            )}
+            <span className={`block min-w-0 line-clamp-2 font-display text-xs font-extrabold leading-snug break-words sm:text-[13px] ${labelColor}`}>
+              {pkg.label}
             </span>
-          ) : (
-            <span
-              className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs ${badgeBg}`}
-            >
-              {tone === 'red' ? (
-                <Flame className="h-2.5 w-2.5" />
-              ) : (
-                <Snowflake className="h-2.5 w-2.5" />
-              )}
-              <span>{pct > 0 ? `-${pct}%` : 'VIP'}</span>
-            </span>
-          )}
+          </div>
         </div>
+
 
         {/* Underlying price area (blurred before shatter on special deals, crisp after shatter) */}
         <div

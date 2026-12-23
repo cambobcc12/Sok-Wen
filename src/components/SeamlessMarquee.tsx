@@ -49,21 +49,21 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
             type="button"
             tabIndex={ariaHidden ? -1 : 0}
             onClick={() => onSelectProduct(product)}
-            className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#FFF5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] sm:gap-2.5 sm:px-3"
+            className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#FFF5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] sm:gap-2.5 sm:px-3 dark:hover:bg-white/6"
           >
-            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border-2 border-[#E5E5E5] bg-white shadow-[0_2px_0_#E5E5E5] sm:h-10 sm:w-10">
+            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border-2 border-[#E5E5E5] bg-white shadow-[0_2px_0_#E5E5E5] sm:h-10 sm:w-10 dark:border-[#2E2E3E] dark:bg-[#1C1C26] dark:shadow-[0_2px_0_#0D0D12]">
               <ProductArtwork product={product} compact muted={isOut} />
             </div>
             <div className="min-w-0">
-              <div className="max-w-[120px] truncate text-xs font-extrabold text-[#2F2F2F] sm:max-w-[148px] sm:text-[13px]">
+              <div className="max-w-[120px] truncate text-xs font-extrabold text-[#2F2F2F] sm:max-w-[148px] sm:text-[13px] dark:text-zinc-100">
                 {product.title}
               </div>
-              <div className="flex items-center gap-1 text-[10.5px] font-bold text-[#6B6B6B]">
-                <span className="font-display font-extrabold tabular-nums text-[#D81B68]">
+              <div className="flex items-center gap-1 text-[10.5px] font-bold text-[#6B6B6B] dark:text-zinc-400">
+                <span className="font-display font-extrabold tabular-nums text-[#D81B68] dark:text-[#FF85B8]">
                   {formatUsd(minPrice)}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className={`truncate ${isOut ? 'text-[#8C4A5E]' : 'text-[#46A302]'}`}>
+                <span className={`truncate ${isOut ? 'text-[#8C4A5E] dark:text-rose-400' : 'text-[#46A302] dark:text-[#4ADE80]'}`}>
                   {isOut ? t.catalog.outOfStock : t.catalog.inStock}
                 </span>
               </div>
@@ -77,7 +77,7 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
   return (
     <section
       aria-label="ទំនិញរត់បន្តបន្ទាប់"
-      className="mt-4 w-full border-y border-[#E5E5E5] bg-white py-2 sm:mt-5"
+      className="mt-4 w-full border-y border-[#E5E5E5] bg-white py-2 transition-colors duration-200 sm:mt-5 dark:border-[#242430] dark:bg-[#14141C]"
     >
       <div
         className="marquee-viewport relative mx-auto max-w-[1360px] overflow-hidden"
@@ -93,14 +93,14 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
         onFocus={() => setIsPaused(true)}
         onBlur={() => setIsPaused(false)}
       >
-        {/* Crisp white edge fade matching KamLingual */}
+        {/* Crisp edge fade for both light & dark modes */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-white to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-white to-transparent sm:w-16 dark:from-[#14141C]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white to-transparent sm:w-16"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white to-transparent sm:w-16 dark:from-[#14141C]"
         />
 
         <div
