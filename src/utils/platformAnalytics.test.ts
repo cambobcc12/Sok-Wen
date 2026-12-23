@@ -10,6 +10,7 @@ import {
   isDarkResolved,
   isVipCardKind,
   ordersToCsv,
+  resolvePackageKind,
   resolveThemePreference,
 } from './platformAnalytics';
 
@@ -203,5 +204,23 @@ test('classifyPackageKind accurately separates VIP membership cards from diamond
   assert.equal(getPackageBadgeLabel('weekly_vip', true), 'កាត VIP 7ថ្ងៃ');
   assert.equal(getPackageBadgeLabel('monthly_vip', false), 'VIP 30D Card');
   assert.equal(getPackageBadgeLabel('diamond', true), null);
+
+  // Explicit admin override wins over keyword heuristics
+  assert.equal(
+    resolvePackageKind({ label: 'កញ្ចប់ពិសេស FF', isVipCard: true }),
+    'vip_card',
+  );
+  assert.equal(
+    resolvePackageKind({ label: 'Weekly Membership', isVipCard: true }),
+    'weekly_vip',
+  );
+  assert.equal(
+    resolvePackageKind({ label: 'Weekly Membership', isVipCard: false }),
+    'default',
+  );
+  assert.equal(
+    resolvePackageKind({ label: '100 Diamonds', isVipCard: false }),
+    'diamond',
+  );
 });
 

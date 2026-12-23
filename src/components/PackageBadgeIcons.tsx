@@ -1,94 +1,73 @@
 import React from 'react';
-import { getPackageBadgeLabel, isVipCardKind, type PackageVisualKind } from '../utils/platformAnalytics';
+import { Crown } from 'lucide-react';
+import {
+  getPackageBadgeLabel,
+  isVipCardKind,
+  type PackageVisualKind,
+} from '../utils/platformAnalytics';
+import { resolveAssetUrl } from '../utils/assetUrls';
 
-interface IconProps {
+const DEFAULT_PACKAGE_ART: Partial<Record<PackageVisualKind, string>> = {
+  diamond: '/assets/pkg-icons/diamond.png',
+  weekly_vip: '/assets/pkg-icons/vip-weekly.png',
+  monthly_vip: '/assets/pkg-icons/vip-monthly.png',
+  level_up: '/assets/pkg-icons/vip-levelup.png',
+  vip_card: '/assets/pkg-icons/vip-gold.png',
+};
+
+export function getPackageArtSrc(
+  kind: PackageVisualKind,
+  customIconUrl?: string,
+): string | null {
+  if (customIconUrl && customIconUrl.trim().length > 0) {
+    const trimmed = customIconUrl.trim();
+    if (trimmed.startsWith('data:image/')) return trimmed;
+    return resolveAssetUrl(trimmed) ?? trimmed;
+  }
+  return DEFAULT_PACKAGE_ART[kind] ?? null;
+}
+
+interface PackageArtIconProps {
+  kind: PackageVisualKind;
+  customIconUrl?: string;
+  alt?: string;
   className?: string;
 }
 
-/** Miniature 3D Gold & Crimson VIP Membership Card artwork (Weekly / Monthly / VIP / Level Up). */
-export const VipCardArtIcon: React.FC<{ kind: PackageVisualKind; className?: string }> = ({
+/**
+ * Displays a crisp transparent-background photorealistic 3D diamond or VIP card image,
+ * or the admin's custom background-removed uploaded icon.
+ */
+export const PackageArtIcon: React.FC<PackageArtIconProps> = ({
   kind,
-  className = 'h-9 w-12',
+  customIconUrl,
+  alt = '',
+  className,
 }) => {
-  const palette =
-    kind === 'monthly_vip'
-      ? { top: '#7C3AED', bottom: '#4C1D95', rim: '#FDE047', tag: '30D', tagBg: '#F59E0B', tagText: '#451A03' }
-      : kind === 'level_up'
-        ? { top: '#0284C7', bottom: '#0C4A6E', rim: '#7DD3FC', tag: 'LVL', tagBg: '#38BDF8', tagText: '#082F49' }
-        : kind === 'weekly_vip'
-          ? { top: '#E11D48', bottom: '#881337', rim: '#FDE047', tag: '7D', tagBg: '#FACC15', tagText: '#451A03' }
-          : { top: '#D97706', bottom: '#78350F', rim: '#FEF08A', tag: 'VIP', tagBg: '#FEF08A', tagText: '#451A03' };
+  const src = getPackageArtSrc(kind, customIconUrl);
+  if (!src) return null;
 
-  const uid = `vip-${kind}`;
+  const isVip = isVipCardKind(kind);
+  const defaultSize = customIconUrl
+    ? 'h-11 w-11 sm:h-12 sm:w-12'
+    : isVip
+      ? 'h-11 w-[56px] sm:h-12 sm:w-[64px]'
+      : 'h-10 w-10 sm:h-11 sm:w-11';
 
   return (
-    <svg viewBox="0 0 56 40" className={`shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.22)] ${className}`} aria-hidden="true">
-      <defs>
-        <linearGradient id={uid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={palette.top} />
-          <stop offset="100%" stopColor={palette.bottom} />
-        </linearGradient>
-      </defs>
-      {/* Back tilt shadow card */}
-      <rect
-        x="7"
-        y="4"
-        width="44"
-        height="29"
-        rx="6"
-        transform="rotate(-5 29 18.5)"
-        fill={palette.rim}
-        opacity="0.88"
-      />
-      {/* Main metallic VIP card body */}
-      <rect x="6" y="7" width="44" height="29" rx="6" fill={`url(#${uid})`} stroke={palette.rim} strokeWidth="1.6" />
-      {/* Subtle diagonal gloss sheen */}
-      <path d="M12 7 H24 L14 36 H8 C6.9 36 6 35.1 6 34 V13 Z" fill="#FFFFFF" opacity="0.16" />
-      {/* Gold foil chip */}
-      <rect x="10.5" y="17" width="9" height="7" rx="1.6" fill="#FDE047" stroke="#CA8A04" strokeWidth="0.9" />
-      <line x1="15" y1="17" x2="15" y2="24" stroke="#B45309" strokeWidth="0.8" opacity="0.7" />
-      {/* Golden crown icon */}
-      <path
-        d="M33 14.5 L35.2 19 L38.5 13.5 L41.8 19 L44 14.5 L43 22 H34 Z"
-        fill="#FDE047"
-        stroke="#B45309"
-        strokeWidth="0.8"
-        strokeLinejoin="round"
-      />
-      {/* Card label lines */}
-      <rect x="10.5" y="28.5" width="16" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.85" />
-      {/* Duration pill tag */}
-      <rect x="30" y="25.5" width="16.5" height="8" rx="3" fill={palette.tagBg} />
-      <text
-        x="38.25"
-        y="31.3"
-        textAnchor="middle"
-        fontSize="5.8"
-        fontWeight="900"
-        fontFamily="system-ui, sans-serif"
-        fill={palette.tagText}
-      >
-        {palette.tag}
-      </text>
-    </svg>
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      referrerPolicy="no-referrer"
+      className={`shrink-0 select-none object-contain drop-shadow-[0_4px_8px_rgba(15,23,42,0.28)] ${className ?? defaultSize}`}
+    />
   );
 };
 
-/** Crisp sparkling blue-cyan diamond icon for plain diamond top-up packs. */
-export const DiamondGemArtIcon: React.FC<IconProps> = ({ className = 'h-7 w-7' }) => (
-  <svg viewBox="0 0 36 36" className={`shrink-0 drop-shadow-[0_1px_3px_rgba(2,132,199,0.28)] ${className}`} aria-hidden="true">
-    <polygon points="10,7 26,7 32,15 18,31 4,15" fill="#0EA5E9" />
-    <polygon points="10,7 18,7 14,15 4,15" fill="#7DD3FC" />
-    <polygon points="18,7 26,7 32,15 22,15" fill="#38BDF8" />
-    <polygon points="18,7 22,15 14,15" fill="#E0F2FE" />
-    <polygon points="4,15 14,15 18,31" fill="#0284C7" />
-    <polygon points="22,15 32,15 18,31" fill="#0369A1" />
-    <polygon points="14,15 22,15 18,31" fill="#38BDF8" />
-    <polygon points="10,7 26,7 32,15 18,31 4,15" fill="none" stroke="#E0F2FE" strokeWidth="1" strokeLinejoin="round" />
-  </svg>
-);
-
-/** Compact gold/colored ribbon pill badge for VIP Membership Cards. */
+/** Compact metallic ribbon pill badge for VIP Membership Cards. */
 export const VipCardPillBadge: React.FC<{ kind: PackageVisualKind; isKm: boolean }> = ({
   kind,
   isKm,
@@ -99,16 +78,18 @@ export const VipCardPillBadge: React.FC<{ kind: PackageVisualKind; isKm: boolean
 
   const style =
     kind === 'monthly_vip'
-      ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-[#FEF08A] ring-[#FDE047]/60'
+      ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6] text-[#FEF08A] ring-[#FDE047]/65'
       : kind === 'level_up'
         ? 'bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white ring-[#7DD3FC]/70'
-        : 'bg-gradient-to-r from-[#F59E0B] via-[#D97706] to-[#B45309] text-white ring-[#FEF08A]/70';
+        : kind === 'weekly_vip'
+          ? 'bg-gradient-to-r from-[#E11D48] via-[#BE123C] to-[#9F1239] text-[#FEF08A] ring-[#FDE047]/70'
+          : 'bg-gradient-to-r from-[#B45309] via-[#D97706] to-[#92400E] text-[#FEF9C3] ring-[#FDE047]/75';
 
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold leading-none tracking-tight whitespace-nowrap ring-1 shadow-xs ${style}`}
     >
-      <span aria-hidden="true">👑</span>
+      <Crown className="h-2.5 w-2.5 shrink-0 fill-current" aria-hidden="true" />
       <span>{label}</span>
     </span>
   );

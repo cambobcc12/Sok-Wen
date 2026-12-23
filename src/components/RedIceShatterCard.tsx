@@ -6,8 +6,8 @@ import {
   type TopUpPackage,
 } from '../utils/storeLogic';
 import { InsideSnowfall, SnowCapSvg } from './SnowIceButton';
-import { classifyPackageKind, isVipCardKind } from '../utils/platformAnalytics';
-import { DiamondGemArtIcon, VipCardArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
+import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
+import { PackageArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
 
 
 export type IceTone = 'white' | 'red' | 'blue';
@@ -131,7 +131,10 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
   const timerRef = useRef<number | null>(null);
   const isRevealed = !requireShatter || shattered;
 
-  const pkgKind = useMemo(() => classifyPackageKind(pkg.label, pkg.bonus), [pkg.label, pkg.bonus]);
+  const pkgKind = useMemo(
+    () => resolvePackageKind(pkg),
+    [pkg.label, pkg.bonus, pkg.isVipCard],
+  );
   const isVipCard = isVipCardKind(pkgKind);
 
   const pct = useMemo(
@@ -216,13 +219,11 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
         {/* Falling snowflakes INSIDE this ice button (toggled from Admin Panel!) */}
         {snowEnabled && <InsideSnowfall tone={tone} dense />}
 
-        {/* Top VIP Card / Diamond visual identifier + discount / check badge */}
+        {/* Top VIP Card / Diamond real 3D artwork + discount / check badge */}
         <div className="relative z-20 flex w-full flex-col gap-1.5">
           <div className="flex w-full items-start justify-between gap-2">
-            {isVipCard ? (
-              <VipCardArtIcon kind={pkgKind} className="h-9 w-[50px] sm:h-10 sm:w-14" />
-            ) : pkgKind === 'diamond' ? (
-              <DiamondGemArtIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+            {isVipCard || pkgKind === 'diamond' || pkg.iconUrl ? (
+              <PackageArtIcon kind={pkgKind} customIconUrl={pkg.iconUrl} />
             ) : (
               <span className="h-1" aria-hidden="true" />
             )}

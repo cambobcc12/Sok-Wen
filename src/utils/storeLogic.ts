@@ -34,6 +34,8 @@ export interface TopUpPackage {
   months?: number;
   popular?: boolean;
   specialDiscount?: boolean;
+  isVipCard?: boolean;
+  iconUrl?: string;
 }
 
 export type OrderStatus = 'confirmed' | 'pending' | 'checking' | 'completed';

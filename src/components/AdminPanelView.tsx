@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Crown,
   Gift,
   ImagePlus,
   KeyRound,
@@ -52,6 +53,9 @@ import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
 import { AdminBankLogosSection } from './AdminBankLogosSection';
 import { AdminAnalyticsCard } from './AdminAnalyticsCard';
+import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
+import { PackageArtIcon } from './PackageBadgeIcons';
+import { processPackageIconUpload } from '../utils/imageBgRemove';
 
 
 interface AdminPanelViewProps {
@@ -679,6 +683,38 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     );
   };
 
+  const [uploadingPkgIconId, setUploadingPkgIconId] = useState<string | null>(null);
+  const [pkgIconError, setPkgIconError] = useState<string | null>(null);
+
+  const handleUploadPackageIcon = async (idx: number, pkgId: string, file: File) => {
+    setPkgIconError(null);
+    setUploadingPkgIconId(pkgId);
+    try {
+      const transparentDataUrl = await processPackageIconUpload(file, {
+        removeBg: true,
+        maxSize: 144,
+        tolerance: 40,
+      });
+      if (transparentDataUrl.length > 115000) {
+        setPkgIconError(
+          isKm
+            ? 'រូបភាពធំពេក សូមជ្រើសរូបតូចជាងនេះបន្តិច។'
+            : 'Image is too large even after compression. Please pick a simpler image.',
+        );
+        return;
+      }
+      updatePackage(idx, { iconUrl: transparentDataUrl });
+    } catch {
+      setPkgIconError(
+        isKm
+          ? 'មិនអាចដំណើរការរូបភាពបានទេ។ សូមសាក PNG ឬ JPG ផ្សេងទៀត។'
+          : 'Could not process image. Please try another PNG or JPG.',
+      );
+    } finally {
+      setUploadingPkgIconId(null);
+    }
+  };
+
   const updateBanner = (bannerId: string, patch: Partial<PromoBanner>) => {
     setDraftSite((prev) => ({
       ...prev,
@@ -1089,76 +1125,163 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
                 <p className="mb-2.5 text-[11px] leading-relaxed text-[#7B4D66]">
                   {isKm
-                    ? 'ចុចប៊ូតុង «កញ្ចប់ពិសេស» លើកញ្ចប់ណាមួយ ដើម្បីដាក់វាចូលប្រអប់ទឹកកកក្រហម។ បើដាក់ឈ្មោះមានពាក្យ Weekly, Monthly, VIP, Membership, Level Up Pass, កាត ឬ សមាជិក ប្រព័ន្ធនឹងបង្ហាញរូប 👑 កាត VIP ស្វ័យប្រវត្តិកុំឱ្យភ្ញៀវច្រំឡំជាមួយពេជ្រធម្មតា!'
-                    : 'Toggle "Special" to place a pack in the Red Ice section. Labels containing Weekly, Monthly, VIP, Membership, Level Up Pass, or កាត automatically display a 👑 VIP Card badge & artwork.'}
+                    ? 'គូសធីក «កាត VIP» លើកញ្ចប់ណាដែលជាកាតសមាជិក ឬចុច «បញ្ចូលរូប» ដើម្បីដាក់រូបពិតដោយខ្លួនឯង — ប្រព័ន្ធនឹងកាត់ Background ខាងក្រោយចោលដោយស្វ័យប្រវត្តិ!'
+                    : 'Check "VIP Card" on any membership/pass pack, or upload your own icon — the background is automatically removed to a crisp transparent cutout!'}
                 </p>
+                {pkgIconError && (
+                  <div className="mb-2 rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] px-3 py-1.5 text-[11px] font-semibold text-[#9B1C1C]">
+                    {pkgIconError}
+                  </div>
+                )}
 
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {editing.packages.map((pkg, idx) => {
                     const isSpecial = Boolean(pkg.specialDiscount);
+                    const pkgKind = resolvePackageKind(pkg);
+                    const isVipChecked = isVipCardKind(pkgKind);
+                    const isUploadingThis = uploadingPkgIconId === pkg.id;
                     return (
                       <div
                         key={pkg.id}
-                        className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2 transition-colors ${
+                        className={`space-y-2 rounded-xl border p-2.5 transition-colors ${
                           isSpecial
                             ? 'border-[#FB7185] bg-[#FFF1F2]/75'
-                            : 'border-[#F0D6E2] bg-white'
+                            : isVipChecked
+                              ? 'border-[#F59E0B] bg-[#FFFBEB]/75'
+                              : 'border-[#F0D6E2] bg-white'
                         }`}
                       >
-                        <input
-                          type="text"
-                          placeholder={isKm ? 'ឈ្មោះកញ្ចប់' : 'Label'}
-                          value={pkg.label}
-                          onChange={(e) => updatePackage(idx, { label: e.target.value })}
-                          className="col-span-12 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-4"
-                        />
-                        <input
-                          type="number"
-                          step="0.01"
-                          placeholder="Price $"
-                          value={pkg.priceUsd}
-                          onChange={(e) =>
-                            updatePackage(idx, { priceUsd: Number(e.target.value) })
-                          }
-                          className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
-                        />
-                        <input
-                          type="number"
-                          placeholder="Disc %"
-                          value={pkg.discountPercent ?? 0}
-                          onChange={(e) =>
-                            updatePackage(idx, { discountPercent: Number(e.target.value) })
-                          }
-                          className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => updatePackage(idx, { specialDiscount: !isSpecial })}
-                          title={
-                            isKm
-                              ? 'ដាក់ចូលប្រអប់បញ្ចុះតម្លៃពិសេស (ទឹកកកក្រហម)'
-                              : 'Place in top Special Discount (Red Ice) section'
-                          }
-                          className={`col-span-3 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all sm:col-span-3 ${
-                            isSpecial
-                              ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] text-white shadow-sm'
-                              : 'border border-[#EAC0D4] bg-[#FFF8FB] text-[#7D1844] hover:border-[#FB7185] hover:bg-[#FFF1F2]'
-                          }`}
-                        >
-                          <Snowflake className="h-3 w-3 shrink-0" />
-                          <span className="truncate">
-                            {isSpecial
-                              ? isKm ? 'កញ្ចប់ពិសេស' : 'Special'
-                              : isKm ? 'ធម្មតា' : 'Regular'}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removePackageRow(idx)}
-                          className="col-span-1 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="grid grid-cols-12 items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder={isKm ? 'ឈ្មោះកញ្ចប់' : 'Label'}
+                            value={pkg.label}
+                            onChange={(e) => updatePackage(idx, { label: e.target.value })}
+                            className="col-span-12 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-4"
+                          />
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="Price $"
+                            value={pkg.priceUsd}
+                            onChange={(e) =>
+                              updatePackage(idx, { priceUsd: Number(e.target.value) })
+                            }
+                            className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                          />
+                          <input
+                            type="number"
+                            placeholder="Disc %"
+                            value={pkg.discountPercent ?? 0}
+                            onChange={(e) =>
+                              updatePackage(idx, { discountPercent: Number(e.target.value) })
+                            }
+                            className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updatePackage(idx, { specialDiscount: !isSpecial })}
+                            title={
+                              isKm
+                                ? 'ដាក់ចូលប្រអប់បញ្ចុះតម្លៃពិសេស (ទឹកកកក្រហម)'
+                                : 'Place in top Special Discount (Red Ice) section'
+                            }
+                            className={`col-span-3 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all sm:col-span-3 ${
+                              isSpecial
+                                ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] text-white shadow-sm'
+                                : 'border border-[#EAC0D4] bg-[#FFF8FB] text-[#7D1844] hover:border-[#FB7185] hover:bg-[#FFF1F2]'
+                            }`}
+                          >
+                            <Snowflake className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {isSpecial
+                                ? isKm ? 'កញ្ចប់ពិសេស' : 'Special'
+                                : isKm ? 'ធម្មតា' : 'Regular'}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removePackageRow(idx)}
+                            className="col-span-1 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        {/* Sub-row: VIP Card checkbox + transparent icon preview + upload with auto background removal */}
+                        <div className="flex flex-wrap items-center gap-2 border-t border-black/5 pt-2">
+                          <div
+                            className="flex h-10 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E5CAD7] bg-[repeating-conic-gradient(#f1f5f9_0%_25%,#ffffff_0%_50%)] bg-[length:10px_10px] p-1"
+                            title={isKm ? 'រូបភាពកញ្ចប់ (គ្មាន Background)' : 'Package icon preview (transparent)'}
+                          >
+                            {isUploadingThis ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-[#C9145C]" />
+                            ) : isVipChecked || pkgKind === 'diamond' || pkg.iconUrl ? (
+                              <PackageArtIcon
+                                kind={pkgKind}
+                                customIconUrl={pkg.iconUrl}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            ) : (
+                              <span className="text-[9px] font-semibold text-[#94A3B8]">—</span>
+                            )}
+                          </div>
+
+                          <label
+                            className={`inline-flex min-h-[34px] cursor-pointer select-none items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                              isVipChecked
+                                ? 'border-[#D97706] bg-gradient-to-r from-[#FEF3C7] to-[#FDE68A] text-[#92400E]'
+                                : 'border-[#E5CAD7] bg-white text-[#6E455C] hover:border-[#F59E0B] hover:bg-[#FFFBEB]'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isVipChecked}
+                              onChange={(e) => updatePackage(idx, { isVipCard: e.target.checked })}
+                              className="h-3.5 w-3.5 cursor-pointer accent-[#D97706]"
+                            />
+                            <Crown className="h-3.5 w-3.5 shrink-0 fill-current text-[#D97706]" />
+                            <span>{isKm ? 'កាត VIP' : 'VIP Card'}</span>
+                          </label>
+
+                          <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-[#D89AB6] bg-[#FFF8FB] px-2.5 text-[11px] font-semibold text-[#8C1D4E] transition-colors hover:border-[#C9145C] hover:bg-[#FFF1F7]">
+                            {isUploadingThis ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <ImagePlus className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span>
+                              {isUploadingThis
+                                ? isKm ? 'កំពុងកាត់ផ្ទៃ...' : 'Removing BG...'
+                                : isKm ? 'បញ្ចូលរូប (កាត់ BG ស្វ័យប្រវត្តិ)' : 'Upload Icon (Auto Remove BG)'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              disabled={isUploadingThis}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  void handleUploadPackageIcon(idx, pkg.id, file);
+                                }
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+
+                          {pkg.iconUrl && (
+                            <button
+                              type="button"
+                              onClick={() => updatePackage(idx, { iconUrl: '' })}
+                              title={isKm ? 'ដករូបផ្ទាល់ខ្លួន ត្រឡប់ទៅរូបដើម' : 'Clear custom icon'}
+                              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-[#F5C2C7] bg-white px-2 text-[10.5px] font-semibold text-[#9B1C1C] hover:bg-[#FFF5F5]"
+                            >
+                              <X className="h-3 w-3" />
+                              <span>{isKm ? 'ប្រើរូបដើម' : 'Reset'}</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}

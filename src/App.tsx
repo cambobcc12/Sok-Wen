@@ -238,6 +238,16 @@ function serializeProductForFirestore(
       }
       if (pkg.popular === true) out.popular = true;
       if (pkg.specialDiscount === true) out.specialDiscount = true;
+      if (typeof pkg.isVipCard === 'boolean') out.isVipCard = pkg.isVipCard;
+      if (typeof pkg.iconUrl === 'string' && pkg.iconUrl.trim().length > 0) {
+        const iconTrim = pkg.iconUrl.trim();
+        const isSafeIcon =
+          iconTrim.length <= 120000 &&
+          (iconTrim.startsWith('/assets/') ||
+            iconTrim.startsWith('https://') ||
+            /^data:image\/(png|webp|jpeg);base64,/.test(iconTrim));
+        if (isSafeIcon) out.iconUrl = iconTrim;
+      }
       return out;
     });
 

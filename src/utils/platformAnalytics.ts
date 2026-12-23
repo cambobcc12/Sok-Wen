@@ -42,6 +42,21 @@ export function isVipCardKind(kind: PackageVisualKind): boolean {
   );
 }
 
+export function resolvePackageKind(pkg: {
+  label: string;
+  bonus?: string;
+  isVipCard?: boolean;
+}): PackageVisualKind {
+  const autoKind = classifyPackageKind(pkg.label, pkg.bonus);
+  if (pkg.isVipCard === false) {
+    return autoKind === 'diamond' ? 'diamond' : 'default';
+  }
+  if (pkg.isVipCard === true) {
+    return isVipCardKind(autoKind) ? autoKind : 'vip_card';
+  }
+  return autoKind;
+}
+
 export function getPackageBadgeLabel(kind: PackageVisualKind, isKm: boolean): string | null {
   switch (kind) {
     case 'monthly_vip':

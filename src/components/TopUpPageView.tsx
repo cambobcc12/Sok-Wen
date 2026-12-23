@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Coins,
   Copy,
+  Crown,
   HelpCircle,
   KeyRound,
   Link2,
@@ -52,8 +53,8 @@ import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
 import { SafeAvatar } from './SafeAvatar';
 import { FlashSaleCountdown } from './FlashSaleCountdown';
-import { classifyPackageKind, isVipCardKind } from '../utils/platformAnalytics';
-import { DiamondGemArtIcon, VipCardArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
+import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
+import { PackageArtIcon, VipCardPillBadge } from './PackageBadgeIcons';
 
 
 const CUSTOMER_TG_STORAGE_KEY = 'sakura_topup_customer_tg_v1';
@@ -1172,15 +1173,15 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 {regularPackages.length > 0 && (
                   <div>
                     {(specialPackages.length > 0 ||
-                      product.packages.some((p) => isVipCardKind(classifyPackageKind(p.label, p.bonus)))) && (
+                      product.packages.some((p) => isVipCardKind(resolvePackageKind(p)))) && (
                       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-xs font-bold tracking-wide text-[#6E455C] uppercase">
                           {isKm ? 'កញ្ចប់ធម្មតា' : 'Regular Packages'}
                         </h3>
                         <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
-                          {product.packages.some((p) => isVipCardKind(classifyPackageKind(p.label, p.bonus))) && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2 py-0.5 text-[#92400E]">
-                              <span aria-hidden="true">👑</span>
+                          {product.packages.some((p) => isVipCardKind(resolvePackageKind(p))) && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-0.5 text-[#92400E]">
+                              <Crown className="h-3 w-3 shrink-0 fill-current text-[#D97706]" aria-hidden="true" />
                               <span>{isKm ? 'សញ្ញា = កាត VIP / សមាជិក' : '= VIP Membership Card'}</span>
                             </span>
                           )}
@@ -1193,7 +1194,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                       {regularPackages.map((pkg, idx) => {
                         const active = pkg.id === selectedPackage.id;
-                        const pkgKind = classifyPackageKind(pkg.label, pkg.bonus);
+                        const pkgKind = resolvePackageKind(pkg);
                         const isVipCard = isVipCardKind(pkgKind);
 
                         const pct = getEffectiveDiscountPercent(
@@ -1236,12 +1237,10 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                             }`}
                           >
                             <div className="flex w-full flex-col gap-1.5">
-                              {(isVipCard || pkgKind === 'diamond' || active) && (
+                              {(isVipCard || pkgKind === 'diamond' || pkg.iconUrl || active) && (
                                 <div className="flex w-full items-start justify-between gap-2">
-                                  {isVipCard ? (
-                                    <VipCardArtIcon kind={pkgKind} className="h-9 w-[50px] sm:h-10 sm:w-14" />
-                                  ) : pkgKind === 'diamond' ? (
-                                    <DiamondGemArtIcon className="h-7 w-7 sm:h-8 sm:w-8" />
+                                  {isVipCard || pkgKind === 'diamond' || pkg.iconUrl ? (
+                                    <PackageArtIcon kind={pkgKind} customIconUrl={pkg.iconUrl} />
                                   ) : (
                                     <span className="h-1" aria-hidden="true" />
                                   )}
