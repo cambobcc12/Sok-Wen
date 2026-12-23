@@ -80,7 +80,7 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
       className="mt-4 w-full border-y border-[#E5E5E5] bg-white py-2 sm:mt-5"
     >
       <div
-        className="marquee-viewport relative mx-auto max-w-[1200px] overflow-hidden"
+        className="marquee-viewport relative mx-auto max-w-[1360px] overflow-hidden"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onPointerDown={() => setIsPaused(true)}

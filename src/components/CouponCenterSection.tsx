@@ -21,8 +21,9 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
 
   return (
     <section
+      id="coupons"
       aria-label={isKm ? 'មជ្ឈមណ្ឌលកូប៉ុងបញ្ចុះតម្លៃ' : 'Coupon Center'}
-      className="mx-auto max-w-[1200px] px-3 pt-4 sm:px-6"
+      className="mx-auto max-w-[1360px] px-3 pt-6 sm:px-6"
     >
       <div className="card-hd-frost rounded-[24px] p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

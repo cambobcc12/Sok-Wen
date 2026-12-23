@@ -272,8 +272,9 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
 
   return (
     <section
+      id="reviews"
       aria-label={isKm ? 'តារាង Top-Up និងមតិយោបល់ភ្ញៀវ' : 'Leaderboard & Customer Reviews'}
-      className="mx-auto max-w-[1200px] px-3 pb-8 sm:px-6"
+      className="mx-auto max-w-[1360px] px-3 pb-10 sm:px-6"
     >
       <div className="card-hd-frost rounded-[24px] p-3.5 sm:rounded-[28px] sm:p-6">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">

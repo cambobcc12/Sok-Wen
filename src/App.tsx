@@ -8,6 +8,7 @@ import {
   Gift,
   Heart,
   LogIn,
+  Menu,
   PackageSearch,
   RotateCcw,
   Search,
@@ -112,6 +113,7 @@ import {
   IconVipCrown,
 } from './components/DuolingoIcons';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { SideMenuDrawer } from './components/SideMenuDrawer';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -495,6 +497,7 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [spinOpen, setSpinOpen] = useState(false);
+  const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>(() =>
     safeReadJson<string[]>(STORAGE_WISHLIST_KEY, []),
@@ -1828,7 +1831,7 @@ export default function App() {
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Clean Pure-White KamLingual-style Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md">
-        <div className="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
+        <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
           {/* Zone 1: HD Logo + Wordmark */}
           <button
             type="button"
@@ -1886,19 +1889,19 @@ export default function App() {
             </a>
           </nav>
 
-          {/* Zone 3: KamLingual segmented EN | ខ្មែរ pill + History/Wallet + crisp white Login */}
+          {/* Zone 3: Language (desktop) + Login/Profile + Right-side Menu button (mobile & desktop) */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <div
               role="group"
               aria-label="Language switcher"
-              className="inline-flex min-h-[36px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:min-h-[40px]"
+              className="hidden min-h-[38px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:inline-flex"
             >
               <button
                 type="button"
                 data-testid={locale === 'km' ? 'lang-switcher' : undefined}
                 aria-pressed={locale === 'en'}
                 onClick={() => setLocale('en')}
-                className={`cursor-pointer rounded-xl px-2 py-1 text-[11px] font-extrabold leading-none whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs ${
+                className={`cursor-pointer rounded-xl px-2.5 py-1 text-xs font-extrabold leading-none whitespace-nowrap transition-colors ${
                   locale === 'en'
                     ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
                     : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
@@ -1911,7 +1914,7 @@ export default function App() {
                 data-testid={locale === 'en' ? 'lang-switcher' : undefined}
                 aria-pressed={locale === 'km'}
                 onClick={() => setLocale('km')}
-                className={`cursor-pointer rounded-xl px-2 py-1 text-[11px] font-extrabold leading-none whitespace-nowrap transition-colors sm:px-2.5 sm:text-xs ${
+                className={`cursor-pointer rounded-xl px-2.5 py-1 text-xs font-extrabold leading-none whitespace-nowrap transition-colors ${
                   locale === 'km'
                     ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
                     : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
@@ -1921,41 +1924,17 @@ export default function App() {
               </button>
             </div>
 
-            {/* Desktop Orders / Wallet quick button */}
-            {activeUser ? (
-              <button
-                type="button"
-                onClick={() => handleOpenProfile('deposit')}
-                className="btn-glass-top hidden min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold tabular-nums text-[#9B134C] whitespace-nowrap sm:inline-flex"
-              >
-                <Wallet className="h-3.5 w-3.5 text-[#C9145C]" />
-                <span>{formatUsd(activeUser.walletBalanceUsd)}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(true)}
-                className="btn-glass-top hidden min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#6B1D42] whitespace-nowrap sm:inline-flex"
-              >
-                <ShoppingBag className="h-3.5 w-3.5 text-[#C9145C]" />
-                <span>
-                  {t.nav.history}
-                  {orders.length > 0 ? ` (${orders.length})` : ''}
-                </span>
-              </button>
-            )}
-
             {/* Login / Profile button */}
             {activeUser ? (
               <button
                 type="button"
                 onClick={() => handleOpenProfile('overview')}
-                className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3 sm:text-xs ${
+                className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-2.5 text-xs font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 ${
                   view === 'profile' ? 'btn-glass-top-active' : 'btn-glass-top text-[#2A1121]'
                 }`}
               >
                 <User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />
-                <span className="max-w-[68px] truncate sm:max-w-[110px]">
+                <span className="max-w-[78px] truncate sm:max-w-[120px]">
                   {activeUser.displayName}
                 </span>
               </button>
@@ -1964,12 +1943,24 @@ export default function App() {
                 type="button"
                 data-testid="header-login-btn"
                 onClick={() => setAuthModalOpen(true)}
-                className="btn-obsidian-chrome inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3 text-[11px] font-extrabold whitespace-nowrap sm:min-h-[40px] sm:px-4 sm:text-xs"
+                className="btn-obsidian-chrome inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold whitespace-nowrap sm:min-h-[40px] sm:px-4"
               >
                 <LogIn className="h-3.5 w-3.5 shrink-0 text-[#FF4D94]" />
                 <span>{t.nav.login}</span>
               </button>
             )}
+
+            {/* 3-line Hamburger Menu button (opens right-side drawer on BOTH mobile & desktop) */}
+            <button
+              type="button"
+              data-testid="open-menu-drawer-btn"
+              aria-label={locale === 'km' ? 'បើកម៉ឺនុយ' : 'Open menu'}
+              aria-expanded={menuDrawerOpen}
+              onClick={() => setMenuDrawerOpen(true)}
+              className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#E5E5E5] bg-white text-[#2F2F2F] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] sm:h-[40px] sm:w-[40px]"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
           </div>
         </div>
       </header>
@@ -2054,6 +2045,17 @@ export default function App() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
+            onOpenSpin={() => setSpinOpen(true)}
+            onOpenTracker={() => setTrackerOpen(true)}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onOpenGiftCards={() => {
+              setView('gift_studio');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenTelegramMarket={() => {
+              setView('telegram_market');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -2079,61 +2081,20 @@ export default function App() {
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
 
-            {/* 1.5 Flash Sale Countdown + Quick Order Tracker + VIP Action Bar */}
-            <div className="mx-auto mt-2.5 max-w-[1200px] px-3 sm:mt-3 sm:px-6">
-              <div className="card-hd-vip flex flex-col gap-2.5 rounded-2xl px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
-                <div className="flex justify-center sm:justify-start">
-                  <FlashSaleCountdown isKm={locale === 'km'} variant="compact" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-0.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 sm:pt-1">
-                  <SnowIceButton
-                    size="sm"
-                    snowEnabled={christmasSnowEnabled}
-                    data-testid="open-spin-btn"
-                    onClick={() => setSpinOpen(true)}
-                    className="w-full justify-center px-3 text-xs sm:w-auto sm:px-4"
-                  >
-                    <IconLuckyWheel className="h-5 w-5" />
-                    <span className="truncate">{locale === 'km' ? 'កង់សំណាង' : 'Lucky Spin'}</span>
-                  </SnowIceButton>
-
-                  <button
-                    type="button"
-                    data-testid="open-tracker-btn"
-                    onClick={() => setTrackerOpen(true)}
-                    className="btn-hd-red-sky inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap"
-                  >
-                    <IconTrackParcel className="h-5 w-5" />
-                    <span className="truncate">{locale === 'km' ? 'តាមដាន Order' : 'Track Order'}</span>
-                  </button>
-
-                  {orders.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => handleReorder(orders[0])}
-                      className="btn-hd-gold inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap"
-                    >
-                      <IconReorderBadge className="h-5 w-5" />
-                      <span className="truncate">{locale === 'km' ? 'ទិញឡើងវិញ' : 'Reorder'}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenProfile('overview')}
-                    className={`btn-hd-sky-red inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:w-auto sm:px-4 sm:whitespace-nowrap ${
-                      orders.length > 0 ? 'w-full' : 'col-span-2 w-full sm:col-span-1'
-                    }`}
-                  >
-                    <IconVipCrown className="h-5 w-5" />
-                    <span className="truncate">
-                      {locale === 'km'
-                        ? `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & មិត្ត`
-                        : `VIP ${Math.round(vipStatus.cashbackRate * 100)}% & Invite`}
-                    </span>
-                  </button>
-                </div>
+            {/* 1.5 Slim Flash Sale Strip (actions live neatly in Right-Side Menu & Account Hub) */}
+            <div className="mx-auto mt-2 max-w-[1360px] px-3 sm:mt-3 sm:px-6">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-2 sm:px-5 sm:py-2.5">
+                <FlashSaleCountdown
+                  isKm={locale === 'km'}
+                  variant="compact"
+                  className="!justify-start !border-0 !bg-transparent !p-0"
+                />
+                <a
+                  href="#catalog"
+                  className="shrink-0 text-xs font-extrabold text-[#D81B68] whitespace-nowrap hover:underline"
+                >
+                  {locale === 'km' ? 'មើលទំនិញ →' : 'Shop now →'}
+                </a>
               </div>
             </div>
 
@@ -2144,11 +2105,11 @@ export default function App() {
               onSelectProduct={(p) => handleOpenProduct(p)}
             />
 
-            {/* 3. Organized Product Catalog with In-Stock / Out-of-Stock Menu */}
+            {/* 3. Spacious Product Catalog Grid */}
             <section
               id="catalog"
               aria-labelledby="catalog-heading"
-              className="mx-auto max-w-[1200px] px-3 py-5 sm:px-6 sm:py-7"
+              className="mx-auto max-w-[1360px] px-3 py-7 sm:px-6 sm:py-10"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -2180,66 +2141,53 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Unified Clean Menu: Duolingo/KamLingual chunky flat 3D buttons with full-color icons */}
-              <div className="mt-4 grid grid-cols-2 gap-2.5 border-y border-[#E5E5E5] py-3 sm:flex sm:flex-wrap sm:items-center">
-                <button
-                  type="button"
-                  aria-pressed={!wishlistOnly}
-                  onClick={() => setWishlistOnly(false)}
-                  className={`${
-                    !wishlistOnly ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#D81B68]'
-                  } inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
-                >
-                  <IconShoppingBag className="h-5 w-5" />
-                  <span className="truncate">
-                    {locale === 'km'
-                      ? `ទាំងអស់ (${allGridProducts.length})`
-                      : `All (${allGridProducts.length})`}
-                  </span>
-                </button>
+              {/* Clean Spacious Filter Bar: All / Favorites only (Gift Cards & TG Market live in Right-Side Menu & Account Hub) */}
+              <div className="mt-4 flex flex-nowrap items-center justify-between gap-1.5 border-y border-[#EFEFEF] py-2.5 sm:gap-2">
+                <div className="inline-flex min-w-0 shrink items-center gap-1 rounded-xl bg-[#F5F5F5] p-1">
+                  <button
+                    type="button"
+                    aria-pressed={!wishlistOnly}
+                    onClick={() => setWishlistOnly(false)}
+                    className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+                      !wishlistOnly
+                        ? 'bg-white text-[#D81B68] shadow-xs'
+                        : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                    }`}
+                  >
+                    <IconShoppingBag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                    <span>
+                      {locale === 'km'
+                        ? `ទាំងអស់ (${allGridProducts.length})`
+                        : `All (${allGridProducts.length})`}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={wishlistOnly}
+                    onClick={() => setWishlistOnly((v) => !v)}
+                    className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+                      wishlistOnly
+                        ? 'bg-white text-[#D81B68] shadow-xs'
+                        : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
+                    }`}
+                  >
+                    <IconHeartPlump className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                    <span>
+                      {locale === 'km'
+                        ? `ចូលចិត្ត (${wishlistIds.length})`
+                        : `Favorites (${wishlistIds.length})`}
+                    </span>
+                  </button>
+                </div>
 
                 <button
                   type="button"
-                  aria-pressed={wishlistOnly}
-                  onClick={() => setWishlistOnly((v) => !v)}
-                  className={`${
-                    wishlistOnly ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
-                  } inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
+                  onClick={() => setMenuDrawerOpen(true)}
+                  className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-2 text-[11px] font-bold text-[#6B6B6B] whitespace-nowrap transition-colors hover:bg-[#F5F5F5] hover:text-[#2F2F2F] sm:min-h-[36px] sm:gap-1.5 sm:px-3 sm:text-xs"
                 >
-                  <IconHeartPlump className="h-5 w-5" />
-                  <span className="truncate">
-                    {locale === 'km'
-                      ? `ចូលចិត្ត (${wishlistIds.length})`
-                      : `Favorites (${wishlistIds.length})`}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="menu-gift-card-btn"
-                  onClick={() => {
-                    setView('gift_studio');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="btn-sunset-coral inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap"
-                >
-                  <IconGiftBox className="h-5 w-5" />
-                  <span className="truncate">{locale === 'km' ? 'កាដូកាត' : 'Gift Cards'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="menu-telegram-market-btn"
-                  onClick={() => {
-                    setView('telegram_market');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="btn-royal-violet inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap"
-                >
-                  <IconTelegramSpark className="h-5 w-5" />
-                  <span className="truncate">
-                    {locale === 'km' ? 'TG Gift & Fragment' : 'TG Gift & Fragment'}
-                  </span>
+                  <Menu className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span>{locale === 'km' ? 'សេវាកម្មផ្សេងៗ' : 'More Services'}</span>
                 </button>
               </div>
 
@@ -2397,7 +2345,7 @@ export default function App() {
               aria-labelledby="support-heading"
               className="border-t-2 border-[#E5E5E5] bg-white"
             >
-              <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:py-14">
+              <div className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:py-14">
                 <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                   <div>
                     <h2
@@ -2536,6 +2484,52 @@ export default function App() {
         onClose={() => setSpinOpen(false)}
         onClaimPromoCode={handleClaimCouponCode}
         onToast={showToast}
+      />
+
+      {/* Right-Side Compact Menu Drawer (both mobile & desktop) */}
+      <SideMenuDrawer
+        open={menuDrawerOpen}
+        isKm={locale === 'km'}
+        locale={locale}
+        user={activeUser}
+        isAdmin={isAdmin}
+        orderCount={orders.length}
+        vipRatePercent={Math.round(vipStatus.cashbackRate * 100)}
+        onClose={() => setMenuDrawerOpen(false)}
+        onSetLocale={setLocale}
+        onOpenLogin={() => setAuthModalOpen(true)}
+        onOpenProfile={(tab = 'overview') => handleOpenProfile(tab)}
+        onOpenAdmin={() => {
+          if (isAdmin) {
+            setView('admin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        onSignOut={() => {
+          void handleSignOut();
+        }}
+        onOpenSpin={() => setSpinOpen(true)}
+        onOpenTracker={() => setTrackerOpen(true)}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onQuickReorder={orders.length > 0 ? () => handleReorder(orders[0]) : undefined}
+        onOpenGiftCards={() => {
+          setView('gift_studio');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenTelegramMarket={() => {
+          setView('telegram_market');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onScrollToSection={(id) => {
+          if (view !== 'store') {
+            setView('store');
+            window.setTimeout(() => {
+              document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+            }, 80);
+          } else {
+            document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }}
       />
 
       {/* Sticky Frosted Mobile Bottom Navigation Dock */}

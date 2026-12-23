@@ -49,13 +49,13 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
     <footer className="mt-6 bg-[#141418] text-zinc-300">
       {/* Row 1: Cambodian Bank & E-Wallet Logos Strip (LootBar style) */}
       <div className="border-b border-white/10">
-        <div className="mx-auto max-w-[1200px] px-3 py-4 sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-5">
           <CambodiaBankStrip bankLogos={bankLogos} />
         </div>
       </div>
 
       {/* Row 2: Clean 4-column Links + Download App + Follow Us */}
-      <div className="mx-auto max-w-[1200px] px-4 py-9 sm:px-6 sm:py-11">
+      <div className="mx-auto max-w-[1360px] px-4 py-9 sm:px-6 sm:py-11">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-[1fr_1fr_1fr_1.45fr] lg:gap-10">
           {/* Col 1: Site Navigation */}
           <div>

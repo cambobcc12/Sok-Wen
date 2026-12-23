@@ -38,7 +38,7 @@ export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClai
     <section
       id="promos"
       aria-label="ផ្ទាំងប្រូម៉ូសិនចុះតម្លៃ"
-      className="mx-auto max-w-[1200px] px-3 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4"
+      className="mx-auto max-w-[1360px] px-3 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4"
     >
       <div className="relative overflow-hidden rounded-2xl border-2 border-[#E5E5E5] bg-[#FFF5F9] shadow-[0_4px_0_#E5E5E5] sm:rounded-[26px]">
         {/* Background HD promotional artwork */}

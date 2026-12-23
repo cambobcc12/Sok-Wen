@@ -31,6 +31,14 @@ import {
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { VipReferralCard } from './VipReferralCard';
+import {
+  IconBagCute,
+  IconGiftBox,
+  IconLuckyWheel,
+  IconReorderBadge,
+  IconTelegramSpark,
+  IconTrackParcel,
+} from './DuolingoIcons';
 
 interface ProfilePageViewProps {
   user: UserProfileData;
@@ -52,6 +60,11 @@ interface ProfilePageViewProps {
   onReorder?: (order: OrderRecord) => void;
   onSignOut: () => Promise<void> | void;
   onOpenAdmin?: () => void;
+  onOpenSpin?: () => void;
+  onOpenTracker?: () => void;
+  onOpenHistory?: () => void;
+  onOpenGiftCards?: () => void;
+  onOpenTelegramMarket?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -77,6 +90,11 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   onReorder,
   onSignOut,
   onOpenAdmin,
+  onOpenSpin,
+  onOpenTracker,
+  onOpenHistory,
+  onOpenGiftCards,
+  onOpenTelegramMarket,
   onToast,
 }) => {
   const [tab, setTab] = useState<'overview' | 'deposit'>(initialTab);
@@ -166,7 +184,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   return (
     <section
       aria-label={t.profile.title}
-      className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8"
+      className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 sm:py-8"
     >
       {/* Top navigation row */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -452,6 +470,84 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       {/* PROFILE OVERVIEW: VIP & REFERRAL + TRANSACTIONS + ORDERS */}
       {tab === 'overview' && (
         <>
+          {/* Grouped Quick Services Hub — Lucky Spin, Track Order, Gift Cards, TG Gift, Orders, Reorder */}
+          <div className="mb-6 rounded-[24px] border border-[#E5E5E5] bg-white p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base">
+                {isKm ? 'មជ្ឈមណ្ឌលមុខងារ & សេវាកម្ម' : 'Quick Actions & Services'}
+              </h2>
+              <span className="text-[11px] font-medium text-[#7A7A7A]">
+                {isKm ? 'ប្រមូលផ្តុំនៅទីនេះទាំងអស់' : 'All in one place'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              {onOpenSpin && (
+                <button
+                  type="button"
+                  onClick={onOpenSpin}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-3 text-center text-xs font-extrabold text-[#0C4A6E] transition-colors hover:bg-[#E0F2FE]"
+                >
+                  <IconLuckyWheel className="h-7 w-7" />
+                  <span>{isKm ? 'កង់សំណាង' : 'Lucky Spin'}</span>
+                </button>
+              )}
+              {onOpenTracker && (
+                <button
+                  type="button"
+                  onClick={onOpenTracker}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-3 text-center text-xs font-extrabold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                >
+                  <IconTrackParcel className="h-7 w-7" />
+                  <span>{isKm ? 'តាមដាន Order' : 'Track Order'}</span>
+                </button>
+              )}
+              {onOpenHistory && (
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FBCFE8] bg-[#FFF0F6] px-3 py-3 text-center text-xs font-extrabold text-[#9D174D] transition-colors hover:bg-[#FCE4EC]"
+                >
+                  <IconBagCute className="h-7 w-7" />
+                  <span>
+                    {isKm
+                      ? `ប្រវត្តិទិញ (${orders.length})`
+                      : `Orders (${orders.length})`}
+                  </span>
+                </button>
+              )}
+              {onOpenGiftCards && (
+                <button
+                  type="button"
+                  onClick={onOpenGiftCards}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] px-3 py-3 text-center text-xs font-extrabold text-[#9A3412] transition-colors hover:bg-[#FFEDD5]"
+                >
+                  <IconGiftBox className="h-7 w-7" />
+                  <span>{isKm ? 'កាដូកាត' : 'Gift Cards'}</span>
+                </button>
+              )}
+              {onOpenTelegramMarket && (
+                <button
+                  type="button"
+                  onClick={onOpenTelegramMarket}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-3 text-center text-xs font-extrabold text-[#5B21B6] transition-colors hover:bg-[#EDE9FE]"
+                >
+                  <IconTelegramSpark className="h-7 w-7" />
+                  <span>TG Gift & NFT</span>
+                </button>
+              )}
+              {onReorder && orders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onReorder(orders[0])}
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FDE68A] bg-[#FEFCE8] px-3 py-3 text-center text-xs font-extrabold text-[#854D0E] transition-colors hover:bg-[#FEF9C3]"
+                >
+                  <IconReorderBadge className="h-7 w-7" />
+                  <span>{isKm ? 'ទិញឡើងវិញ' : 'Reorder'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
           <VipReferralCard
             user={user}
             orders={orders}
