@@ -1433,9 +1433,20 @@ export default function App() {
 
   const notifyTelegramNewOrder = async (order: OrderRecord) => {
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (telegramSessionToken) {
+        headers.Authorization = `Bearer ${telegramSessionToken}`;
+      } else if (auth.currentUser) {
+        try {
+          const idToken = await auth.currentUser.getIdToken();
+          if (idToken) headers.Authorization = `Bearer ${idToken}`;
+        } catch {
+          // proceed without token for non-wallet verified KHQR orders
+        }
+      }
       const resp = await fetch('/api/telegram/notify-order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           id: order.id,
           productId: order.productId,
@@ -1447,7 +1458,10 @@ export default function App() {
           verifiedName: order.verifiedName,
           buyerName: order.buyerName ?? activeUser?.displayName,
           quantity: order.quantity,
+          subtotalUsd: order.subtotalUsd,
+          discountUsd: order.discountUsd,
           totalUsd: order.totalUsd,
+          promoCode: order.promoCode,
           paymentMethod: order.paymentMethod,
           createdAt: order.createdAt,
         }),
@@ -1461,6 +1475,12 @@ export default function App() {
               : 'Order notification sent to Telegram!',
           );
         }
+      } else if (resp.status === 429) {
+        showToast(
+          locale === 'km'
+            ? 'សូមរង់ចាំបន្តិចមុននឹងបញ្ជាទិញម្តងទៀត (ប្រព័ន្ធការពារ spam សកម្ម)។'
+            : 'Please wait a moment before placing another order.',
+        );
       }
     } catch {
       // Non-blocking: order remains saved even if Telegram bot isn't configured yet
@@ -1755,8 +1775,34 @@ export default function App() {
             return;
           }
         }
+        // Fail closed on server rejection (4xx/429/402/409) instead of faking a local wallet deduction
+        const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
+        showToast(
+          res.status === 429
+            ? locale === 'km'
+              ? 'សូមរង់ចាំបន្តិចមុននឹងបញ្ជាទិញម្តងទៀត (ការពារ spam)។'
+              : 'Too many orders. Please wait a moment.'
+            : res.status === 409
+              ? locale === 'km'
+                ? 'កុម្ម៉ង់នេះត្រូវបានផ្ញើរួចហើយ។ សូមរង់ចាំបន្តិច។'
+                : 'Duplicate order detected. Please wait a moment.'
+              : res.status === 402
+                ? locale === 'km'
+                  ? 'សូមទូទាត់ KHQR ឱ្យជោគជ័យជាមុនសិន។'
+                  : 'Verified KHQR payment required first.'
+                : errPayload.error ||
+                  (locale === 'km'
+                    ? 'មិនអាចបង្កើតកុម្ម៉ង់បានទេ។ សូមពិនិត្យឡើងវិញ។'
+                    : 'Could not place order. Please check and retry.'),
+        );
+        return;
       } catch {
-        // fall through to local display update
+        showToast(
+          locale === 'km'
+            ? 'មិនអាចភ្ជាប់ទៅ Server បានទេ។ សូមព្យាយាមម្តងទៀត។'
+            : 'Could not reach server. Please try again.',
+        );
+        return;
       }
     }
 

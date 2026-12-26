@@ -207,7 +207,7 @@ export async function exportGiftCardPng(card: GiftCardRecord, isKm = true): Prom
   // Brand top-left
   ctx.textAlign = 'left';
   ctx.fillStyle = textSub;
-  ctx.font = '700 20px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '700 20px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(isKm ? 'ប័ណ្ណកាដូពិសេស · LUXURY GIFT CARD' : 'LUXURY GIFT CARD', 64, 86);
   ctx.fillStyle = textMain;
   ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -215,7 +215,7 @@ export async function exportGiftCardPng(card: GiftCardRecord, isKm = true): Prom
 
   // Service pill top-right
   const svcText = card.serviceTitle.slice(0, 32);
-  ctx.font = '700 24px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '700 24px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   const pillW = Math.min(480, ctx.measureText(svcText).width + 58);
   const pillX = W - 64 - pillW;
   ctx.fillStyle = dark ? 'rgba(24, 8, 18, 0.72)' : 'rgba(255, 255, 255, 0.80)';
@@ -231,7 +231,7 @@ export async function exportGiftCardPng(card: GiftCardRecord, isKm = true): Prom
   // Metallic recipient label & headline value
   ctx.textAlign = 'center';
   ctx.fillStyle = textSub;
-  ctx.font = '600 28px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '600 28px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(
     isKm ? `♥  ជូនចំពោះ ${card.recipientName}` : `♥  For ${card.recipientName}`,
     W / 2,
@@ -247,7 +247,7 @@ export async function exportGiftCardPng(card: GiftCardRecord, isKm = true): Prom
   ctx.fillText(`$${card.amountUsd.toFixed(2)}`, W / 2, 412);
 
   ctx.fillStyle = textMain;
-  ctx.font = '700 30px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '700 30px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(card.packageLabel.slice(0, 48), W / 2, 470);
 
   // Divider line
@@ -261,15 +261,15 @@ export async function exportGiftCardPng(card: GiftCardRecord, isKm = true): Prom
   // Footer From + Serial Code
   ctx.textAlign = 'left';
   ctx.fillStyle = textSub;
-  ctx.font = '600 18px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '600 18px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(isKm ? 'ផ្ញើដោយក្តីស្រឡាញ់ពី' : 'WITH LOVE FROM', 64, 616);
   ctx.fillStyle = textMain;
-  ctx.font = '800 32px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '800 32px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(card.senderName.slice(0, 30), 64, 660);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = textSub;
-  ctx.font = '600 18px "Noto Sans Khmer", system-ui, sans-serif';
+  ctx.font = '600 18px "Google Sans", "Noto Sans Khmer", system-ui, sans-serif';
   ctx.fillText(isKm ? 'លេខកូដកាត' : 'CARD CODE', W - 64, 616);
   ctx.fillStyle = textMain;
   ctx.font = '700 28px ui-monospace, SFMono-Regular, monospace';

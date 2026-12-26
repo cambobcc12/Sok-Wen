@@ -240,7 +240,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
                 ) : (
                   <Snowflake className="h-2.5 w-2.5" />
                 )}
-                <span>{pct > 0 ? `-${pct}%` : 'VIP'}</span>
+                <span>{pct > 0 ? `-${pct}%` : isVipCard ? 'VIP' : 'HOT'}</span>
               </span>
             )}
           </div>

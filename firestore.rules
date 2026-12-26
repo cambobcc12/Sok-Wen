@@ -185,14 +185,14 @@ service cloud.firestore {
         && data.quantity >= 1
         && data.quantity <= 20
         && data.subtotalUsd is number
-        && data.subtotalUsd >= 0
-        && data.subtotalUsd <= 10000
+        && data.subtotalUsd >= 0.05
+        && data.subtotalUsd <= 5000
         && data.discountUsd is number
         && data.discountUsd >= 0
         && data.discountUsd <= data.subtotalUsd
         && data.totalUsd is number
-        && data.totalUsd >= 0
-        && data.totalUsd <= 10000
+        && data.totalUsd >= 0.05
+        && data.totalUsd <= 5000
         && data.totalUsd <= data.subtotalUsd + 0.05
         && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 32))
         && data.paymentMethod is string
@@ -438,6 +438,7 @@ service cloud.firestore {
         && data.author is string
         && data.author.size() >= 2
         && data.author.size() <= 40
+        && !data.author.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/).*')
         && data.productTitle is string
         && data.productTitle.size() >= 1
         && data.productTitle.size() <= 80
@@ -447,6 +448,7 @@ service cloud.firestore {
         && data.comment is string
         && data.comment.size() >= 4
         && data.comment.size() <= 280
+        && !data.comment.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/|bit\\.ly/).*')
         && data.createdAt is timestamp;
     }
 
@@ -480,7 +482,8 @@ service cloud.firestore {
     match /reviews/{reviewId} {
       allow get: if isValidId(reviewId) && reviewId.size() >= 8;
       allow list: if true;
-      allow create: if isValidId(reviewId)
+      allow create: if isSignedIn()
+        && isValidId(reviewId)
         && reviewId.size() >= 8
         && isValidReview(incoming(), reviewId)
         && incoming().createdAt == request.time;

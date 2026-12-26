@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type express from 'express';
 import KHQRPay, { KHQRPayError, webhooks, type Payment, type Usage } from 'khqrpay';
+import { trimEntriesPreservingProtected } from './orderSecurity.ts';
 
 export type KhqrOrderFulfillmentStatus =
   | 'unpaid'
@@ -673,9 +674,14 @@ export class FileKhqrOrderStore implements KhqrOrderStore {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
+    const protectedOrders = trimEntriesPreservingProtected(
+      Array.from(this.orders.entries()),
+      500,
+      (ord) => ord.status === 'paid' || ord.status === 'held' || ord.status === 'refunded',
+    );
     const payload: PersistedKhqrState = {
       processedEvents: Array.from(this.processedEvents).slice(-2000),
-      orders: Object.fromEntries(Array.from(this.orders.entries()).slice(-500)),
+      orders: Object.fromEntries(protectedOrders),
       manualReviews: this.manualReviews.slice(-200),
     };
     const tmpPath = `${this.filePath}.${process.pid}.tmp`;

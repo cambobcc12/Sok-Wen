@@ -12,7 +12,7 @@ import {
 } from 'firebase/firestore';
 import { Send, Star } from 'lucide-react';
 import { IconChatWrite, IconReviewBubble, IconTrophyCup } from './DuolingoIcons';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatUsd } from '../utils/storeLogic';
 import { SnowIceButton } from './SnowIceButton';
 
@@ -85,6 +85,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   const [productTitle, setProductTitle] = useState(productTitles[0] || 'Sakura TopUp');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [websiteHp, setWebsiteHp] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -204,6 +205,19 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
       // ignore storage errors
     }
 
+    if (websiteHp.trim().length > 0) {
+      return;
+    }
+
+    if (/(?:https?:\/\/|www\.|t\.me\/|telegram\.me\/|bit\.ly\/)/i.test(`${cleanAuthor} ${cleanComment}`)) {
+      onToast?.(
+        isKm
+          ? 'មិនអនុញ្ញាតឱ្យដាក់ Link ក្នុងមតិយោបល់ទេ។'
+          : 'Links are not allowed in customer reviews.',
+      );
+      return;
+    }
+
     setSubmitting(true);
     const reviewId = generateReviewId();
     const optimisticReview: ReviewItem = {
@@ -216,23 +230,20 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
     };
 
     try {
-      await setDoc(doc(db, 'reviews', reviewId), {
-        id: reviewId,
-        author: cleanAuthor,
-        productTitle: cleanProduct,
-        rating: cleanRating,
-        comment: cleanComment,
-        createdAt: serverTimestamp(),
-      });
-
-      try {
-        window.localStorage.setItem(REVIEW_COOLDOWN_KEY, String(Date.now()));
-      } catch {
-        // ignore
+      let saved = false;
+      if (auth.currentUser) {
+        await setDoc(doc(db, 'reviews', reviewId), {
+          id: reviewId,
+          author: cleanAuthor,
+          productTitle: cleanProduct,
+          rating: cleanRating,
+          comment: cleanComment,
+          createdAt: serverTimestamp(),
+        });
+        saved = true;
       }
 
-      // Non-blocking backup to Express server store
-      void fetch('/api/reviews', {
+      const apiRes = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -240,8 +251,28 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
           productTitle: cleanProduct,
           rating: cleanRating,
           comment: cleanComment,
+          website: websiteHp,
         }),
-      }).catch(() => undefined);
+      });
+
+      if (!saved && !apiRes.ok) {
+        const errData = (await apiRes.json().catch(() => ({}))) as {
+          messageKm?: string;
+          messageEn?: string;
+        };
+        onToast?.(
+          isKm
+            ? errData.messageKm || 'មិនអាចរក្សាទុកមតិយោបល់បានទេ។ សូមរង់ចាំបន្តិច។'
+            : errData.messageEn || 'Could not save review right now.',
+        );
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(REVIEW_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // ignore
+      }
 
       setReviews((prev) => {
         const next = [optimisticReview, ...prev.filter((r) => r.id !== reviewId)].slice(0, 40);
@@ -337,6 +368,16 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 onSubmit={(e) => void handleSubmitReview(e)}
                 className="mb-4 space-y-3 rounded-2xl border border-[#7dd3fc] bg-white p-4 shadow-sm dark:border-[#1E4761] dark:bg-[#1B1B24]"
               >
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  value={websiteHp}
+                  onChange={(e) => setWebsiteHp(e.target.value)}
+                  className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+                />
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <input
                     type="text"

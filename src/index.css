@@ -2,8 +2,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Fredoka", "Nunito", "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
-  --font-sans: "Nunito", "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
+  --font-display: "Fredoka", "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
+  --font-sans: "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-sakura-canvas: #ffffff;
@@ -24,7 +24,7 @@ html {
   text-size-adjust: 100%;
   background-color: #ffffff;
   color: #3c3c3c;
-  font-family: "Nunito", "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
+  font-family: "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
 }
 
 body {
@@ -45,11 +45,11 @@ html.dark body {
 }
 
 .font-display {
-  font-family: "Fredoka", "Nunito", "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
+  font-family: "Fredoka", "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
 }
 
 .font-cute {
-  font-family: "Fredoka", "Nunito", "Noto Sans Khmer", "Kantumruy Pro", system-ui, sans-serif;
+  font-family: "Fredoka", "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
   font-synthesis-weight: auto;
   letter-spacing: 0.01em;
 }
