@@ -863,7 +863,8 @@ html.dark body {
 /* Luxury Flagship Dark Mode overrides for shared surfaces & controls */
 html.dark .btn-glass-top,
 html.dark .btn-hd-secondary,
-html.dark .btn-obsidian-chrome {
+html.dark .btn-obsidian-chrome,
+html.dark .btn-snow-ice {
   background: #1b1b24;
   border-color: #2f2f3d;
   color: #f4f4f5;
@@ -872,7 +873,8 @@ html.dark .btn-obsidian-chrome {
 
 html.dark .btn-glass-top:hover:not(:disabled),
 html.dark .btn-hd-secondary:hover:not(:disabled),
-html.dark .btn-obsidian-chrome:hover:not(:disabled) {
+html.dark .btn-obsidian-chrome:hover:not(:disabled),
+html.dark .btn-snow-ice:hover:not(:disabled) {
   background: #23232f;
   border-color: #3f3f52;
   box-shadow: 0 3px 0 #111118;

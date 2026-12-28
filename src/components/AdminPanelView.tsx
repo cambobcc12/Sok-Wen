@@ -1079,29 +1079,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                        {isKm ? 'Gmail ផ្ញើជូនភ្ញៀវ (កម្មវិធី Pro)' : 'Demo Delivery Gmail'}
+                        {isKm ? 'Gmail / សារណែនាំផ្ញើជូនភ្ញៀវ (សរសេរសេរី)' : 'Delivery Gmail / Note (Free Text)'}
                       </label>
                       <input
-                        type="email"
+                        type="text"
+                        maxLength={160}
                         value={editing.demoDeliveryEmail ?? ''}
                         onChange={(e) =>
                           setEditing({ ...editing, demoDeliveryEmail: e.target.value })
                         }
-                        placeholder="demo.pro@sakuratopup.example"
+                        placeholder={isKm ? 'ឧ. សូមចុច link ខាងក្រោម ឬ Gmail...' : 'e.g. Click the link below or Gmail...'}
                         className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
                       />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                        {isKm ? 'ពាក្យសម្ងាត់ផ្ញើជូនភ្ញៀវ (កម្មវិធី Pro)' : 'Demo Delivery Password'}
+                        {isKm ? 'Password / លីងចូលប្រើ (សរសេរសេរី)' : 'Delivery Password / Access Link'}
                       </label>
                       <input
                         type="text"
+                        maxLength={120}
                         value={editing.demoDeliveryPassword ?? ''}
                         onChange={(e) =>
                           setEditing({ ...editing, demoDeliveryPassword: e.target.value })
                         }
-                        placeholder="DemoPass#2026"
+                        placeholder={isKm ? 'ឧ. https://... ឬ ពាក្យសម្ងាត់' : 'e.g. https://... or password'}
                         className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
                       />
                     </div>

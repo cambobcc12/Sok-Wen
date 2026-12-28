@@ -276,7 +276,7 @@ export const CuteQrPreview: React.FC<{
   const isAba = method === 'aba';
 
   return (
-    <div className="mx-auto w-[224px] overflow-hidden rounded-[22px] border border-[#F2C3D7] bg-white shadow-[0_14px_32px_-14px_rgba(201,20,92,0.3)]">
+    <div className="mx-auto w-[224px] overflow-hidden rounded-[22px] border border-[#F2C3D7] bg-white shadow-[0_14px_32px_-14px_rgba(201,20,92,0.3)] dark:border-white/15 dark:bg-[#1e1e28]">
       <div
         className={`flex items-center justify-between px-4 py-2.5 text-white ${
           isAba ? 'bg-[#004D71]' : 'bg-[#E1232E]'
@@ -288,12 +288,12 @@ export const CuteQrPreview: React.FC<{
         <span className="font-display text-[10px] font-medium text-white/85">INSTANT</span>
       </div>
       <div className="px-4 pt-3 pb-1.5 text-left">
-        <div className="text-[11px] font-medium text-[#7B4D66]">{merchant}</div>
-        <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121]">
+        <div className="text-[11px] font-medium text-[#7B4D66] dark:text-zinc-400">{merchant}</div>
+        <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
           {amountText}
         </div>
       </div>
-      <div className="border-t border-dashed border-[#F2C3D7] px-4 py-3">
+      <div className="border-t border-dashed border-[#F2C3D7] px-4 py-3 dark:border-white/10">
         <div className="relative mx-auto flex h-[156px] w-[156px] items-center justify-center rounded-2xl bg-[#FFF7FA] p-2">
           <svg
             viewBox={`0 0 ${grid} ${grid}`}

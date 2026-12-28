@@ -858,7 +858,7 @@ function parseFragmentListingHtml(
     if (seen.has(handle)) continue;
 
     const valueMatch = row.match(
-      /<div[^>]*class="[^"]*table-cell-value[^"]*tm-value[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
+      /<div[^>]*class="[^"]*table-cell-value[^"]*tm-value[^"]*icon-ton[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
     );
     const priceTon = valueMatch?.[1] ? parseTonAmount(valueMatch[1]) : null;
 

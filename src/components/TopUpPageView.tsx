@@ -467,7 +467,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   useEffect(() => {
     if (step !== 'receipt' || !createdOrder) return;
     const isAutoCredentialOrder = Boolean(
-      createdOrder.deliveryEmail && createdOrder.deliveryPassword,
+      createdOrder.deliveryEmail?.trim() || createdOrder.deliveryPassword?.trim(),
     );
 
     if (isAutoCredentialOrder) {
@@ -842,6 +842,9 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         minute: '2-digit',
         second: '2-digit',
       });
+      const customEmailOrNote = product.demoDeliveryEmail?.trim() || '';
+      const customPasswordOrLink = product.demoDeliveryPassword?.trim() || '';
+      const hasCustomDelivery = Boolean(customEmailOrNote || customPasswordOrLink);
       const newOrder: OrderRecord = {
         id: meta?.referenceId || pendingOrderId || generateOrderId(Date.now()),
         productId: product.id,
@@ -862,10 +865,14 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         createdAt: nowStr,
         status: 'confirmed',
         deliveryEmail: isProApp
-          ? (product.demoDeliveryEmail?.trim() || 'demo.pro@sakuratopup.example')
+          ? hasCustomDelivery
+            ? customEmailOrNote || undefined
+            : 'demo.pro@sakuratopup.example'
           : undefined,
         deliveryPassword: isProApp
-          ? (product.demoDeliveryPassword?.trim() || 'DemoPass#2026')
+          ? hasCustomDelivery
+            ? customPasswordOrLink || undefined
+            : 'DemoPass#2026'
           : undefined,
       };
       await onOrderComplete(newOrder);
@@ -948,7 +955,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         <button
           type="button"
           onClick={() => (step === 'pay' ? setStep('select') : onBack())}
-          className="btn-glass-top inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap"
+          className="btn-glass-top inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap dark:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>{step === 'pay' ? t.topup.editOrder : t.topup.backToGames}</span>
@@ -972,8 +979,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   isActive
                     ? 'bg-[#D81B68] text-white shadow-sm'
                     : isDone
-                      ? 'bg-[#FCE4EF] text-[#9B134C]'
-                      : 'bg-white/75 text-[#8F657B]'
+                      ? 'bg-[#FCE4EF] text-[#9B134C] dark:bg-pink-500/20 dark:text-pink-200'
+                      : 'bg-white/75 text-[#8F657B] dark:border dark:border-white/10 dark:bg-[#191922] dark:text-zinc-400'
                 }`}
               >
                 {s.label}
@@ -1088,24 +1095,24 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       ? t.topup.chooseDuration
                       : `${t.topup.choosePackage} ${product.currencyUnit}`}
                   </h2>
-                  <span className="text-xs text-[#7B4D66]">
+                  <span className="text-xs text-[#7B4D66] dark:text-zinc-400">
                     {t.catalog.packagesCount(product.packages.length)}
                   </span>
                 </div>
 
                 {billingMode === 'fixed_yearly' && (
-                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#F5CBE0] bg-[#FFF4F9] px-3.5 py-2 text-xs font-medium text-[#8C1D4E]">
-                    <CalendarDays className="h-4 w-4 shrink-0 text-[#C9145C]" />
+                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#F5CBE0] bg-[#FFF4F9] px-3.5 py-2 text-xs font-medium text-[#8C1D4E] dark:border-pink-500/30 dark:bg-pink-500/10 dark:text-pink-200">
+                    <CalendarDays className="h-4 w-4 shrink-0 text-[#C9145C] dark:text-[#ff70ab]" />
                     <span>{t.topup.fixedYearlyNote}</span>
                   </div>
                 )}
 
                 {isBoost && boostGuide && (
-                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B]">
+                  <div className="mb-3 flex items-center gap-2 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#991B1B] dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200">
                     {isTelegramBoost ? (
                       <TelegramLogoSvg className="h-4 w-4 shrink-0" />
                     ) : (
-                      <Link2 className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                      <Link2 className="h-4 w-4 shrink-0 text-[#DC2626] dark:text-red-400" />
                     )}
                     <span>{isKm ? boostGuide.bannerKm : boostGuide.bannerEn}</span>
                   </div>
@@ -1229,12 +1236,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       onClick={() => {
                         void handleVerifyAccount();
                       }}
-                      className="btn-hd-secondary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#7D1844] whitespace-nowrap disabled:opacity-60"
+                      className="btn-hd-secondary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#7D1844] whitespace-nowrap disabled:opacity-60 dark:text-pink-200"
                     >
                       {verifying ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C9145C]" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C9145C] dark:text-[#ff70ab]" />
                       ) : (
-                        <SearchCheck className="h-3.5 w-3.5 text-[#C9145C]" />
+                        <SearchCheck className="h-3.5 w-3.5 text-[#C9145C] dark:text-[#ff70ab]" />
                       )}
                       <span>{verifying ? (isKm ? 'កំពុងឆែក...' : 'Checking...') : t.topup.verifyIdBtn}</span>
                     </button>
@@ -1248,7 +1255,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                           <label
                             htmlFor="player-id-input"
-                            className="block text-xs font-semibold text-[#5C3147]"
+                            className="block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
                           >
                             {isBoost && boostGuide
                               ? isKm
@@ -1261,7 +1268,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               type="button"
                               data-testid="boost-guide-toggle"
                               onClick={() => setShowBoostGuide((prev) => !prev)}
-                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#DC2626] transition-colors hover:bg-[#FEE2E2]"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-bold text-[#DC2626] transition-colors hover:bg-[#FEE2E2] dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/65"
                             >
                               <HelpCircle className="h-3.5 w-3.5 shrink-0" />
                               <span>{isKm ? 'របៀបដាក់លីង' : 'How to paste link'}</span>
@@ -1273,29 +1280,29 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         {isBoost && boostGuide && showBoostGuide && (
                           <div
                             data-testid="boost-guide-box"
-                            className="mb-2.5 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B] shadow-xs"
+                            className="mb-2.5 rounded-2xl border border-[#FCA5A5] bg-[#FEF2F2] p-3.5 text-xs text-[#991B1B] shadow-xs dark:border-red-500/35 dark:bg-[#221317] dark:text-red-200"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-1.5 font-bold text-[#B91C1C]">
-                                <AlertTriangle className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                              <div className="flex items-center gap-1.5 font-bold text-[#B91C1C] dark:text-red-300">
+                                <AlertTriangle className="h-4 w-4 shrink-0 text-[#DC2626] dark:text-red-400" />
                                 <span>{isKm ? boostGuide.guideTitleKm : boostGuide.guideTitleEn}</span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => setShowBoostGuide(false)}
                                 aria-label={isKm ? 'បិទ' : 'Close'}
-                                className="cursor-pointer rounded-md p-0.5 text-[#B91C1C] hover:bg-[#FEE2E2]"
+                                className="cursor-pointer rounded-md p-0.5 text-[#B91C1C] hover:bg-[#FEE2E2] dark:text-red-300 dark:hover:bg-red-500/20"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
-                            <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed text-[#7F1D1D]">
+                            <ol className="mt-2 list-decimal space-y-1 pl-4 leading-relaxed text-[#7F1D1D] dark:text-red-200/90">
                               {(isKm ? boostGuide.stepsKm : boostGuide.stepsEn).map((stepLine, idx) => (
                                 <li key={idx}>{stepLine}</li>
                               ))}
                             </ol>
                             <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                              <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-2.5 py-2 text-[11px] text-[#166534]">
+                              <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-2.5 py-2 text-[11px] text-[#166534] dark:border-emerald-500/35 dark:bg-emerald-950/35 dark:text-emerald-200">
                                 <div className="mb-1 font-bold">
                                   {isKm ? '✅ ឧទាហរណ៍ត្រឹមត្រូវ៖' : '✅ Valid examples:'}
                                 </div>
@@ -1305,7 +1312,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                   ))}
                                 </div>
                               </div>
-                              <div className="rounded-xl border border-[#FCA5A5] bg-white px-2.5 py-2 text-[11px] text-[#991B1B]">
+                              <div className="rounded-xl border border-[#FCA5A5] bg-white px-2.5 py-2 text-[11px] text-[#991B1B] dark:border-red-500/35 dark:bg-[#191117] dark:text-red-200">
                                 <div className="mb-1 font-bold">
                                   {isKm ? '❌ ឧទាហរណ៍ខុស៖' : '❌ Wrong examples:'}
                                 </div>
@@ -1337,12 +1344,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                 : boostGuide.placeholderEn
                               : product.playerIdPlaceholder
                           }
-                          className={`min-h-[46px] w-full rounded-2xl border px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:bg-white focus:outline-none focus:ring-2 ${
+                          className={`min-h-[46px] w-full rounded-2xl border px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:bg-white focus:outline-none focus:ring-2 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-[#1b1b26] ${
                             isBoost && boostLinkCheck && !boostLinkCheck.valid
-                              ? 'border-[#DC2626] bg-[#FFF5F5] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
+                              ? 'border-[#DC2626] bg-[#FFF5F5] focus:border-[#DC2626] focus:ring-[#DC2626]/20 dark:border-red-500/70 dark:bg-red-950/30'
                               : isBoost && boostLinkCheck?.valid
-                                ? 'border-[#10B981] bg-[#F0FDF4] focus:border-[#10B981] focus:ring-[#10B981]/20'
-                                : 'border-[#EAC0D4] bg-[#FFFBFD] focus:border-[#D81B68] focus:ring-[#D81B68]/20'
+                                ? 'border-[#10B981] bg-[#F0FDF4] focus:border-[#10B981] focus:ring-[#10B981]/20 dark:border-emerald-500/70 dark:bg-emerald-950/30'
+                                : 'border-[#EAC0D4] bg-[#FFFBFD] focus:border-[#D81B68] focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#191922] dark:focus:border-[#ff4d94] dark:focus:ring-[#ff4d94]/25'
                           }`}
                         />
 
@@ -1351,12 +1358,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                           <div
                             role="alert"
                             data-testid={isTelegramBoost ? 'telegram-channel-error' : 'boost-link-error'}
-                            className="mt-2 flex items-start gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-semibold text-[#991B1B]"
+                            className="mt-2 flex items-start gap-2 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2.5 text-xs font-semibold text-[#991B1B] dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200"
                           >
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626] dark:text-red-400" />
                             <div className="space-y-0.5 leading-relaxed">
                               <div>{isKm ? boostLinkCheck.errorKm : boostLinkCheck.errorEn}</div>
-                              <div className="font-mono text-[11px] font-medium text-[#B91C1C]">
+                              <div className="font-mono text-[11px] font-medium text-[#B91C1C] dark:text-red-300">
                                 {isKm ? 'ឧទាហរណ៍ត្រឹមត្រូវ៖ ' : 'Valid example: '}
                                 {boostGuide.goodExamples[0]}
                               </div>
@@ -1366,9 +1373,9 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         {isBoost && boostLinkCheck?.valid && (
                           <div
                             data-testid={isTelegramBoost ? 'telegram-channel-valid' : 'boost-link-valid'}
-                            className="mt-2 flex items-center gap-2 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2 text-xs font-semibold text-[#166534]"
+                            className="mt-2 flex items-center gap-2 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2 text-xs font-semibold text-[#166534] dark:border-emerald-500/35 dark:bg-emerald-950/35 dark:text-emerald-200"
                           >
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A] dark:text-emerald-400" />
                             <span className="break-all">
                               {isKm ? 'លីងត្រឹមត្រូវ៖ ' : 'Valid link: '}
                               <span className="font-mono">{boostLinkCheck.normalized}</span>
@@ -1377,7 +1384,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         )}
 
                         {formErrors.playerIdError && !(isBoost && boostLinkCheck && !boostLinkCheck.valid) && (
-                          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C]">
+                          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#B91C1C] dark:text-red-400">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                             <span>{formErrors.playerIdError}</span>
                           </p>
@@ -1388,7 +1395,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         <div>
                           <label
                             htmlFor="server-id-input"
-                            className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
+                            className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
                           >
                             Server / Zone ID
                           </label>
@@ -1404,10 +1411,10 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               }
                             }}
                             placeholder={product.serverIdPlaceholder ?? 'Zone'}
-                            className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                            className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#191922] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#ff4d94] dark:focus:bg-[#1b1b26] dark:focus:ring-[#ff4d94]/25"
                           />
                           {formErrors.serverIdError && (
-                            <p className="mt-1 text-xs font-medium text-[#B91C1C]">
+                            <p className="mt-1 text-xs font-medium text-[#B91C1C] dark:text-red-400">
                               {formErrors.serverIdError}
                             </p>
                           )}
@@ -1421,9 +1428,9 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         className={`rounded-2xl border px-3.5 py-2.5 text-xs ${
                           verifyResult.ok
                             ? verifyResult.live
-                              ? 'border-[#BCE7D5] bg-[#F1FBF6] text-[#0E7250]'
-                              : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]'
-                            : 'border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]'
+                              ? 'border-[#BCE7D5] bg-[#F1FBF6] text-[#0E7250] dark:border-emerald-500/35 dark:bg-emerald-950/35 dark:text-emerald-200'
+                              : 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1] dark:border-sky-500/35 dark:bg-sky-950/35 dark:text-sky-200'
+                            : 'border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C] dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
@@ -1433,7 +1440,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                 src={verifyResult.avatarUrl}
                                 telegramHandle={isTelegramProduct ? playerId : null}
                                 alt=""
-                                className="h-7 w-7 rounded-full border border-white/80 object-cover shadow-xs"
+                                className="h-7 w-7 rounded-full border border-white/80 object-cover shadow-xs dark:border-white/20"
                                 fallback={null}
                               />
                             )}
@@ -1452,7 +1459,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                                   ? 'bg-[#0E7250] text-white'
                                   : verifyResult.ok
                                     ? 'bg-[#0284C7] text-white'
-                                    : 'bg-[#FEE2E2] text-[#991B1B]'
+                                    : 'bg-[#FEE2E2] text-[#991B1B] dark:bg-red-500/25 dark:text-red-200'
                               }`}
                             >
                               {verifyResult.source}
@@ -1477,16 +1484,16 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     - Required Telegram @username on Games / Roblox / TikTok
                     - Single required Gmail or Telegram @username on Pro Apps & other direct-buy items */}
                 {!isTelegramProduct && (
-                  <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF]/75 p-3.5">
+                  <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF]/75 p-3.5 dark:border-sky-500/30 dark:bg-sky-950/25">
                     <label
                       htmlFor="customer-telegram-input"
-                      className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0C4A6E]"
+                      className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#0C4A6E] dark:text-sky-200"
                     >
                       <span className="inline-flex items-center gap-1.5">
                         {supportsNameVerify ? (
                           <TelegramLogoSvg className="h-4 w-4" />
                         ) : (
-                          <Mail className="h-4 w-4 text-[#0284C7]" />
+                          <Mail className="h-4 w-4 text-[#0284C7] dark:text-sky-400" />
                         )}
                         <span>
                           {supportsNameVerify
@@ -1498,7 +1505,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               : 'Gmail or Telegram Username (Required) *'}
                         </span>
                       </span>
-                      <span className="text-[10px] font-semibold text-[#0284C7]">
+                      <span className="text-[10px] font-semibold text-[#0284C7] dark:text-sky-400">
                         {supportsNameVerify
                           ? isKm
                             ? 'សម្រាប់ទទួលការជូនដំណឹង'
@@ -1529,10 +1536,10 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                             ? 'ឧទាហរណ៍ name@gmail.com ឬ @your_telegram'
                             : 'e.g. name@gmail.com or @your_telegram'
                       }
-                      className="min-h-[44px] w-full rounded-xl border border-[#7DD3FC] bg-white px-3.5 font-mono text-sm text-[#0C4A6E] placeholder:font-sans placeholder:text-[#649CB8] focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20"
+                      className="min-h-[44px] w-full rounded-xl border border-[#7DD3FC] bg-white px-3.5 font-mono text-sm text-[#0C4A6E] placeholder:font-sans placeholder:text-[#649CB8] focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-[#0284C7]/20 dark:border-sky-500/35 dark:bg-[#191922] dark:text-sky-100 dark:placeholder:text-zinc-500 dark:focus:border-sky-400"
                     />
                     {formErrors.telegramError && (
-                      <p className="mt-1 text-xs font-semibold text-[#B91C1C]">
+                      <p className="mt-1 text-xs font-semibold text-[#B91C1C] dark:text-red-400">
                         {formErrors.telegramError}
                       </p>
                     )}
@@ -1541,28 +1548,28 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               </div>
 
               {/* 3. Quantity & Promo Code */}
-              <div className="grid gap-4 border-t border-[#F7DCE8] pt-5 sm:grid-cols-2">
+              <div className="grid gap-4 border-t border-[#F7DCE8] pt-5 sm:grid-cols-2 dark:border-zinc-800">
                 <div>
-                  <span className="mb-1.5 block text-xs font-semibold text-[#5C3147]">
+                  <span className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300">
                     {t.topup.quantity}
                   </span>
-                  <div className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-1">
+                  <div className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-1 dark:border-white/15 dark:bg-[#191922]">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="w-9 text-center font-display text-base font-bold tabular-nums text-[#2A1121]">
+                    <span className="w-9 text-center font-display text-base font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
                       {quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(20, q + 1))}
                       aria-label="Increase quantity"
-                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -1572,7 +1579,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 <div>
                   <label
                     htmlFor="promo-code-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#5C3147]"
+                    className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
                   >
                     {t.topup.promoLabel}
                   </label>
@@ -1583,22 +1590,22 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
                       placeholder={t.topup.promoPlaceholder}
-                      className="min-h-[46px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 font-mono text-xs uppercase text-[#2A1121] placeholder:font-sans placeholder:normal-case placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                      className="min-h-[46px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 font-mono text-xs uppercase text-[#2A1121] placeholder:font-sans placeholder:normal-case placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#191922] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#ff4d94] dark:focus:bg-[#1b1b26] dark:focus:ring-[#ff4d94]/25"
                     />
                     <button
                       type="button"
                       onClick={() => setAppliedPromoInput(promoInput)}
-                      className="btn-hd-secondary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-[#7D1844] whitespace-nowrap"
+                      className="btn-hd-secondary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-[#7D1844] whitespace-nowrap dark:text-pink-200"
                     >
                       <Tag className="h-3.5 w-3.5" />
                       <span>{t.topup.applyPromo}</span>
                     </button>
                   </div>
                   {pricing.promoError && (
-                    <p className="mt-1 text-xs font-medium text-[#B91C1C]">{pricing.promoError}</p>
+                    <p className="mt-1 text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
                   )}
                   {pricing.appliedCode && !pricing.promoError && (
-                    <p className="mt-1 text-xs font-medium text-[#0D7A56]">
+                    <p className="mt-1 text-xs font-medium text-[#0D7A56] dark:text-emerald-400">
                       {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
                     </p>
                   )}
@@ -1606,41 +1613,41 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               </div>
 
               {/* Mobile/Tablet summary & submit button */}
-              <div className="rounded-2xl border border-[#F4D0E0] bg-[#FFF2F7] p-4 lg:hidden">
-                <div className="flex items-center justify-between text-xs text-[#6E455C]">
+              <div className="rounded-2xl border border-[#F4D0E0] bg-[#FFF2F7] p-4 lg:hidden dark:border-pink-500/25 dark:bg-[#1c1622]">
+                <div className="flex items-center justify-between text-xs text-[#6E455C] dark:text-zinc-400">
                   <span>{t.topup.subtotal} ({quantity}×)</span>
                   <span className="font-display font-semibold tabular-nums">
                     {formatUsd(pricing.subtotalUsd)}
                   </span>
                 </div>
                 {pricing.discountUsd > 0 && (
-                  <div className="mt-1 flex items-center justify-between text-xs text-[#0D7A56]">
+                  <div className="mt-1 flex items-center justify-between text-xs text-[#0D7A56] dark:text-emerald-400">
                     <span>{t.topup.discount} ({pricing.appliedCode})</span>
                     <span className="font-display font-semibold tabular-nums">
                       -{formatUsd(pricing.discountUsd)}
                     </span>
                   </div>
                 )}
-                <div className="mt-2.5 flex items-center justify-between border-t border-[#F1C5D8] pt-2.5">
-                  <span className="text-sm font-semibold text-[#2A1121]">{t.topup.total}</span>
+                <div className="mt-2.5 flex items-center justify-between border-t border-[#F1C5D8] pt-2.5 dark:border-zinc-800">
+                  <span className="text-sm font-semibold text-[#2A1121] dark:text-zinc-100">{t.topup.total}</span>
                   <span
                     data-testid="checkout-total-mobile"
-                    className="font-display text-2xl font-bold tabular-nums text-[#C9145C]"
+                    className="font-display text-2xl font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]"
                   >
                     {formatUsd(pricing.totalUsd)}
                   </span>
                 </div>
                 {pricing.totalUsd > 0 && (
-                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#F59E0B]/45 bg-[#FEFCE8] px-3 py-1.5 text-[11px] font-bold text-[#854D0E]">
+                  <div className="mt-2 flex items-center justify-between rounded-xl border border-[#F59E0B]/45 bg-[#FEFCE8] px-3 py-1.5 text-[11px] font-bold text-[#854D0E] dark:border-amber-500/35 dark:bg-amber-950/30 dark:text-amber-300">
                     <span className="inline-flex items-center gap-1">
-                      <Coins className="h-3.5 w-3.5 text-[#D97706]" />
+                      <Coins className="h-3.5 w-3.5 text-[#D97706] dark:text-amber-400" />
                       <span>
                         {isKm
                           ? `ទទួល Cashback ${Math.round(vipCashbackRate * 100)}%`
                           : `Earn ${Math.round(vipCashbackRate * 100)}% Cashback`}
                       </span>
                     </span>
-                    <span className="font-display tabular-nums text-[#B45309]">
+                    <span className="font-display tabular-nums text-[#B45309] dark:text-amber-300">
                       +{formatUsd(Math.max(0.01, Math.round(pricing.totalUsd * vipCashbackRate * 100) / 100))}
                     </span>
                   </div>
@@ -1661,8 +1668,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       {/* STEP 2: FULL-PAGE CUTE PAYMENT (Wallet + STRICTLY ABA & KHQR ONLY) */}
       {step === 'pay' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-          <div className="space-y-4 rounded-[28px] border border-[#F3C4D8] bg-white p-5 sm:p-7 lg:col-span-7">
-            <h2 className="font-display text-xl font-bold text-[#2A1121]">
+          <div className="space-y-4 rounded-[28px] border border-[#F3C4D8] bg-white p-5 sm:p-7 lg:col-span-7 dark:border-zinc-800 dark:bg-[#14141b]">
+            <h2 className="font-display text-xl font-bold text-[#2A1121] dark:text-zinc-100">
               {t.topup.selectMethod}
             </h2>
 
@@ -1670,8 +1677,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             <div
               className={`rounded-2xl border p-4 transition-all ${
                 paymentMethod === 'wallet'
-                  ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE]'
-                  : 'border-[#F3CFE0] bg-[#FFFBFD]'
+                  ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] dark:border-[#ff4d94] dark:from-[#2d1624] dark:to-[#22121d]'
+                  : 'border-[#F3CFE0] bg-[#FFFBFD] dark:border-white/10 dark:bg-[#191922]'
               }`}
             >
               <button
@@ -1682,10 +1689,10 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 <div className="flex min-w-0 items-center gap-3">
                   <PaymentLogo method="wallet" />
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-[#2A1121]">
+                    <div className="truncate text-sm font-bold text-[#2A1121] dark:text-zinc-100">
                       {t.topup.walletOptionName}
                     </div>
-                    <div className="text-xs text-[#6E455C]">
+                    <div className="text-xs text-[#6E455C] dark:text-zinc-400">
                       {user
                         ? `${t.topup.walletBalanceLabel}: ${formatUsd(walletBalance)}`
                         : t.auth.subtitle}
@@ -1696,7 +1703,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     paymentMethod === 'wallet' && user
                       ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                      : 'border-[#E6B8CC] bg-white'
+                      : 'border-[#E6B8CC] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
                   }`}
                 >
                   {paymentMethod === 'wallet' && user && <Check className="h-3 w-3" />}
@@ -1704,7 +1711,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               </button>
 
               {user && paymentMethod === 'wallet' && !walletEnough && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-3 py-2 text-xs text-[#9B1C1C]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-3 py-2 text-xs text-[#9B1C1C] dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200">
                   <span>{t.topup.walletInsufficient}</span>
                   <button
                     type="button"
@@ -1728,15 +1735,15 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     onClick={() => setPaymentMethod(pm.id)}
                     className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all ${
                       active
-                        ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] shadow-[0_6px_16px_-10px_rgba(201,20,92,0.4)]'
-                        : 'border-[#F3CFE0] bg-white hover:border-[#E48EB5]'
+                        ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] shadow-[0_6px_16px_-10px_rgba(201,20,92,0.4)] dark:border-[#ff4d94] dark:from-[#2d1624] dark:to-[#22121d]'
+                        : 'border-[#F3CFE0] bg-white hover:border-[#E48EB5] dark:border-white/10 dark:bg-[#191922] dark:hover:border-pink-500/45'
                     }`}
                   >
                     <div className="flex items-center gap-3.5">
                       <PaymentLogo method={pm.id} className="h-9" />
                       <div>
-                        <div className="text-sm font-bold text-[#2A1121]">{pm.name}</div>
-                        <div className="text-xs text-[#7B4D66]">
+                        <div className="text-sm font-bold text-[#2A1121] dark:text-zinc-100">{pm.name}</div>
+                        <div className="text-xs text-[#7B4D66] dark:text-zinc-400">
                           {isKm ? pm.noteKm : pm.noteEn}
                         </div>
                       </div>
@@ -1745,7 +1752,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                         active
                           ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                          : 'border-[#E6B8CC] bg-white'
+                          : 'border-[#E6B8CC] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
                       }`}
                     >
                       {active && <Check className="h-3 w-3" />}
@@ -1757,28 +1764,28 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
           </div>
 
           {/* Right column: Clean payment summary (QR appears ONLY after clicking Pay!) */}
-          <div className="flex flex-col justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 lg:col-span-5 dark:border-zinc-800 dark:from-[#1c1522] dark:to-[#14141b]">
             <div className="space-y-4">
               {paymentMethod === 'wallet' && user ? (
-                <div className="rounded-[24px] border border-[#F2C3D7] bg-white p-6 text-center shadow-sm">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
+                <div className="rounded-[24px] border border-[#F2C3D7] bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-[#191922]">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C] dark:bg-pink-500/20 dark:text-[#ff70ab]">
                     <Wallet className="h-7 w-7" />
                   </div>
-                  <div className="mt-3 text-xs font-medium text-[#7B4D66]">
+                  <div className="mt-3 text-xs font-medium text-[#7B4D66] dark:text-zinc-400">
                     {t.topup.walletOptionName}
                   </div>
-                  <div className="mt-1 font-display text-3xl font-bold tabular-nums text-[#C9145C]">
+                  <div className="mt-1 font-display text-3xl font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
                     {formatUsd(pricing.totalUsd)}
                   </div>
-                  <div className="mt-2 text-xs text-[#6E455C]">
+                  <div className="mt-2 text-xs text-[#6E455C] dark:text-zinc-400">
                     {t.topup.walletBalanceLabel}:{' '}
-                    <span className="font-display font-bold tabular-nums text-[#2A1121]">
+                    <span className="font-display font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
                       {formatUsd(walletBalance)}
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col items-center rounded-[24px] border border-[#F2C3D7] bg-white p-6 text-center shadow-sm">
+                <div className="flex flex-col items-center rounded-[24px] border border-[#F2C3D7] bg-white p-6 text-center shadow-sm dark:border-white/10 dark:bg-[#191922]">
                   <img
                     src={MASCOT_SCOOTER_URL}
                     alt=""
@@ -1788,42 +1795,42 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   <div className="mt-3">
                     <PaymentLogo method={paymentMethod} className="h-9" />
                   </div>
-                  <div className="mt-3 font-display text-3xl font-bold tabular-nums text-[#C9145C]">
+                  <div className="mt-3 font-display text-3xl font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
                     {formatUsd(pricing.totalUsd)}
                   </div>
-                  <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-[#6E455C]">
+                  <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-[#6E455C] dark:text-zinc-400">
                     {t.topup.scanPrompt}
                   </p>
                 </div>
               )}
 
-              <div className="rounded-2xl border border-[#F2C3D7] bg-white p-4 text-xs text-[#5C3147]">
-                <div className="flex justify-between py-1">
-                  <span>{t.topup.itemLabel}</span>
-                  <span className="font-semibold text-[#2A1121]">{product.title}</span>
+              <div className="rounded-2xl border border-[#F2C3D7] bg-white p-4 text-xs text-[#5C3147] dark:border-white/10 dark:bg-[#191922] dark:text-zinc-300">
+                <div className="flex justify-between gap-2 py-1">
+                  <span className="shrink-0 dark:text-zinc-400">{t.topup.itemLabel}</span>
+                  <span className="truncate font-semibold text-[#2A1121] dark:text-zinc-100">{product.title}</span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span>{t.topup.packageLabel}</span>
-                  <span className="font-semibold text-[#2A1121]">
+                <div className="flex justify-between gap-2 py-1">
+                  <span className="shrink-0 dark:text-zinc-400">{t.topup.packageLabel}</span>
+                  <span className="truncate font-semibold text-[#2A1121] dark:text-zinc-100">
                     {selectedPackage.label} × {quantity}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2 py-1">
-                  <span className="shrink-0">{t.topup.accountLabel}</span>
-                  <span className="truncate font-mono font-semibold text-[#2A1121]">
+                  <span className="shrink-0 dark:text-zinc-400">{t.topup.accountLabel}</span>
+                  <span className="truncate font-mono font-semibold text-[#2A1121] dark:text-zinc-100">
                     {playerId.trim()}
                     {product.needsServerId && serverId.trim() ? ` (${serverId.trim()})` : ''}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2 py-1">
-                  <span className="shrink-0">Telegram</span>
-                  <span className="truncate font-mono font-semibold text-[#0284C7]">
+                  <span className="shrink-0 dark:text-zinc-400">Telegram</span>
+                  <span className="truncate font-mono font-semibold text-[#0284C7] dark:text-sky-400">
                     {telegramUsername.trim()}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center justify-between border-t border-[#F4D0E0] pt-2">
-                  <span className="text-sm font-semibold text-[#2A1121]">{t.topup.total}</span>
-                  <span className="font-display text-xl font-bold tabular-nums text-[#C9145C]">
+                <div className="mt-2 flex items-center justify-between border-t border-[#F4D0E0] pt-2 dark:border-zinc-800">
+                  <span className="text-sm font-semibold text-[#2A1121] dark:text-zinc-100">{t.topup.total}</span>
+                  <span className="font-display text-xl font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
                     {formatUsd(pricing.totalUsd)}
                   </span>
                 </div>

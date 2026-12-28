@@ -27,6 +27,11 @@ import {
   lookupTelegramGiftByCode,
 } from './server/telegramMarket.ts';
 import {
+  fetchFragmentUsernameContract,
+  fetchTonWalletBalance,
+  getTonFeeConfig,
+} from './server/tonConfig.ts';
+import {
   containsSpamUrl,
   DuplicateOrderGuard,
   hasHoneypotTrap,
@@ -3948,6 +3953,73 @@ async function startServer() {
     const result = await fetchFragmentUsernames(q, filter);
     res.setHeader('Cache-Control', 'no-store');
     res.status(result.ok ? 200 : 503).json(result);
+  });
+
+  // Public TON Connect manifest (CORS-enabled so Tonkeeper & Telegram Wallet can fetch it)
+  app.get('/tonconnect-manifest.json', (req, res) => {
+    const rawProto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const proto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https';
+    const rawHost = String(req.headers['x-forwarded-host'] ?? req.headers.host ?? '')
+      .split(',')[0]
+      .trim();
+    const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : `localhost:${port}`;
+    const envAppUrl = String(process.env.APP_URL ?? '').trim().replace(/\/+$/, '');
+    const origin =
+      /^https?:\/\/[a-zA-Z0-9.:-]+$/i.test(envAppUrl) &&
+      !rawHost.startsWith('localhost') &&
+      !rawHost.startsWith('127.0.0.1')
+        ? envAppUrl
+        : `${proto}://${safeHost}`;
+
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({
+      url: origin,
+      name: 'Sakura TopUp',
+      iconUrl: `${origin}/favicon.ico`,
+    });
+  });
+
+  // Public TON Connect merchant fee configuration (wallet address + fee %)
+  app.get('/api/ton/config', (_req, res) => {
+    const config = getTonFeeConfig();
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.json({ ok: true, ...config });
+  });
+
+  // Live TON wallet balance lookup via TonAPI v2
+  app.get('/api/ton/wallet-balance', async (req, res) => {
+    if (isScopedRateLimited('ton_wallet_balance', req, 30, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        messageKm: 'សូមរង់ចាំបន្តិចមុនពិនិត្យសមតុល្យ TON ម្តងទៀត។',
+        messageEn: 'Too many requests. Please wait a moment.',
+      });
+      return;
+    }
+    const address = String(req.query.address ?? '').trim();
+    const result = await fetchTonWalletBalance(address);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : result.status).json(result);
+  });
+
+  // Live Fragment Telemint NFT contract & auction state lookup via TonAPI v2
+  app.get('/api/ton/username-contract', async (req, res) => {
+    if (isScopedRateLimited('ton_username_contract', req, 30, 60 * 1000)) {
+      res.status(429).json({
+        ok: false,
+        messageKm: 'សូមរង់ចាំបន្តិចមុនផ្ទៀងផ្ទាត់ Smart Contract ម្តងទៀត។',
+        messageEn: 'Too many requests. Please wait a moment.',
+      });
+      return;
+    }
+    const handle = String(req.query.handle ?? '').trim();
+    const result = await fetchFragmentUsernameContract(handle);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(result.ok ? 200 : result.status).json(result);
   });
 
   // Clean JSON error handler (prevents leaking stack traces on malformed JSON bodies)

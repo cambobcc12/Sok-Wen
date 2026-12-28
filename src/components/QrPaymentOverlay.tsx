@@ -243,14 +243,14 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
       aria-modal="true"
       aria-label={title}
       data-testid="qr-payment-overlay"
-      className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-gradient-to-br from-[#FFF1F7] via-[#E8F4FD] to-[#FDE8F2]"
+      className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-gradient-to-br from-[#FFF1F7] via-[#E8F4FD] to-[#FDE8F2] dark:from-[#0e0e13] dark:via-[#14141d] dark:to-[#1a111a]"
     >
       {/* Interactive ocean-ripple & smoke canvas following cursor / touch */}
       <FluidRippleCanvas className="z-0" />
 
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] bg-white/10"
+        className="pointer-events-none fixed inset-0 z-[1] bg-white/10 dark:bg-black/35"
       />
 
       {/* Full-screen top bar with Cancel back button */}
@@ -260,7 +260,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
           data-testid="qr-cancel-top-btn"
           disabled={submitting}
           onClick={onCancel}
-          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-bold text-[#7D1844] whitespace-nowrap disabled:opacity-50"
+          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-bold text-[#7D1844] whitespace-nowrap disabled:opacity-50 dark:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>{cancelLabel}</span>
@@ -279,7 +279,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
         <div className="relative flex w-full max-w-[420px] flex-col items-center pt-[112px] sm:pt-[126px]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#7DD3FC]/45 via-white/75 to-[#F9A8D4]/55 blur-2xl sm:h-60 sm:w-60"
+            className="pointer-events-none absolute top-2 left-1/2 h-52 w-52 -translate-x-1/2 rounded-full bg-gradient-to-tr from-[#7DD3FC]/45 via-white/75 to-[#F9A8D4]/55 blur-2xl sm:h-60 sm:w-60 dark:from-sky-500/20 dark:via-pink-500/15 dark:to-purple-500/20"
           />
 
           <img
@@ -290,36 +290,36 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
             className="animate-rocket-float pointer-events-none absolute top-0 left-1/2 z-[2] h-[170px] w-auto select-none object-contain drop-shadow-[0_14px_24px_rgba(30,64,120,0.22)] sm:h-[196px]"
           />
 
-          <div className="animate-qr-pop relative z-10 w-full rounded-[26px] border border-white/90 bg-white/90 p-4 text-center shadow-[0_24px_64px_-20px_rgba(179,18,83,0.28)] backdrop-blur-md sm:rounded-[32px] sm:p-7">
+          <div className="animate-qr-pop relative z-10 w-full rounded-[26px] border border-white/90 bg-white/90 p-4 text-center shadow-[0_24px_64px_-20px_rgba(179,18,83,0.28)] backdrop-blur-md sm:rounded-[32px] sm:p-7 dark:border-white/10 dark:bg-[#191922]/95 dark:shadow-[0_28px_72px_-16px_rgba(0,0,0,0.75)]">
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-              <h2 className="font-display text-lg font-bold text-[#2A1121] sm:text-xl">{title}</h2>
+              <h2 className="font-display text-lg font-bold text-[#2A1121] sm:text-xl dark:text-zinc-100">{title}</h2>
               {activePayment && !activePayment.livemode && (
-                <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+                <span className="rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300">
                   TEST MODE
                 </span>
               )}
               {activePayment && activePayment.livemode && (
-                <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#047857]">
+                <span className="rounded-md bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/20 dark:text-emerald-300">
                   LIVE ABA KHQR
                 </span>
               )}
             </div>
 
             {loading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-12 text-xs font-semibold text-[#6E455C]">
-                <Loader2 className="h-8 w-8 animate-spin text-[#C9145C]" />
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-xs font-semibold text-[#6E455C] dark:text-zinc-300">
+                <Loader2 className="h-8 w-8 animate-spin text-[#C9145C] dark:text-[#ff70ab]" />
                 <span>
                   {isKm ? 'កំពុងបង្កើត KHQR ពិតប្រាកដ...' : 'Generating KHQR payment...'}
                 </span>
               </div>
             ) : createError ? (
-              <div className="space-y-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#B91C1C]">
+              <div className="space-y-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-xs text-[#B91C1C] dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-200">
                 <AlertTriangle className="mx-auto h-6 w-6" />
                 <p className="font-semibold">{createError}</p>
                 <button
                   type="button"
                   onClick={() => setAttemptNum((n) => n + 1)}
-                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#7D1844]"
+                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#7D1844] dark:text-zinc-100"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>{isKm ? 'សាកល្បងម្តងទៀត' : 'Try Again'}</span>
@@ -327,12 +327,12 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
               </div>
             ) : activePayment ? (
               <div className="space-y-3">
-                <div className="mx-auto w-full max-w-[230px] overflow-hidden rounded-2xl border border-[#EAC0D4] bg-white shadow-sm sm:max-w-[240px]">
+                <div className="mx-auto w-full max-w-[230px] overflow-hidden rounded-2xl border border-[#EAC0D4] bg-white p-1.5 shadow-sm sm:max-w-[240px] dark:border-white/15">
                   {/^https:\/\//i.test(activePayment.qrImageUrl) && (
                     <img
                       src={activePayment.qrImageUrl}
                       alt="KHQR payment card"
-                      className={`h-auto w-full object-contain transition-opacity ${
+                      className={`h-auto w-full rounded-xl object-contain transition-opacity ${
                         isExpired ? 'opacity-35 grayscale' : 'opacity-100'
                       }`}
                     />
@@ -340,11 +340,11 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
-                  <span className="font-display text-lg text-[#C9145C]">
+                  <span className="font-display text-lg text-[#C9145C] dark:text-[#ff70ab]">
                     {activePayment.amount} {activePayment.currency}
                   </span>
                   {activePayment.conversionRate && (
-                    <span className="rounded-md bg-[#F0F9FF] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1]">
+                    <span className="rounded-md bg-[#F0F9FF] px-2 py-0.5 text-[10px] font-semibold text-[#0369A1] dark:bg-sky-500/20 dark:text-sky-300">
                       1 USD = {activePayment.conversionRate.toLocaleString()} KHR
                     </span>
                   )}
@@ -352,30 +352,30 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
 
                 <div className="flex items-center justify-center gap-2 text-xs font-semibold">
                   {paymentStatus === 'paid' ? (
-                    <span className="inline-flex items-center gap-1 text-[#047857]">
+                    <span className="inline-flex items-center gap-1 text-[#047857] dark:text-emerald-400">
                       <CheckCircle2 className="h-4 w-4" />
                       {isKm ? 'បានទទួលការទូទាត់!' : 'Payment Confirmed!'}
                     </span>
                   ) : paymentStatus === 'scanned' ? (
-                    <span className="inline-flex items-center gap-1.5 text-[#0369A1]">
+                    <span className="inline-flex items-center gap-1.5 text-[#0369A1] dark:text-sky-400">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       {isKm ? 'បានស្កេនហើយ · សូមបញ្ជាក់ក្នុង ABA App' : 'QR scanned · confirm in bank app'}
                     </span>
                   ) : isExpired ? (
-                    <span className="inline-flex items-center gap-1 text-[#B91C1C]">
+                    <span className="inline-flex items-center gap-1 text-[#B91C1C] dark:text-red-400">
                       <Clock className="h-3.5 w-3.5" />
                       {isKm ? 'QR ផុតកំណត់ហើយ' : 'QR Expired'}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[#6E455C]">
-                      <Clock className="h-3.5 w-3.5 text-[#C9145C]" />
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[#6E455C] dark:text-zinc-300">
+                      <Clock className="h-3.5 w-3.5 text-[#C9145C] dark:text-[#ff70ab]" />
                       {formatCountdown(msRemaining)}
                     </span>
                   )}
                 </div>
 
                 {monitoringGap && paymentStatus !== 'paid' && (
-                  <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2.5 text-[11px] font-medium text-[#92400E]">
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2.5 text-[11px] font-medium text-[#92400E] dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-200">
                     {isKm
                       ? 'បើបងបានផ្ទេរលុយរួចហើយ សូមរង់ចាំ ឬទាក់ទង Admin ដើម្បីពិនិត្យ ABA App។'
                       : 'If you already paid, please contact support to verify directly in ABA App.'}
@@ -389,7 +389,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                     href={activePayment.checkoutUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-hd-secondary inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#7D1844]"
+                    className="btn-hd-secondary inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#7D1844] dark:text-zinc-100"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>{isKm ? 'បើកទំព័រទូទាត់ KHQRPay' : 'Open KHQRPay Checkout'}</span>
@@ -407,7 +407,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                   </button>
                 )}
 
-                <p className="text-[11px] leading-relaxed text-[#6E455C]">
+                <p className="text-[11px] leading-relaxed text-[#6E455C] dark:text-zinc-400">
                   {isKm
                     ? 'ប្រព័ន្ធនឹងបើកវិក្កយបត្រដោយស្វ័យប្រវត្តិភ្លាមៗ ពេល KHQRPay បញ្ជាក់ថាបានទទួលប្រាក់។'
                     : 'Your receipt will open automatically once payment is confirmed by webhook.'}
@@ -422,13 +422,13 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                   method={method}
                 />
                 {khqrConfigured === false && (
-                  <p className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[11px] font-medium text-[#92400E]">
+                  <p className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-[11px] font-medium text-[#92400E] dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-200">
                     {isKm
                       ? 'កំពុងបង្ហាញ Preview QR។ ដើម្បីទទួលប្រាក់ KHQR ពិតប្រាកដ សូមដាក់ KHQRPAY_SECRET_KEY និង KHQRPAY_WEBHOOK_SECRET ក្នុង Secrets។'
                       : 'Preview QR mode. Add KHQRPAY_SECRET_KEY and KHQRPAY_WEBHOOK_SECRET in Secrets to enable live ABA KHQR payments.'}
                   </p>
                 )}
-                <p className="mt-3 text-xs leading-relaxed text-[#5C3147]">{hint}</p>
+                <p className="mt-3 text-xs leading-relaxed text-[#5C3147] dark:text-zinc-300">{hint}</p>
               </>
             )}
 
@@ -438,7 +438,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
                 data-testid="qr-cancel-btn"
                 disabled={submitting}
                 onClick={onCancel}
-                className="btn-glass-top inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center rounded-2xl px-4 text-sm font-bold text-[#7D1844] whitespace-nowrap disabled:opacity-50"
+                className="btn-glass-top inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center rounded-2xl px-4 text-sm font-bold text-[#7D1844] whitespace-nowrap disabled:opacity-50 dark:text-zinc-100"
               >
                 {cancelLabel}
               </button>

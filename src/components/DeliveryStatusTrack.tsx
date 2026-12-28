@@ -24,10 +24,10 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
   const isChecking = meta.stepIndex === 1;
 
   const badgeClass = isCompleted
-    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
+    ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300'
     : isChecking
-      ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]'
-      : 'border-[#F3C8DB] bg-[#FFF2F7] text-[#9B134C]';
+      ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
+      : 'border-[#F3C8DB] bg-[#FFF2F7] text-[#9B134C] dark:border-pink-500/40 dark:bg-pink-950/40 dark:text-pink-300';
 
   const fillClass = isCompleted
     ? 'bg-gradient-to-r from-[#10B981] to-[#059669]'
@@ -63,12 +63,12 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
     <div
       data-testid="delivery-status-track"
       data-status={status}
-      className={`rounded-2xl border border-[#F3C8DB] bg-white/95 ${
+      className={`rounded-2xl border border-[#F3C8DB] bg-white/95 dark:border-white/10 dark:bg-[#191922] ${
         compact ? 'px-3 py-2.5' : 'px-4 py-3.5'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-[#5C3147]">
+        <span className="text-[11px] font-bold text-[#5C3147] dark:text-zinc-300">
           {isKm ? 'ស្ថានភាពដឹកជញ្ជូន' : 'Delivery Status'}
         </span>
         <span
@@ -88,7 +88,7 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
       {/* Road track with animated truck marker */}
       <div className={`relative ${compact ? 'mt-3.5 mb-2' : 'mt-5 mb-3'} px-2`}>
         {/* Base road line */}
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[#F8E2EC]">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#F8E2EC] dark:bg-zinc-800">
           <div
             className={`h-full rounded-full transition-all duration-700 ease-out ${fillClass}`}
             style={{ width: `${meta.percent}%` }}
@@ -98,7 +98,7 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
         {/* Dashed center highway stripes */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 border-t border-dashed border-white/80"
+          className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 border-t border-dashed border-white/80 dark:border-white/30"
         />
 
         {/* Road checkpoint dots */}
@@ -108,14 +108,14 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
             return (
               <span
                 key={s.idx}
-                className={`h-3 w-3 rounded-full border-2 border-white shadow-xs transition-colors ${
+                className={`h-3 w-3 rounded-full border-2 border-white shadow-xs transition-colors dark:border-[#191922] ${
                   reached
                     ? isCompleted
                       ? 'bg-[#059669]'
                       : isChecking
                         ? 'bg-[#D97706]'
                         : 'bg-[#D81B68]'
-                    : 'bg-[#E9C6D6]'
+                    : 'bg-[#E9C6D6] dark:bg-zinc-700'
                 }`}
               />
             );
@@ -152,11 +152,11 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
               className={`${alignClass} ${
                 active
                   ? isCompleted
-                    ? 'text-[#047857]'
+                    ? 'text-[#047857] dark:text-emerald-400'
                     : isChecking
-                      ? 'text-[#B45309]'
-                      : 'text-[#9B134C]'
-                  : 'text-[#9B7287]'
+                      ? 'text-[#B45309] dark:text-amber-300'
+                      : 'text-[#9B134C] dark:text-pink-400'
+                  : 'text-[#9B7287] dark:text-zinc-500'
               }`}
             >
               {s.label}
