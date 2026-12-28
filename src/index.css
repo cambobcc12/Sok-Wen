@@ -934,6 +934,44 @@ html.dark .ice-box-red:hover {
     0 0 0 1px rgba(255, 77, 148, 0.35);
 }
 
+html.dark .ice-card-white {
+  background: linear-gradient(180deg, #1d1d27 0%, #171720 100%);
+  border-color: #323244;
+  color: #f4f4f5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 0 #0c0c12,
+    0 10px 20px -10px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .ice-card-white:hover:not(:disabled) {
+  border-color: #52526b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 5px 0 #0c0c12,
+    0 14px 26px -10px rgba(255, 77, 148, 0.25);
+}
+
+html.dark .ice-card-red {
+  background: linear-gradient(180deg, #2d1421 0%, #22101a 100%);
+  border-color: #be123c;
+  color: #ffe4e6;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 4px 0 #4c0519,
+    0 10px 22px -10px rgba(225, 29, 72, 0.45);
+}
+
+html.dark .ice-card-blue {
+  background: linear-gradient(180deg, #11263b 0%, #0c1d2e 100%);
+  border-color: #0284c7;
+  color: #e0f2fe;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 4px 0 #082f49,
+    0 10px 22px -10px rgba(14, 165, 233, 0.4);
+}
+
 html.dark .flash-countdown-tile {
   background: #272735;
   box-shadow: 0 2px 0 #09090d;

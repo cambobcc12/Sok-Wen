@@ -23,7 +23,7 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingBag,
-  Snowflake,
+  Sparkles,
   Tag,
   Trash2,
   Truck,
@@ -793,22 +793,24 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {(
               [
                 { id: 'products', label: t.admin.tabProducts, Icon: Package },
-                { id: 'tg_gifts', label: isKm ? `Telegram Gifts (${(siteConfig.customTelegramGifts ?? []).length})` : `TG Gifts (${(siteConfig.customTelegramGifts ?? []).length})`, Icon: Gift },
-                { id: 'promos', label: isKm ? `គូប៉ុង (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
+                { id: 'tg_gifts', label: isKm ? `កាដូ Telegram (${(siteConfig.customTelegramGifts ?? []).length})` : `TG Gifts (${(siteConfig.customTelegramGifts ?? []).length})`, Icon: Gift },
+                { id: 'promos', label: isKm ? `គូប៉ុងបញ្ចុះ (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
-                { id: 'integrations', label: isKm ? 'KHQRPay & Bot' : 'Integrations', Icon: KeyRound },
+                { id: 'integrations', label: isKm ? 'ភ្ជាប់ KHQR & Bot' : 'Integrations', Icon: KeyRound },
               ] as const
             ).map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold whitespace-nowrap ${
-                  tab === id ? 'btn-hd-primary text-white' : 'btn-glass-top text-[#7D1844]'
+                className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold whitespace-nowrap transition-all ${
+                  tab === id
+                    ? 'btn-hd-primary text-white shadow-[0_8px_20px_-8px_rgba(216,27,104,0.65)]'
+                    : 'btn-glass-top text-[#7D1844] hover:border-[#E59CB9] hover:bg-white'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span>{label}</span>
               </button>
             ))}
@@ -821,10 +823,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         <div className="mt-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#6E455C]">
-              <span className="ice-box-red rounded-lg px-2.5 py-1 text-[#B91C1C]">
+              <span className="rounded-xl border border-[#F3B7D0] bg-[#FFF1F6] px-3 py-1 font-semibold text-[#B91C1C]">
                 {t.admin.redIceHint}
               </span>
-              <span className="ice-box-white rounded-lg px-2.5 py-1 text-[#5C3147]">
+              <span className="rounded-xl border border-[#E8D7DF] bg-white px-3 py-1 font-semibold text-[#5C3147]">
                 {t.admin.whiteIceHint}
               </span>
               <span className="inline-flex items-center gap-1 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 font-semibold text-[#B45309]">
@@ -866,7 +868,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Title</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ឈ្មោះទំនិញ' : 'Title'}
+                  </label>
                   <input
                     required
                     type="text"
@@ -876,7 +880,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Subtitle</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ឈ្មោះរង / ការពិពណ៌នាខ្លី' : 'Subtitle'}
+                  </label>
                   <input
                     type="text"
                     value={editing.subtitle}
@@ -885,7 +891,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Publisher</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ក្រុមហ៊ុន / អ្នកផលិត' : 'Publisher'}
+                  </label>
                   <input
                     type="text"
                     value={editing.publisher}
@@ -895,7 +903,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Category</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ប្រភេទទំនិញ' : 'Category'}
+                  </label>
                   <select
                     value={editing.category}
                     onChange={(e) => {
@@ -909,16 +919,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }}
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
-                    <option value="games">Games</option>
-                    <option value="pro_apps">Pro Apps</option>
-                    <option value="boost">Boost Services</option>
-                    <option value="giftcards">Gift Cards</option>
-                    <option value="membership">Membership</option>
+                    <option value="games">{isKm ? 'ហ្គេម' : 'Games'}</option>
+                    <option value="pro_apps">{isKm ? 'កម្មវិធី Pro' : 'Pro Apps'}</option>
+                    <option value="boost">{isKm ? 'សេវាប៊ូស' : 'Boost Services'}</option>
+                    <option value="giftcards">{isKm ? 'កាតអំណោយ' : 'Gift Cards'}</option>
+                    <option value="membership">{isKm ? 'សមាជិក / កាត VIP' : 'Membership'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Artwork Style</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ស្ទីលរូបភាព' : 'Artwork Style'}
+                  </label>
                   <select
                     value={editing.artworkVariant}
                     onChange={(e) =>
@@ -929,23 +941,25 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
-                    <option value="moba">MOBA / Arena</option>
-                    <option value="royale">Battle Royale</option>
-                    <option value="rpg">Fantasy RPG</option>
-                    <option value="telegram">Telegram</option>
-                    <option value="pro_apps">Pro Apps</option>
-                    <option value="boost">Social Boost</option>
-                    <option value="giftcard">Gift Card</option>
-                    <option value="valorant">Battle Pass</option>
-                    <option value="steam">Riot / Steam</option>
-                    <option value="roblox">Roblox</option>
-                    <option value="starlight">Starlight VIP</option>
-                    <option value="music">Music / Media</option>
+                    <option value="moba">{isKm ? 'ហ្គេម MOBA / ប្រយុទ្ធ' : 'MOBA / Arena'}</option>
+                    <option value="royale">{isKm ? 'ហ្គេមបាញ់គ្នា (Battle Royale)' : 'Battle Royale'}</option>
+                    <option value="rpg">{isKm ? 'ហ្គេមផ្សងព្រេង (RPG)' : 'Fantasy RPG'}</option>
+                    <option value="telegram">{isKm ? 'Telegram' : 'Telegram'}</option>
+                    <option value="pro_apps">{isKm ? 'កម្មវិធី Pro' : 'Pro Apps'}</option>
+                    <option value="boost">{isKm ? 'សេវាប៊ូសបណ្ដាញសង្គម' : 'Social Boost'}</option>
+                    <option value="giftcard">{isKm ? 'កាតអំណោយ' : 'Gift Card'}</option>
+                    <option value="valorant">{isKm ? 'Battle Pass' : 'Battle Pass'}</option>
+                    <option value="steam">{isKm ? 'Riot / Steam' : 'Riot / Steam'}</option>
+                    <option value="roblox">{isKm ? 'Roblox' : 'Roblox'}</option>
+                    <option value="starlight">{isKm ? 'កាតសមាជិក VIP' : 'Starlight VIP'}</option>
+                    <option value="music">{isKm ? 'តន្ត្រី / វីដេអូ' : 'Music / Media'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Billing Mode</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ទម្រង់ការទិញ' : 'Billing Mode'}
+                  </label>
                   <select
                     value={editing.billingMode ?? 'standard'}
                     onChange={(e) =>
@@ -953,15 +967,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
-                    <option value="standard">Standard (Game ID)</option>
-                    <option value="monthly">Pro App (Monthly Picker)</option>
-                    <option value="fixed_yearly">Pro App (Fixed 1-Year)</option>
-                    <option value="boost_link">Boost (Link / @username / Telegram Channel)</option>
+                    <option value="standard">{isKm ? 'ធម្មតា (ដាក់ Game ID)' : 'Standard (Game ID)'}</option>
+                    <option value="monthly">{isKm ? 'កម្មវិធី Pro (រើសប្រចាំខែ)' : 'Pro App (Monthly Picker)'}</option>
+                    <option value="fixed_yearly">{isKm ? 'កម្មវិធី Pro (១ ឆ្នាំ)' : 'Pro App (Fixed 1-Year)'}</option>
+                    <option value="boost_link">{isKm ? 'ប៊ូស (ដាក់ Link / @username / Telegram)' : 'Boost (Link / @username / Telegram Channel)'}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Stock Status</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ស្ថានភាពស្តុប' : 'Stock Status'}
+                  </label>
                   <select
                     value={editing.stockStatus}
                     onChange={(e) =>
@@ -969,14 +985,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
-                    <option value="in_stock">In Stock</option>
-                    <option value="out_of_stock">Out of Stock</option>
+                    <option value="in_stock">{isKm ? 'មានស្តុប' : 'In Stock'}</option>
+                    <option value="out_of_stock">{isKm ? 'អស់ស្តុប' : 'Out of Stock'}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                    {isKm ? 'ស្ថានភាពបង្ហាញលើហាង (Lock)' : 'Store Visibility (Lock)'}
+                    {isKm ? 'ស្ថានភាពបង្ហាញលើហាង' : 'Store Visibility (Lock)'}
                   </label>
                   <select
                     value={editing.locked ? 'locked' : 'visible'}
@@ -985,14 +1001,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
-                    <option value="visible">{isKm ? 'បង្ហាញលើហាង (Open)' : 'Visible in store'}</option>
-                    <option value="locked">{isKm ? 'បានឡុក / លាក់ពីហាង (Locked)' : 'Locked / Hidden'}</option>
+                    <option value="visible">{isKm ? 'បង្ហាញលើហាង (បើក)' : 'Visible in store'}</option>
+                    <option value="locked">{isKm ? 'បានឡុក / លាក់ពីហាង' : 'Locked / Hidden'}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                    Discount % (Ice: {getIceBorderTier(editing.discountPercent) === 'red' ? 'Red' : 'White'})
+                    {isKm
+                      ? `បញ្ចុះតម្លៃ % (ស៊ុម៖ ${getIceBorderTier(editing.discountPercent) === 'red' ? 'ក្រហមពិសេស' : 'សធម្មតា'})`
+                      : `Discount % (Border: ${getIceBorderTier(editing.discountPercent) === 'red' ? 'Special' : 'Regular'})`}
                   </label>
                   <input
                     type="number"
@@ -1007,7 +1025,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">Currency Unit</label>
+                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                    {isKm ? 'ខ្នាតឯកតា (ឧ. ពេជ្រ / កញ្ចប់)' : 'Currency Unit'}
+                  </label>
                   <input
                     type="text"
                     value={editing.currencyUnit}
@@ -1019,12 +1039,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 {/* Upload image from device */}
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                    Product Image
+                    {isKm ? 'រូបភាពទំនិញ' : 'Product Image'}
                   </label>
                   <label className="btn-hd-secondary inline-flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-[#7D1844]">
-                    <ImagePlus className="h-4 w-4" />
+                    <ImagePlus className="h-4 w-4 shrink-0" />
                     <span>
-                      {uploadingId === 'product' ? 'Compressing...' : t.admin.uploadImage}
+                      {uploadingId === 'product'
+                        ? isKm ? 'កំពុងបង្រួមរូប...' : 'Compressing...'
+                        : t.admin.uploadImage}
                     </span>
                     <input
                       type="file"
@@ -1051,11 +1073,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </label>
                 </div>
 
-                {editing.category === 'pro_apps' && (
+                {(editing.category === 'pro_apps' ||
+                  editing.billingMode === 'monthly' ||
+                  editing.billingMode === 'fixed_yearly') && (
                   <>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                        Demo Delivery Gmail
+                        {isKm ? 'Gmail ផ្ញើជូនភ្ញៀវ (កម្មវិធី Pro)' : 'Demo Delivery Gmail'}
                       </label>
                       <input
                         type="email"
@@ -1063,12 +1087,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         onChange={(e) =>
                           setEditing({ ...editing, demoDeliveryEmail: e.target.value })
                         }
+                        placeholder="demo.pro@sakuratopup.example"
                         className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
                       />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                        Demo Delivery Password
+                        {isKm ? 'ពាក្យសម្ងាត់ផ្ញើជូនភ្ញៀវ (កម្មវិធី Pro)' : 'Demo Delivery Password'}
                       </label>
                       <input
                         type="text"
@@ -1076,6 +1101,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         onChange={(e) =>
                           setEditing({ ...editing, demoDeliveryPassword: e.target.value })
                         }
+                        placeholder="DemoPass#2026"
                         className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] px-3 text-sm"
                       />
                     </div>
@@ -1100,13 +1126,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-[#2A1121]">
-                      {isKm ? 'កញ្ចប់តម្លៃ (Packages)' : 'Packages'}
+                      {isKm ? 'កញ្ចប់តម្លៃ' : 'Packages'}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#FDA4AF] bg-[#FFF1F2] px-2.5 py-0.5 text-[10px] font-bold text-[#BE123C]">
-                      <Snowflake className="h-3 w-3" />
+                      <Sparkles className="h-3 w-3" />
                       {isKm
-                        ? `កញ្ចប់ពិសេស (ទឹកកកក្រហម): ${editing.packages.filter((p) => p.specialDiscount).length}`
-                        : `Special (Red Ice): ${editing.packages.filter((p) => p.specialDiscount).length}`}
+                        ? `កញ្ចប់ពិសេស: ${editing.packages.filter((p) => p.specialDiscount).length}`
+                        : `Special: ${editing.packages.filter((p) => p.specialDiscount).length}`}
                     </span>
                     <span className="rounded-full border border-[#E5CAD7] bg-[#FFF9FB] px-2.5 py-0.5 text-[10px] font-semibold text-[#6E455C]">
                       {isKm
@@ -1117,7 +1143,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <button
                     type="button"
                     onClick={addPackageRow}
-                    className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#7D1844]"
+                    className="btn-hd-secondary inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[#7D1844]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {isKm ? 'បន្ថែមកញ្ចប់' : 'Add Package'}
@@ -1125,7 +1151,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
                 <p className="mb-2.5 text-[11px] leading-relaxed text-[#7B4D66]">
                   {isKm
-                    ? 'គូសធីក «កាត VIP» លើកញ្ចប់ណាដែលជាកាតសមាជិក ឬចុច «បញ្ចូលរូប» ដើម្បីដាក់រូបពិតដោយខ្លួនឯង — ប្រព័ន្ធនឹងកាត់ Background ខាងក្រោយចោលដោយស្វ័យប្រវត្តិ!'
+                    ? 'គូសធីក «កាត VIP» លើកញ្ចប់ណាដែលជាកាតសមាជិក ឬចុច «បញ្ចូលរូប» ដើម្បីដាក់រូបពិតដោយខ្លួនឯង — ប្រព័ន្ធនឹងកាត់ផ្ទៃខាងក្រោយចោលដោយស្វ័យប្រវត្តិ!'
                     : 'Check "VIP Card" on any membership/pass pack, or upload your own icon — the background is automatically removed to a crisp transparent cutout!'}
                 </p>
                 {pkgIconError && (
@@ -1157,42 +1183,42 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             placeholder={isKm ? 'ឈ្មោះកញ្ចប់' : 'Label'}
                             value={pkg.label}
                             onChange={(e) => updatePackage(idx, { label: e.target.value })}
-                            className="col-span-12 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-4"
+                            className="col-span-12 min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-4"
                           />
                           <input
                             type="number"
                             step="0.01"
-                            placeholder="Price $"
+                            placeholder={isKm ? 'តម្លៃ ($)' : 'Price $'}
                             value={pkg.priceUsd}
                             onChange={(e) =>
                               updatePackage(idx, { priceUsd: Number(e.target.value) })
                             }
-                            className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                            className="col-span-4 min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
                           />
                           <input
                             type="number"
-                            placeholder="Disc %"
+                            placeholder={isKm ? 'បញ្ចុះ (%)' : 'Disc %'}
                             value={pkg.discountPercent ?? 0}
                             onChange={(e) =>
                               updatePackage(idx, { discountPercent: Number(e.target.value) })
                             }
-                            className="col-span-4 min-h-[38px] rounded-lg border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
+                            className="col-span-4 min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-2.5 text-xs sm:col-span-2"
                           />
                           <button
                             type="button"
                             onClick={() => updatePackage(idx, { specialDiscount: !isSpecial })}
                             title={
                               isKm
-                                ? 'ដាក់ចូលប្រអប់បញ្ចុះតម្លៃពិសេស (ទឹកកកក្រហម)'
-                                : 'Place in top Special Discount (Red Ice) section'
+                                ? 'ដាក់ចូលប្រអប់កញ្ចប់ពិសេស / ប្រូម៉ូសិន'
+                                : 'Place in top Special Discount section'
                             }
-                            className={`col-span-3 inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all sm:col-span-3 ${
+                            className={`col-span-3 inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-bold transition-all sm:col-span-3 ${
                               isSpecial
                                 ? 'bg-gradient-to-r from-[#E11D48] to-[#9F1239] text-white shadow-sm'
                                 : 'border border-[#EAC0D4] bg-[#FFF8FB] text-[#7D1844] hover:border-[#FB7185] hover:bg-[#FFF1F2]'
                             }`}
                           >
-                            <Snowflake className="h-3 w-3 shrink-0" />
+                            <Sparkles className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">
                               {isSpecial
                                 ? isKm ? 'កញ្ចប់ពិសេស' : 'Special'
@@ -1202,7 +1228,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           <button
                             type="button"
                             onClick={() => removePackageRow(idx)}
-                            className="col-span-1 flex min-h-[38px] cursor-pointer items-center justify-center rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
+                            title={isKm ? 'លុបកញ្ចប់' : 'Delete package'}
+                            aria-label={isKm ? 'លុបកញ្ចប់' : 'Delete package'}
+                            className="col-span-1 flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C] transition-colors hover:bg-[#FEE2E2]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1253,7 +1281,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             <span>
                               {isUploadingThis
                                 ? isKm ? 'កំពុងកាត់ផ្ទៃ...' : 'Removing BG...'
-                                : isKm ? 'បញ្ចូលរូប (កាត់ BG ស្វ័យប្រវត្តិ)' : 'Upload Icon (Auto Remove BG)'}
+                                : isKm ? 'បញ្ចូលរូប (កាត់ផ្ទៃស្វ័យប្រវត្តិ)' : 'Upload Icon (Auto Remove BG)'}
                             </span>
                             <input
                               type="file"
@@ -1312,27 +1340,49 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {visibleProducts.map((item) => {
               const tier = getIceBorderTier(item.discountPercent);
               const isLocked = Boolean(item.locked);
+              const catLabel = isKm
+                ? item.category === 'games'
+                  ? 'ហ្គេម'
+                  : item.category === 'pro_apps'
+                    ? 'កម្មវិធី Pro'
+                    : item.category === 'boost'
+                      ? 'សេវាប៊ូស'
+                      : item.category === 'giftcards'
+                        ? 'កាតអំណោយ'
+                        : 'សមាជិក'
+                : item.category;
+              const billingLabel = isKm
+                ? item.billingMode === 'monthly'
+                  ? 'ប្រចាំខែ'
+                  : item.billingMode === 'fixed_yearly'
+                    ? '១ ឆ្នាំ'
+                    : item.billingMode === 'boost_link'
+                      ? 'ប៊ូស'
+                      : 'ធម្មតា'
+                : (item.billingMode ?? 'standard');
               return (
                 <div
                   key={item.id}
                   data-testid={`admin-product-${item.id}`}
-                  className={`flex items-center justify-between gap-3 rounded-2xl p-3.5 ${
+                  className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-xs transition-colors ${
                     isLocked
                       ? 'border-2 border-[#F59E0B]/70 bg-[#FFFBEB]/90'
                       : tier === 'red'
-                        ? 'ice-box-red'
-                        : 'ice-box-white'
+                        ? 'border-[#F3B7D0] bg-gradient-to-br from-[#FFF1F6] to-white'
+                        : 'border-[#E8D7DF] bg-white'
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                      <span className="uppercase text-[#7B4D66]">{item.category}</span>
+                      <span className="text-[#7B4D66]">{catLabel}</span>
                       <span
                         className={
                           item.stockStatus === 'in_stock' ? 'text-[#0E7250]' : 'text-[#9B1C1C]'
                         }
                       >
-                        {item.stockStatus === 'in_stock' ? 'In Stock' : 'Out'}
+                        {item.stockStatus === 'in_stock'
+                          ? isKm ? 'មានស្តុប' : 'In Stock'
+                          : isKm ? 'អស់ស្តុប' : 'Out'}
                       </span>
                       {isLocked && (
                         <span className="inline-flex items-center gap-0.5 rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[#B45309]">
@@ -1348,10 +1398,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {item.title}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#7B4D66]">
-                      <span>{item.packages.length} pkg · {item.billingMode ?? 'standard'}</span>
+                      <span>
+                        {isKm
+                          ? `${item.packages.length} កញ្ចប់ · ${billingLabel}`
+                          : `${item.packages.length} pkg · ${billingLabel}`}
+                      </span>
                       {item.packages.some((p) => p.specialDiscount) && (
                         <span className="inline-flex items-center gap-0.5 rounded bg-[#FFE4E6] px-1.5 py-0.5 text-[10px] font-bold text-[#BE123C]">
-                          <Snowflake className="h-2.5 w-2.5" />
+                          <Sparkles className="h-2.5 w-2.5" />
                           {item.packages.filter((p) => p.specialDiscount).length}{' '}
                           {isKm ? 'ពិសេស' : 'special'}
                         </span>
@@ -1366,23 +1420,24 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       onClick={() => {
                         void onToggleLockProduct(item);
                       }}
-                      className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border transition-colors ${
+                      className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-all ${
                         isLocked
-                          ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#B45309]'
-                          : 'border-[#EAC0D4] bg-white text-[#7D1844] hover:bg-[#FFF0F6]'
+                          ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#B45309] hover:bg-[#FDE68A]'
+                          : 'border-[#EAC0D4] bg-white text-[#7D1844] hover:border-[#D81B68] hover:bg-[#FFF0F6]'
                       }`}
                       title={isLocked ? (isKm ? 'ដោះសោបង្ហាញវិញ' : 'Unlock & show') : (isKm ? 'ឡុក/លាក់ពីហាង' : 'Lock & hide')}
-                      aria-label={isLocked ? `Unlock ${item.title}` : `Lock ${item.title}`}
+                      aria-label={isLocked ? (isKm ? `ដោះសោ ${item.title}` : `Unlock ${item.title}`) : (isKm ? `ឡុក ${item.title}` : `Lock ${item.title}`)}
                     >
-                      {isLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+                      {isLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(item)}
-                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
-                      aria-label={`Edit ${item.title}`}
+                      className="btn-hd-secondary flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                      title={isKm ? 'កែប្រែ' : 'Edit'}
+                      aria-label={isKm ? `កែប្រែ ${item.title}` : `Edit ${item.title}`}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
@@ -1390,10 +1445,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       onClick={() => {
                         void onDeleteProduct(item);
                       }}
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C]"
-                      aria-label={`Delete ${item.title}`}
+                      className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] text-[#9B1C1C] transition-colors hover:bg-[#FEE2E2]"
+                      title={isKm ? 'លុប' : 'Delete'}
+                      aria-label={isKm ? `លុប ${item.title}` : `Delete ${item.title}`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -1414,10 +1470,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               <button
                 type="button"
                 onClick={addBanner}
-                className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[#7D1844]"
+                className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#7D1844]"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add Banner
+                <Plus className="h-4 w-4" />
+                {isKm ? 'បន្ថែមផ្ទាំងថ្មី' : 'Add Banner'}
               </button>
             </div>
 
@@ -1434,10 +1490,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       referrerPolicy="no-referrer"
                       className="aspect-[16/9] w-full rounded-xl border border-[#EAC0D4] object-cover"
                     />
-                    <label className="btn-hd-secondary inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-[#7D1844]">
-                      <ImagePlus className="h-4 w-4" />
+                    <label className="btn-hd-secondary inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold text-[#7D1844]">
+                      <ImagePlus className="h-4 w-4 shrink-0" />
                       <span>
-                        {uploadingId === b.id ? 'Compressing...' : t.admin.uploadImage}
+                        {uploadingId === b.id
+                          ? isKm ? 'កំពុងបង្រួមរូប...' : 'Compressing...'
+                          : t.admin.uploadImage}
                       </span>
                       <input
                         type="file"
@@ -1454,7 +1512,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       type="text"
                       value={b.kicker}
                       onChange={(e) => updateBanner(b.id, { kicker: e.target.value })}
-                      placeholder="Kicker"
+                      placeholder={isKm ? 'ចំណងជើងតូចខាងលើ' : 'Kicker'}
                       className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs"
                     />
                     <input
@@ -1468,31 +1526,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       type="text"
                       value={b.headline}
                       onChange={(e) => updateBanner(b.id, { headline: e.target.value })}
-                      placeholder="Headline"
+                      placeholder={isKm ? 'ចំណងជើងធំ' : 'Headline'}
                       className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs sm:col-span-2"
                     />
                     <textarea
                       rows={2}
                       value={b.description}
                       onChange={(e) => updateBanner(b.id, { description: e.target.value })}
-                      placeholder="Description"
+                      placeholder={isKm ? 'ការពិពណ៌នាខ្លី' : 'Description'}
                       className="rounded-xl border border-[#EAC0D4] bg-white p-2.5 text-xs sm:col-span-2"
                     />
                     <input
                       type="text"
                       value={b.promoCode}
                       onChange={(e) => updateBanner(b.id, { promoCode: e.target.value })}
-                      placeholder="Promo Code"
+                      placeholder={isKm ? 'កូដគូប៉ុងបញ្ចុះតម្លៃ' : 'Promo Code'}
                       className="min-h-[40px] rounded-xl border border-[#EAC0D4] bg-white px-3 font-mono text-xs"
                     />
                     {draftSite.heroBanners.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeBanner(b.id)}
-                        className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-3 text-xs font-semibold text-[#9B1C1C]"
+                        className="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#F5C2C7] bg-[#FFF5F5] px-3 text-xs font-bold text-[#9B1C1C] transition-colors hover:bg-[#FEE2E2]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Delete
+                        {isKm ? 'លុប' : 'Delete'}
                       </button>
                     )}
                   </div>
@@ -1508,7 +1566,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                  Footer Safety Description (KM)
+                  {isKm ? 'ព័ត៌មានសុវត្ថិភាពខាងក្រោម (ភាសាខ្មែរ)' : 'Footer Safety Description (KM)'}
                 </label>
                 <textarea
                   rows={3}
@@ -1519,7 +1577,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                  Footer Safety Description (EN)
+                  {isKm ? 'ព័ត៌មានសុវត្ថិភាពខាងក្រោម (ភាសាអង់គ្លេស)' : 'Footer Safety Description (EN)'}
                 </label>
                 <textarea
                   rows={3}
@@ -1530,7 +1588,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                  Telegram Support URL
+                  {isKm ? 'លីងជំនួយ Telegram' : 'Telegram Support URL'}
                 </label>
                 <input
                   type="url"
@@ -1541,7 +1599,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                  Telegram Handle
+                  {isKm ? 'ឈ្មោះគណនី Telegram (@handle)' : 'Telegram Handle'}
                 </label>
                 <input
                   type="text"
@@ -1552,7 +1610,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
-                  Facebook Page URL
+                  {isKm ? 'លីងទំព័រ Facebook' : 'Facebook Page URL'}
                 </label>
                 <input
                   type="url"
@@ -1576,18 +1634,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               }
             />
 
-            {/* Christmas Falling Snow inside Ice Buttons toggle */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#7DD3FC] bg-gradient-to-r from-[#F0F9FF] via-white to-[#FFF1F2] p-4">
+            {/* Optional festive snow toggle */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F3C4D8] bg-[#FFF9FB] p-4">
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-[#0C4A6E]">
-                  ❄️ {t.nav.home === 'ទំព័រដើម'
-                    ? 'ព្រិលធ្លាក់ក្នុងប៊ូតុងទឹកកក (Christmas Snow)'
-                    : 'Falling Snow Inside Ice Buttons (Christmas)'}
+                <div className="text-sm font-extrabold text-[#2A1121]">
+                  {isKm ? 'បែបផែនព្រិលធ្លាក់ (ពិធីបុណ្យ)' : 'Festive Snowfall Effect'}
                 </div>
-                <p className="mt-0.5 text-xs text-[#475569]">
-                  {t.nav.home === 'ទំព័រដើម'
-                    ? 'ពេលផុតថ្ងៃគ្រីស្មាស អាចបិទព្រិលធ្លាក់បាន ប៉ុន្តែប៊ូតុងទឹកកកពណ៌ ស/ក្រហម/ខៀវ នៅតែរក្សាទុកដដែល។'
-                    : 'Turn off falling snow after Christmas while keeping all White / Red / Blue snow-capped ice buttons.'}
+                <p className="mt-0.5 text-xs text-[#6E455C]">
+                  {isKm
+                    ? 'អាចបើក ឬបិទបែបផែនព្រិលធ្លាក់លើផ្ទាំងវេបសាយបានគ្រប់ពេល។ ប៊ូតុងជ្រើសកញ្ចប់ទាំងអស់ប្រើស្ទីលធម្មតាស្អាតងាយចុច។'
+                    : 'Toggle optional decorative snowfall anytime. Package buttons stay clean and normal.'}
                 </p>
               </div>
               <button
@@ -1602,18 +1658,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 }
                 className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 text-xs font-extrabold transition-all ${
                   draftSite.christmasSnowEnabled !== false
-                    ? 'btn-hd-sky-red'
+                    ? 'btn-hd-primary text-white'
                     : 'btn-hd-secondary text-[#64748b]'
                 }`}
               >
                 <span>
                   {draftSite.christmasSnowEnabled !== false
-                    ? t.nav.home === 'ទំព័រដើម'
-                      ? 'កំពុងបើក (ON)'
-                      : 'ON'
-                    : t.nav.home === 'ទំព័រដើម'
-                      ? 'បានបិទ (OFF)'
-                      : 'OFF'}
+                    ? isKm ? 'កំពុងបើក' : 'ON'
+                    : isKm ? 'បានបិទ' : 'OFF'}
                 </span>
               </button>
             </div>
@@ -1788,8 +1840,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyText(`promo-${promo.code}`, promo.code)}
-                        className="btn-hd-secondary flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#7D1844]"
-                        title="Copy code"
+                        className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+                        title={isKm ? 'ចម្លងកូដ' : 'Copy code'}
+                        aria-label={isKm ? 'ចម្លងកូដ' : 'Copy code'}
                       >
                         {copiedId === `promo-${promo.code}` ? (
                           <Check className="h-3.5 w-3.5 text-[#047857]" />
@@ -1855,15 +1908,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <TelegramLogoSvg className="mt-0.5 h-9 w-9 shrink-0" />
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
-                    {isKm ? 'Telegram Bot ជូនដំណឹងការបញ្ជាទិញ' : 'Telegram Order Notification Bot'}
+                    {isKm ? 'ប្រព័ន្ធជូនដំណឹងការបញ្ជាទិញ Telegram' : 'Telegram Order Notification Bot'}
                   </h2>
                   <p className="mt-0.5 text-xs leading-relaxed text-[#0369A1]">
                     {tgStatus?.configured
                       ? isKm
-                        ? `បានភ្ជាប់រួចរាល់ · ពេលភ្ញៀវទិញនឹងលោត ID + Username + ប៊ូតុង ២ មក Telegram (${tgStatus.webhookUrl ? 'Webhook Active' : tgStatus.pollingActive ? 'Live Polling Active' : 'Ready'})`
+                        ? `បានភ្ជាប់រួចរាល់ · ពេលភ្ញៀវទិញនឹងលោត ID + ឈ្មោះគណនី + ប៊ូតុង ២ មក Telegram (${tgStatus.webhookUrl ? 'ទទួលសារស្វ័យប្រវត្តិ' : tgStatus.pollingActive ? 'តាមដានផ្ទាល់' : 'រួចរាល់'})`
                         : `Connected · New orders arrive with ID, Telegram username & inline buttons (${tgStatus.webhookUrl ? 'Webhook Active' : tgStatus.pollingActive ? 'Live Polling Active' : 'Ready'}).`
                       : isKm
-                        ? 'សូមបន្ថែម TELEGRAM_BOT_TOKEN និង TELEGRAM_ADMIN_CHAT_ID នៅក្នុង AI Studio → Secrets ដើម្បីឱ្យសារលោតចូល Bot Telegram។'
+                        ? 'សូមបន្ថែមលេខកូដ Bot Telegram នៅក្នុងការកំណត់សម្ងាត់ (Secrets) ដើម្បីឱ្យសារលោតចូល Telegram ដោយស្វ័យប្រវត្តិ។'
                         : 'Add TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID in AI Studio → Secrets to receive live order alerts.'}
                   </p>
                 </div>
@@ -1876,7 +1929,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   onClick={() => {
                     void loadAdminOrdersAndBot();
                   }}
-                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#0C4A6E]"
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#0C4A6E]"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${tgBusy ? 'animate-spin' : ''}`} />
                   <span>{isKm ? 'ទាញថ្មី' : 'Refresh'}</span>
@@ -1887,10 +1940,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   onClick={() => {
                     void handleTestTelegramBot();
                   }}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-3.5 text-xs font-bold text-white transition hover:bg-[#0369A1] disabled:opacity-50"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0369A1] disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>{isKm ? 'សាកល្បង Bot' : 'Test Bot'}</span>
+                  <span>{isKm ? 'សាកល្បងផ្ញើសារ' : 'Test Bot'}</span>
                 </button>
                 <button
                   type="button"
@@ -1898,9 +1951,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   onClick={() => {
                     void handleRegisterWebhook();
                   }}
-                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#0C4A6E] disabled:opacity-50"
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#0C4A6E] disabled:opacity-50"
                 >
-                  <span>{isKm ? 'ភ្ជាប់ Webhook' : 'Register Webhook'}</span>
+                  <span>{isKm ? 'ភ្ជាប់ប្រព័ន្ធស្វ័យប្រវត្តិ' : 'Register Webhook'}</span>
                 </button>
               </div>
             </div>
@@ -1956,7 +2009,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 type="button"
                                 onClick={() => handleCopyText(`id-${order.id}`, order.playerId)}
                                 className="cursor-pointer text-[#C9145C] hover:text-[#9B134C]"
-                                title="Copy Player ID"
+                                title={isKm ? 'ចម្លង ID' : 'Copy Player ID'}
+                                aria-label={isKm ? 'ចម្លង ID' : 'Copy Player ID'}
                               >
                                 {copiedId === `id-${order.id}` ? (
                                   <Check className="h-3 w-3 text-[#059669]" />
@@ -2005,11 +2059,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               onClick={() => {
                                 void handleUpdateOrderStatus(order, 'checking');
                               }}
-                              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F59E0B] bg-[#FFFBEB] px-3 text-xs font-bold text-[#B45309] transition hover:bg-[#FEF3C7] disabled:opacity-55"
+                              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F59E0B] bg-[#FFFBEB] px-3.5 text-xs font-bold text-[#B45309] transition hover:bg-[#FEF3C7] disabled:opacity-55"
                             >
-                              <Truck className="h-3.5 w-3.5" />
+                              <Truck className="h-4 w-4" />
                               <span>
-                                {isKm ? 'ទំនិញរបស់អ្នកកំពុងទិញ' : 'Mark Checking'}
+                                {isKm ? 'កំពុងទិញ / ត្រួតពិនិត្យ' : 'Mark Checking'}
                               </span>
                             </button>
                             <button
@@ -2018,10 +2072,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               onClick={() => {
                                 void handleUpdateOrderStatus(order, 'completed');
                               }}
-                              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#059669] px-3 text-xs font-bold text-white transition hover:bg-[#047857] disabled:opacity-55"
+                              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#059669] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#047857] disabled:opacity-55"
                             >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>{isKm ? 'រួចរាល់' : 'Mark Completed'}</span>
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>{isKm ? 'បញ្ចប់រួចរាល់' : 'Mark Completed'}</span>
                             </button>
                           </>
                         )}
@@ -2076,7 +2130,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-lg font-bold text-[#2A1121]">
-                      KHQRPay (ABA KHQR ពិតប្រាកដ)
+                      {isKm ? 'ប្រព័ន្ធបង់ប្រាក់ ABA KHQR ពិតប្រាកដ' : 'KHQRPay (Real ABA KHQR)'}
                     </h2>
                     <span
                       className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -2087,12 +2141,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             : 'bg-[#FEE2E2] text-[#B91C1C]'
                       }`}
                     >
-                      {khqrStatus?.mode ?? 'unconfigured'}
+                      {isKm
+                        ? khqrStatus?.mode === 'live'
+                          ? 'ដំណើរការពិត'
+                          : khqrStatus?.mode === 'test'
+                            ? 'សាកល្បង'
+                            : 'មិនទាន់ភ្ជាប់'
+                        : (khqrStatus?.mode ?? 'unconfigured')}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#6E455C]">
                     {isKm
-                      ? 'ដាក់ក្នុង Secrets៖ KHQRPAY_SECRET_KEY (kp_test_ ឬ kp_live_) និង KHQRPAY_WEBHOOK_SECRET (whsec_...)'
+                      ? 'ដាក់លេខកូដសម្ងាត់បង់ប្រាក់ KHQR នៅក្នុងការកំណត់សម្ងាត់ (Secrets) ដោយសុវត្ថិភាព'
                       : 'Add in Secrets: KHQRPAY_SECRET_KEY (kp_test_ or kp_live_) and KHQRPAY_WEBHOOK_SECRET (whsec_...)'}
                   </p>
                 </div>
@@ -2104,7 +2164,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 onClick={() => {
                   void loadKhqrStatus();
                 }}
-                className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#7D1844]"
+                className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#7D1844]"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${khqrBusy ? 'animate-spin' : ''}`} />
                 <span>{isKm ? 'ពិនិត្យម្តងទៀត' : 'Refresh'}</span>
@@ -2113,13 +2173,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-3.5 text-xs">
-                <div className="text-[#7B4D66]">KHQRPAY_SECRET_KEY</div>
+                <div className="text-[#7B4D66]">
+                  {isKm ? 'កូនសោបង់ប្រាក់ (Secret Key)' : 'KHQRPAY_SECRET_KEY'}
+                </div>
                 <div className={`mt-1 font-bold ${khqrStatus?.configured ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
                   {khqrStatus?.configured ? (isKm ? 'បានភ្ជាប់រួច' : 'Configured') : (isKm ? 'មិនទាន់ដាក់' : 'Not set')}
                 </div>
               </div>
               <div className="rounded-2xl border border-[#F5D0E0] bg-[#FFFBFD] p-3.5 text-xs">
-                <div className="text-[#7B4D66]">KHQRPAY_WEBHOOK_SECRET</div>
+                <div className="text-[#7B4D66]">
+                  {isKm ? 'កូនសោផ្ទៀងផ្ទាត់ (Webhook Secret)' : 'KHQRPAY_WEBHOOK_SECRET'}
+                </div>
                 <div className={`mt-1 font-bold ${khqrStatus?.webhookSecretConfigured ? 'text-[#047857]' : 'text-[#B91C1C]'}`}>
                   {khqrStatus?.webhookSecretConfigured ? (isKm ? 'បានភ្ជាប់រួច' : 'Configured') : (isKm ? 'មិនទាន់ដាក់' : 'Not set')}
                 </div>
@@ -2128,14 +2192,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <div className="text-[#7B4D66]">{isKm ? 'កូតាប្រើប្រាស់' : 'Usage Quota'}</div>
                 <div className="mt-1 font-bold text-[#2A1121]">
                   {khqrStatus?.usage
-                    ? `${khqrStatus.usage.used ?? 0} / ${khqrStatus.usage.limit ?? 0} (${khqrStatus.usage.plan ?? 'free'})`
+                    ? `${khqrStatus.usage.used ?? 0} / ${khqrStatus.usage.limit ?? 0} (${khqrStatus.usage.plan ?? (isKm ? 'ឥតគិតថ្លៃ' : 'free')})`
                     : khqrStatus?.usageError
                       ? khqrStatus.usageError
                       : '—'}
                 </div>
                 {khqrStatus?.usage?.free_link && (
                   <div className="mt-0.5 text-[10px] text-[#6E455C]">
-                    ABA Free Link: {khqrStatus.usage.free_link.used} / {khqrStatus.usage.free_link.limit}
+                    {isKm ? 'លីង ABA ឥតគិតថ្លៃ៖' : 'ABA Free Link:'} {khqrStatus.usage.free_link.used} / {khqrStatus.usage.free_link.limit}
                   </div>
                 )}
               </div>
@@ -2145,7 +2209,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFF9FB] px-3.5 py-2.5 text-xs">
               <div className="min-w-0">
                 <div className="text-[10px] font-semibold text-[#7B4D66]">
-                  KHQRPay Webhook URL (POST)
+                  {isKm ? 'អាសយដ្ឋានតភ្ជាប់ KHQRPay (Webhook URL)' : 'KHQRPay Webhook URL (POST)'}
                 </div>
                 <div className="truncate font-mono font-bold text-[#2A1121]">
                   {khqrStatus?.webhookUrl ?? '/api/webhooks/khqrpay'}
@@ -2156,7 +2220,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 onClick={() =>
                   handleCopyText('khqr-wh', khqrStatus?.webhookUrl ?? '/api/webhooks/khqrpay')
                 }
-                className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-bold text-[#7D1844]"
+                className="btn-hd-secondary inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-[11px] font-bold text-[#7D1844]"
               >
                 {copiedId === 'khqr-wh' ? (
                   <Check className="h-3.5 w-3.5 text-[#047857]" />
@@ -2183,7 +2247,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             {(khqrStatus?.recentPayments?.length ?? 0) > 0 && (
               <div className="mt-5 space-y-2.5">
                 <h3 className="text-xs font-bold text-[#5C3147]">
-                  {isKm ? 'ប្រតិបត្តិការ KHQRPay ថ្មីៗ' : 'Recent KHQRPay Payments'}
+                  {isKm ? 'ប្រតិបត្តិការបង់ប្រាក់ថ្មីៗ' : 'Recent KHQRPay Payments'}
                 </h3>
                 {khqrStatus!.recentPayments.map((p) => (
                   <div
@@ -2195,16 +2259,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         <span className="font-mono font-bold text-[#C9145C]">{p.referenceId}</span>
                         <span className="font-mono text-[11px] text-[#6E455C]">{p.paymentId}</span>
                         <span className="rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#374151]">
-                          {p.status}
+                          {isKm
+                            ? p.status === 'paid'
+                              ? 'បង់រួច'
+                              : p.status === 'scanned'
+                                ? 'បានស្កេន'
+                                : p.status === 'expired'
+                                  ? 'ផុតកំណត់'
+                                  : p.status === 'pending'
+                                    ? 'កំពុងរង់ចាំ'
+                                    : p.status
+                            : p.status}
                         </span>
                         {p.late && (
                           <span className="rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#B45309]">
-                            LATE
+                            {isKm ? 'បង់យឺត' : 'LATE'}
                           </span>
                         )}
                         {p.monitoringGap && (
                           <span className="rounded bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-bold text-[#B91C1C]">
-                            GAP
+                            {isKm ? 'ដាច់ការតាមដាន' : 'GAP'}
                           </span>
                         )}
                       </div>
@@ -2222,9 +2296,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             onClick={() => {
                               void handleSimulateKhqr(p.paymentId, st);
                             }}
-                            className="cursor-pointer rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2 py-1 text-[10px] font-bold text-[#0369A1] hover:bg-[#E0F2FE] disabled:opacity-50"
+                            className="cursor-pointer rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-1.5 text-[11px] font-bold text-[#0369A1] transition-colors hover:bg-[#E0F2FE] disabled:opacity-50"
                           >
-                            Sim {st}
+                            {isKm
+                              ? st === 'scanned'
+                                ? 'សាក: ស្កេន'
+                                : st === 'paid'
+                                  ? 'សាក: បង់រួច'
+                                  : 'សាក: ផុតកំណត់'
+                              : `Sim ${st}`}
                           </button>
                         ))}
                       </div>
@@ -2267,11 +2347,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <TelegramLogoSvg className="mt-0.5 h-9 w-9 shrink-0" />
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
-                    Telegram Bot ({tgStatus?.configured ? (isKm ? 'បានភ្ជាប់' : 'Connected') : (isKm ? 'មិនទាន់ដាក់ Key' : 'Not Configured')})
+                    {isKm
+                      ? `ប្រព័ន្ធជូនដំណឹង Telegram (${tgStatus?.configured ? 'បានភ្ជាប់' : 'មិនទាន់ភ្ជាប់'})`
+                      : `Telegram Bot (${tgStatus?.configured ? 'Connected' : 'Not Configured'})`}
                   </h2>
                   <p className="mt-1 text-xs text-[#0369A1]">
                     {isKm
-                      ? 'ដាក់ក្នុង Secrets៖ TELEGRAM_BOT_TOKEN (ពី @BotFather) និង TELEGRAM_ADMIN_CHAT_ID (ពី @userinfobot)'
+                      ? 'ដាក់លេខកូដ Bot Telegram ពី @BotFather និង Chat ID ពី @userinfobot ក្នុងការកំណត់សម្ងាត់ (Secrets)'
                       : 'Add in Secrets: TELEGRAM_BOT_TOKEN (from @BotFather) and TELEGRAM_ADMIN_CHAT_ID (from @userinfobot)'}
                   </p>
                 </div>
@@ -2283,10 +2365,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   onClick={() => {
                     void handleTestTelegramBot();
                   }}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-3.5 text-xs font-bold text-white disabled:opacity-50"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#0284C7] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0369A1] disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  <span>{isKm ? 'សាកល្បង Bot' : 'Test Bot'}</span>
+                  <span>{isKm ? 'សាកល្បងផ្ញើសារ' : 'Test Bot'}</span>
                 </button>
                 <button
                   type="button"
@@ -2294,9 +2376,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   onClick={() => {
                     void handleRegisterWebhook();
                   }}
-                  className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-[#0C4A6E] disabled:opacity-50"
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-[#0C4A6E] disabled:opacity-50"
                 >
-                  <span>{isKm ? 'ភ្ជាប់ Webhook' : 'Register Webhook'}</span>
+                  <span>{isKm ? 'ភ្ជាប់ប្រព័ន្ធស្វ័យប្រវត្តិ' : 'Register Webhook'}</span>
                 </button>
               </div>
             </div>

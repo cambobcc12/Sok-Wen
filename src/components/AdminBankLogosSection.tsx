@@ -153,7 +153,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
           </div>
           <div>
             <h3 className="font-display text-sm font-extrabold text-[#2A1121]">
-              {isKm ? 'គ្រប់គ្រងរូបឡូហ្គោធនាគារពិត (Footer Bank Strip)' : 'Real Bank Logos (Footer Strip)'}
+              {isKm ? 'គ្រប់គ្រងរូបឡូហ្គោធនាគារពិត (ផ្នែកខាងក្រោម)' : 'Real Bank Logos (Footer Strip)'}
             </h3>
             <p className="mt-0.5 text-xs text-[#6E455C]">
               {isKm
@@ -186,7 +186,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
       {/* Live Footer Preview */}
       <div className="mt-3.5 overflow-hidden rounded-xl bg-[#141418] px-3 py-2.5">
         <div className="mb-1 text-[10px] font-bold tracking-wide text-zinc-400 uppercase">
-          {isKm ? 'មើលជាមុន (Live Preview)' : 'Live Footer Preview'}
+          {isKm ? 'មើលជាមុន' : 'Live Footer Preview'}
         </div>
         <CambodiaBankStrip bankLogos={items} />
       </div>

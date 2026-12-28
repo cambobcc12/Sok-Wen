@@ -185,8 +185,11 @@ export class SecurityEventLog {
   private readonly events: SecurityEvent[] = [];
   private totalBlocked = 0;
   private readonly reasonCounts = new Map<string, number>();
+  private readonly maxEvents: number;
 
-  constructor(private readonly maxEvents = 120) {}
+  constructor(maxEvents = 120) {
+    this.maxEvents = maxEvents;
+  }
 
   static hashIp(ip: string): string {
     return crypto

@@ -111,7 +111,7 @@ export const AdminAnalyticsCard: React.FC<AdminAnalyticsCardProps> = ({ orders, 
           </div>
           <div className="mt-0.5 text-[10.5px] font-medium text-[#B45309]/80 dark:text-zinc-400">
             {isKm
-              ? `មធ្យម ${formatUsd(summary.averageOrderUsd)} / Order`
+              ? `មធ្យម ${formatUsd(summary.averageOrderUsd)} / ការទិញ`
               : `Avg ${formatUsd(summary.averageOrderUsd)} / order`}
           </div>
         </div>
@@ -135,7 +135,7 @@ export const AdminAnalyticsCard: React.FC<AdminAnalyticsCardProps> = ({ orders, 
                   </span>
                   <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-[#5C3147] dark:text-zinc-300">
                     {formatUsd(item.revenueUsd)} · {item.ordersCount}{' '}
-                    {isKm ? 'Order' : item.ordersCount === 1 ? 'order' : 'orders'}
+                    {isKm ? 'ការទិញ' : item.ordersCount === 1 ? 'order' : 'orders'}
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[#F7E6EE] dark:bg-[#272736]">

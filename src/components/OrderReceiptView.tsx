@@ -174,9 +174,9 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
         liveStatus !== 'completed' && (
           <div
             data-testid="pro-credentials-waiting"
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-left text-xs text-[#92400E]"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-left text-xs text-[#92400E] dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] dark:bg-amber-500/20 dark:text-amber-300">
               <Truck className="h-4 w-4 animate-pulse" />
             </div>
             <div>
@@ -200,26 +200,26 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
         liveStatus === 'completed' && (
           <div
             data-testid="pro-credentials-box"
-            className="ice-box-red mt-5 rounded-2xl p-4 text-left"
+            className="mt-5 rounded-2xl border-2 border-[#F3B7D0] bg-gradient-to-br from-[#FFF1F6] via-white to-[#FFF7FA] p-4 text-left shadow-sm dark:border-pink-500/40 dark:from-[#261420] dark:via-[#191922] dark:to-[#1F1520]"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#9B134C]">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#9B134C] dark:text-pink-300">
                 <KeyRound className="h-4 w-4 shrink-0" />
                 <span>{t.topup.credentialsTitle}</span>
               </div>
-              <span className="rounded-md bg-[#FFE4EE] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
+              <span className="rounded-md bg-[#FFE4EE] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-pink-500/20 dark:text-pink-200">
                 {t.topup.credentialsDemoBadge}
               </span>
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66]">
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66] dark:text-zinc-400">
                     <Mail className="h-3 w-3" />
                     {t.topup.emailLabel}
                   </div>
-                  <div className="truncate font-mono text-xs font-bold text-[#2A1121]">
+                  <div className="truncate font-mono text-xs font-bold text-[#2A1121] dark:text-zinc-100">
                     {order.deliveryEmail}
                   </div>
                 </div>
@@ -242,13 +242,13 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66]">
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66] dark:text-zinc-400">
                     <KeyRound className="h-3 w-3" />
                     {t.topup.passwordLabel}
                   </div>
-                  <div className="truncate font-mono text-xs font-bold text-[#2A1121]">
+                  <div className="truncate font-mono text-xs font-bold text-[#2A1121] dark:text-zinc-100">
                     {order.deliveryPassword}
                   </div>
                 </div>

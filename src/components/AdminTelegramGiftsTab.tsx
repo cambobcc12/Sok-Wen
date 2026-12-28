@@ -303,10 +303,10 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
                 <Sparkles className="h-3 w-3" />
                 <span>
                   {previewDraft.animationFormat === 'tgs'
-                    ? 'Live Lottie (.tgs)'
+                    ? isKm ? 'រូបមានចលនា (.tgs)' : 'Live Lottie (.tgs)'
                     : previewDraft.animationFormat === 'webm'
-                      ? 'Live Video (.webm)'
-                      : 'HD Image'}
+                      ? isKm ? 'វីដេអូមានចលនា (.webm)' : 'Live Video (.webm)'
+                      : isKm ? 'រូបភាពច្បាស់' : 'HD Image'}
                 </span>
               </span>
             </div>
@@ -455,7 +455,8 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleDelete(gift.id)}
-                    aria-label="Delete"
+                    aria-label={isKm ? 'លុប' : 'Delete'}
+                    title={isKm ? 'លុប' : 'Delete'}
                     className="inline-flex min-h-[34px] w-9 cursor-pointer items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
