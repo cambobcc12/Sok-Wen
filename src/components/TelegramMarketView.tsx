@@ -217,7 +217,6 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
   const [tonContract, setTonContract] = useState<ClientTonContract | null>(null);
   const [tonContractLoading, setTonContractLoading] = useState(false);
   const [tonContractError, setTonContractError] = useState<string | null>(null);
-  const [fragmentPayMode, setFragmentPayMode] = useState<'ton' | 'fiat'>('ton');
   const [fragmentVisibleCount, setFragmentVisibleCount] = useState(60);
   const [tonTxSending, setTonTxSending] = useState(false);
   const [tonTxSubmitted, setTonTxSubmitted] = useState(false);
@@ -587,7 +586,6 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
     } else {
       setPaymentMethod('aba');
     }
-    setFragmentPayMode(target.kind === 'fragment' ? 'ton' : 'fiat');
   };
 
   const buildOrderRecord = useCallback(
@@ -1129,13 +1127,9 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-sky-400" />
                     <p>
                       {isFragmentOrder
-                        ? fragmentPayMode === 'ton'
-                          ? isKm
-                            ? 'ដឹកជញ្ជូនអូតូ ១០០% (On-Chain)៖ ពេលទិញភ្លាម ឬដេញថ្លៃឈ្នះ Fragment Smart Contract នឹងផ្ទេរ NFT Username ចូលកាបូប TON របស់អ្នកទិញដោយស្វ័យប្រវត្តិ (មិនបាច់ Admin ផ្ញើដោយដៃទេ)។ ប្រសិនបើមានអ្នកដេញថ្លៃខ្ពស់ជាង លុយ TON នឹងបង្វិលសងអ្នកទិញវិញអូតូ!'
-                            : '100% Automatic On-Chain Delivery: When your buy-now or auction bid wins, Fragment smart contract transfers the NFT username directly to your TON wallet automatically (no manual admin work). Outbid funds are refunded automatically.'
-                          : isKm
-                            ? 'បើបង់តាម ABA / KHQR ជាលុយ USD Admin នឹងជួយទិញតាម TON Wallet រួចផ្ទេរជូនអ្នកដោយដៃ។ បើចង់បានអូតូ ១០០% សូមជ្រើស «TON Wallet ផ្ទាល់»។'
-                            : 'ABA / KHQR orders are fulfilled manually by our Admin via TON wallet. Choose TON Connect for 100% automatic on-chain delivery.'
+                        ? isKm
+                          ? 'ទូទាត់ & ដឹកជញ្ជូនអូតូ ១០០% តាម TON Wallet ប៉ុណ្ណោះ៖ លុយដើមរត់ចូល Fragment Smart Contract ផ្ទាល់ ហើយថ្លៃសេវារត់ចូលកាបូប TON របស់ហាងស្វ័យប្រវត្តិ។ ពេលទិញភ្លាម/ដេញថ្លៃឈ្នះ NFT Username នឹងផ្ទេរចូលកាបូបអ្នកទិញអូតូ (បើមានអ្នកដេញថ្លៃខ្ពស់ជាង លុយ TON នឹងបង្វិលសងវិញអូតូ)។'
+                          : '100% Automatic TON Connect Only: Base price goes straight to Fragment Smart Contract and the service fee goes straight to our TON wallet. NFT username transfers automatically on win/buy-now, and outbid funds auto-refund.'
                         : isKm
                           ? 'ក្រោយទូទាត់ប្រាក់រួច ប្រព័ន្ធនឹងផ្ញើ Gift ID & @username របស់អ្នកទៅកាន់ Admin Telegram Bot ភ្លាមៗ។'
                           : 'Once paid, your exact Gift ID and @username are sent straight to our Admin Telegram Bot.'}
@@ -1144,53 +1138,28 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: TON Connect direct checkout + Assisted ABA/KHQR checkout */}
+              {/* Right Column: Pure TON Connect auto checkout for Fragment, ABA/KHQR for Telegram Gifts */}
               <div className="rounded-[28px] border border-[#BAE6FD] bg-white p-5 shadow-[0_14px_34px_-20px_rgba(2,132,199,0.28)] sm:p-7 lg:col-span-7 dark:border-white/10 dark:bg-[#14141b]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-xl font-bold text-[#0C4A6E] dark:text-zinc-100">
-                    {isKm ? 'ទូទាត់ & ផ្ទៀងផ្ទាត់គណនី' : 'Checkout & Account Verification'}
+                    {isFragmentOrder
+                      ? isKm
+                        ? 'ទូទាត់អូតូតាម TON Wallet (On-Chain)'
+                        : 'Auto TON Wallet Checkout'
+                      : isKm
+                        ? 'ទូទាត់ & ផ្ទៀងផ្ទាត់គណនី'
+                        : 'Checkout & Account Verification'}
                   </h2>
 
                   {isFragmentOrder && (
-                    <div
-                      data-testid="fragment-pay-mode-tabs"
-                      className="inline-flex rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-1 dark:border-sky-500/30 dark:bg-[#111b28]"
-                    >
-                      <button
-                        type="button"
-                        data-testid="fragment-mode-ton"
-                        onClick={() => {
-                          setFragmentPayMode('ton');
-                          setOrderError(null);
-                        }}
-                        className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                          fragmentPayMode === 'ton'
-                            ? 'bg-[#0284C7] text-white shadow-xs'
-                            : 'text-[#0C4A6E] hover:bg-white/60 dark:text-sky-200 dark:hover:bg-white/10'
-                        }`}
-                      >
-                        {isKm ? 'TON Wallet ផ្ទាល់' : 'TON Connect'}
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="fragment-mode-fiat"
-                        onClick={() => {
-                          setFragmentPayMode('fiat');
-                          setOrderError(null);
-                        }}
-                        className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
-                          fragmentPayMode === 'fiat'
-                            ? 'bg-[#D81B68] text-white shadow-xs'
-                            : 'text-[#0C4A6E] hover:bg-white/60 dark:text-sky-200 dark:hover:bg-white/10'
-                        }`}
-                      >
-                        ABA / KHQR
-                      </button>
-                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E0F2FE] px-3 py-1 text-[11px] font-bold text-[#0369A1] dark:bg-sky-500/20 dark:text-sky-300">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      <span>{isKm ? 'TON តែប៉ុណ្ណោះ' : 'TON Only'}</span>
+                    </span>
                   )}
                 </div>
 
-                {isFragmentOrder && fragmentPayMode === 'ton' ? (
+                {isFragmentOrder ? (
                   <div data-testid="ton-checkout-panel" className="mt-5 space-y-4">
                     {/* Connected Telegram / TON Wallet Card */}
                     <div className="rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] p-4 dark:border-sky-500/30 dark:bg-[#111d2c]">
@@ -1337,8 +1306,8 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     ) : (
                       <div className="rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#92400E] dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-200">
                         {isKm
-                          ? 'Username នេះមិនទាន់មានការដាក់លក់/ដេញថ្លៃសកម្មនៅលើ Smart Contract TON ទេ។ សូមជ្រើស ABA / KHQR ឬមើលផ្ទាល់នៅលើ Fragment.com។'
-                          : 'This username does not have an active payable on-chain auction right now. Use ABA / KHQR or check Fragment.com directly.'}
+                          ? 'Username នេះមិនទាន់មានការដាក់លក់/ដេញថ្លៃសកម្មនៅលើ Smart Contract TON ទេ។ សូមជ្រើស Username ផ្សេង ឬមើលផ្ទាល់នៅលើ Fragment.com។'
+                          : 'This username does not have an active payable on-chain auction right now. Please pick another username or check Fragment.com directly.'}
                       </div>
                     )}
 
@@ -1401,13 +1370,9 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                 <form onSubmit={handleSubmitOrder} className="mt-5 space-y-5">
                   <div>
                     <label className="mb-1.5 block text-xs font-bold text-[#0C4A6E] dark:text-zinc-200">
-                      {isFragmentOrder
-                        ? isKm
-                          ? 'Telegram @username របស់អ្នក (សម្រាប់ផ្ទៀងផ្ទាត់ & ផ្ទេរចូល) *'
-                          : 'Your Telegram @username (to verify & transfer into) *'
-                        : isKm
-                          ? 'Telegram @username របស់អ្នក (ទទួល Gift & វិក្កយបត្រ) *'
-                          : 'Your Telegram @username (for Gift delivery & receipt) *'}
+                      {isKm
+                        ? 'Telegram @username របស់អ្នក (ទទួល Gift & វិក្កយបត្រ) *'
+                        : 'Your Telegram @username (for Gift delivery & receipt) *'}
                     </label>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <input
@@ -1569,11 +1534,9 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                         {isKm ? 'ទំនិញ' : 'Item'}
                       </span>
                       <span className="text-right font-mono font-bold text-[#0F172A] break-all dark:text-zinc-100">
-                        {isFragmentOrder
-                          ? `@${orderTarget.item.handle}`
-                          : orderTarget.kind === 'custom_gift'
-                            ? orderTarget.item.title
-                            : `Gift ${orderTarget.item.emoji}`}
+                        {orderTarget.kind === 'custom_gift'
+                          ? orderTarget.item.title
+                          : `Gift ${orderTarget.item.emoji}`}
                       </span>
                     </div>
                     <div className="mt-2 flex items-center justify-between border-t border-[#E2E8F0] pt-2.5 dark:border-zinc-800">
@@ -1969,20 +1932,20 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
       {/* TAB 2: FRAGMENT.COM USERNAMES */}
       {tab === 'fragment' && (
         <div>
-          {/* Clear Khmer/English explanation of safe assisted purchasing & Telegram Bot limits */}
+          {/* Clear Khmer/English explanation of 100% automatic on-chain TON purchasing */}
           <div className="mb-5 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] p-4 text-xs text-[#0C4A6E] sm:p-5 dark:border-sky-500/30 dark:bg-[#111e2d] dark:text-sky-100">
             <div className="flex items-start gap-2.5">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-sky-400" />
               <div className="space-y-2 leading-relaxed">
                 <p className="font-bold">
                   {isKm
-                    ? 'របៀបទិញ Fragment @username ឱ្យងាយស្រួល & សុវត្ថិភាព (មិនប៉ះពាល់ដល់ Fragment.com)'
-                    : 'How Fragment @username buying works safely (Assisted Order)'}
+                    ? 'របៀបទិញ Fragment @username អូតូ ១០០% (TON Wallet តែប៉ុណ្ណោះ)'
+                    : 'How Fragment @username buying works (100% Automatic via TON)'}
                 </p>
                 <p className="text-[#334155] dark:text-zinc-300">
                   {isKm
-                    ? 'Username លើ Fragment.com ជា NFT លើ TON Blockchain (ទិញលក់ដោយ TON)។ ឥឡូវអ្នកអាចភ្ជាប់ Telegram Wallet / Tonkeeper តាម TON Connect ដើម្បីទូទាត់/ដេញថ្លៃផ្ទាល់លើ Smart Contract (កាត់សេវាតម្លាភាព) ឬជ្រើស ABA / KHQR ឱ្យ Admin ជួយទិញ៖'
-                    : 'Fragment usernames are TON blockchain NFTs (traded in TON). Connect your Telegram Wallet / Tonkeeper via TON Connect to pay/bid on-chain with a transparent fee split, or use ABA / KHQR for an assisted order:'}
+                    ? 'Username លើ Fragment.com ប្រើប្រាស់កាក់ TON លើ Blockchain តែប៉ុណ្ណោះ (មិនទទួល ABA/KHQR សម្រាប់ Fragment ទេ ដើម្បីកុំឱ្យលុយជាប់ និងដឹកជញ្ជូនអូតូ)៖'
+                    : 'Fragment usernames run exclusively on TON blockchain (no ABA/KHQR for Fragment so funds settle and deliver automatically):'}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl border border-[#BAE6FD]/80 bg-white px-3 py-2 dark:border-sky-500/25 dark:bg-[#171c28]">
@@ -1990,7 +1953,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       {isKm ? '១. ជ្រើស @username' : '1. Pick @username'}
                     </div>
                     <div className="text-[11px] text-[#475569] dark:text-zinc-400">
-                      {isKm ? 'ចុចបើកផ្ទាំងធំមើល Contract ពិត' : 'Open full page to check contract'}
+                      {isKm ? 'ចាប់ពី 7 TON · ចុចមើល Contract ពិត' : 'From 7 TON · verify contract'}
                     </div>
                   </div>
                   <div className="rounded-xl border border-[#BAE6FD]/80 bg-white px-3 py-2 dark:border-sky-500/25 dark:bg-[#171c28]">
@@ -2003,7 +1966,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                   </div>
                   <div className="rounded-xl border border-[#BAE6FD]/80 bg-white px-3 py-2 dark:border-sky-500/25 dark:bg-[#171c28]">
                     <div className="font-bold text-[#0369A1] dark:text-sky-300">
-                      {isKm ? '៣. កាត់សេវាតម្លាភាព' : '3. Transparent Fee'}
+                      {isKm ? '៣. កាត់សេវាអូតូ' : '3. Auto Fee Split'}
                     </div>
                     <div className="text-[11px] text-[#475569] dark:text-zinc-400">
                       {isKm
@@ -2013,10 +1976,10 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                   </div>
                   <div className="rounded-xl border border-[#BAE6FD]/80 bg-white px-3 py-2 dark:border-sky-500/25 dark:bg-[#171c28]">
                     <div className="font-bold text-[#0369A1] dark:text-sky-300">
-                      {isKm ? '៤. ឬបង់ ABA / KHQR' : '4. Or Pay ABA / KHQR'}
+                      {isKm ? '៤. ផ្ទេរអូតូ ១០០%' : '4. Auto Delivery'}
                     </div>
                     <div className="text-[11px] text-[#475569] dark:text-zinc-400">
-                      {isKm ? 'Admin ជួយទិញ & ផ្ទេរឱ្យដោយសុវត្ថិភាព' : 'Safe assisted order via Admin'}
+                      {isKm ? 'NFT ចូល Wallet អ្នកទិញដោយស្វ័យប្រវត្តិ' : 'NFT sent straight to buyer wallet'}
                     </div>
                   </div>
                 </div>
