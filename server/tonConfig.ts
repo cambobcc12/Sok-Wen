@@ -187,9 +187,15 @@ export function parseBigIntString(raw: unknown): bigint | null {
   return null;
 }
 
+export interface RawTonStackItem {
+  type?: string;
+  num?: string;
+}
+
 export interface RawAuctionStateResponse {
   success?: boolean;
   exit_code?: number;
+  stack?: RawTonStackItem[];
   decoded?: {
     bidder?: string | null;
     bid?: number | string | null;
@@ -202,6 +208,7 @@ export interface RawAuctionStateResponse {
 export interface RawAuctionConfigResponse {
   success?: boolean;
   exit_code?: number;
+  stack?: RawTonStackItem[];
   decoded?: {
     beneficiar?: string | null;
     initial_min_bid?: number | string | null;
@@ -210,6 +217,18 @@ export interface RawAuctionConfigResponse {
     min_extend_time?: number | null;
     duration?: number | null;
   };
+}
+
+function parseStackHexBigInt(stack: RawTonStackItem[] | undefined, index: number): bigint | null {
+  const item = stack?.[index];
+  if (!item || item.type !== 'num' || typeof item.num !== 'string') return null;
+  const raw = item.num.trim();
+  if (!/^0x[0-9a-fA-F]+$/.test(raw)) return null;
+  try {
+    return BigInt(raw);
+  } catch {
+    return null;
+  }
 }
 
 export function parseTelemintAuctionInfo(params: {
@@ -225,27 +244,36 @@ export function parseTelemintAuctionInfo(params: {
   const stateDecoded = params.state?.success ? params.state.decoded : undefined;
   const configDecoded = params.config?.success ? params.config.decoded : undefined;
 
+  const stackEndTime = parseStackHexBigInt(params.state?.stack, 4);
   const endTimeSec =
     typeof stateDecoded?.end_time === 'number' && stateDecoded.end_time > 0
       ? stateDecoded.end_time
-      : null;
-  const bidNano = parseBigIntString(stateDecoded?.bid);
-  const minBidNano = parseBigIntString(stateDecoded?.min_bid);
-  const initialMinBidNano = parseBigIntString(configDecoded?.initial_min_bid);
-  const maxBidNano = parseBigIntString(configDecoded?.max_bid);
+      : stackEndTime && stackEndTime > 0n
+        ? Number(stackEndTime)
+        : null;
+  const bidNano =
+    parseBigIntString(stateDecoded?.bid) ?? parseStackHexBigInt(params.state?.stack, 1);
+  const minBidNano =
+    parseBigIntString(stateDecoded?.min_bid) ?? parseStackHexBigInt(params.state?.stack, 3);
+  const initialMinBidNano =
+    parseBigIntString(configDecoded?.initial_min_bid) ??
+    parseStackHexBigInt(params.config?.stack, 1);
+  const maxBidNano =
+    parseBigIntString(configDecoded?.max_bid) ?? parseStackHexBigInt(params.config?.stack, 2);
 
   const isOnAuction = Boolean(
     endTimeSec && endTimeSec > nowSec && (minBidNano !== null || initialMinBidNano !== null),
   );
   const isFixedPrice = Boolean(isOnAuction && maxBidNano !== null && maxBidNano > 0n);
 
+  // Prefer minimum bid for live auctions (lowest entry) and show maxBid when fixed-price buy-now exists
   let payableNano: bigint | null = null;
-  if (isFixedPrice && maxBidNano !== null) {
-    payableNano = maxBidNano;
-  } else if (isOnAuction && minBidNano !== null && minBidNano > 0n) {
+  if (isOnAuction && minBidNano !== null && minBidNano > 0n) {
     payableNano = minBidNano;
   } else if (isOnAuction && initialMinBidNano !== null && initialMinBidNano > 0n) {
     payableNano = initialMinBidNano;
+  } else if (isFixedPrice && maxBidNano !== null) {
+    payableNano = maxBidNano;
   }
 
   return {

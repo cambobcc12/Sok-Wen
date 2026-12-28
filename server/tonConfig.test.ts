@@ -134,6 +134,41 @@ describe('Telemint auction parsing & TON Connect payload', () => {
     assert.equal(split.feeTon, 0.3);
   });
 
+  it('parses zero-bid Telemint stack hex values when TonAPI omits decoded fields', () => {
+    const parsed = parseTelemintAuctionInfo({
+      handle: 'ecdul',
+      nftAddress: '0:ca31ed73f38a454ea9a06090a5b20f51c7f98d4dd7fe6e1594be944c6933affa',
+      collectionAddress: TELEGRAM_USERNAMES_COLLECTION,
+      state: {
+        success: true,
+        exit_code: 0,
+        stack: [
+          { type: 'null' },
+          { type: 'num', num: '0x0' },
+          { type: 'num', num: '0x0' },
+          { type: 'num', num: '0x1930bee80' },
+          { type: 'num', num: '0x6b3659b8' },
+        ],
+      },
+      config: {
+        success: true,
+        exit_code: 0,
+        decoded: {
+          initial_min_bid: 6762000000,
+          max_bid: 10000000000,
+          min_bid_step: 5,
+        },
+      },
+      nowSec: 1798500000,
+    });
+
+    assert.equal(parsed.isOnAuction, true);
+    assert.equal(parsed.isFixedPrice, true);
+    assert.equal(parsed.payableNano, '6762000000');
+    assert.equal(parsed.payableTon, 6.762);
+    assert.equal(parsed.maxBidNano, '10000000000');
+  });
+
   it('omits fee message when feePercent is 0', () => {
     const nft = '0:3bc953b31e5804f4997da4abce8b6240254e89ca4c8e9772f01b481574293686';
     const { payload } = buildTonConnectCheckoutPayload({

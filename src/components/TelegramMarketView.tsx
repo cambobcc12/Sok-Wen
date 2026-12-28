@@ -217,7 +217,8 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
   const [tonContract, setTonContract] = useState<ClientTonContract | null>(null);
   const [tonContractLoading, setTonContractLoading] = useState(false);
   const [tonContractError, setTonContractError] = useState<string | null>(null);
-  const [fragmentPayMode, setFragmentPayMode] = useState<'ton' | 'fiat'>('fiat');
+  const [fragmentPayMode, setFragmentPayMode] = useState<'ton' | 'fiat'>('ton');
+  const [fragmentVisibleCount, setFragmentVisibleCount] = useState(60);
   const [tonTxSending, setTonTxSending] = useState(false);
   const [tonTxSubmitted, setTonTxSubmitted] = useState(false);
   const [copiedWallet, setCopiedWallet] = useState(false);
@@ -465,6 +466,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
           return;
         }
         setFragmentItems(Array.isArray(data.items) ? data.items : []);
+        setFragmentVisibleCount(60);
         setFragmentTonUsd(typeof data.tonUsd === 'number' ? data.tonUsd : null);
       } catch {
         setFragmentItems([]);
@@ -585,7 +587,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
     } else {
       setPaymentMethod('aba');
     }
-    setFragmentPayMode(target.kind === 'fragment' && tonWallet.connected ? 'ton' : 'fiat');
+    setFragmentPayMode(target.kind === 'fragment' ? 'ton' : 'fiat');
   };
 
   const buildOrderRecord = useCallback(
@@ -1127,9 +1129,13 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-sky-400" />
                     <p>
                       {isFragmentOrder
-                        ? isKm
-                          ? 'Telegram Bot API មិនអាចកាត់/ផ្ទេរកម្មសិទ្ធិ Channel ឬ Fragment NFT ដោយស្វ័យប្រវត្តិបានទេ។ ដូច្នេះក្រោយបង់ប្រាក់រួច Admin នឹងជួយទិញតាម TON Wallet ពិត រួចផ្ទេរចូលគណនី Telegram របស់អ្នកដោយសុវត្ថិភាព។'
-                          : 'Telegram Bot API cannot hold or auto-transfer channel ownership or Fragment NFTs. After payment, our admin purchases safely via TON Wallet and assigns the username to your account.'
+                        ? fragmentPayMode === 'ton'
+                          ? isKm
+                            ? 'ដឹកជញ្ជូនអូតូ ១០០% (On-Chain)៖ ពេលទិញភ្លាម ឬដេញថ្លៃឈ្នះ Fragment Smart Contract នឹងផ្ទេរ NFT Username ចូលកាបូប TON របស់អ្នកទិញដោយស្វ័យប្រវត្តិ (មិនបាច់ Admin ផ្ញើដោយដៃទេ)។ ប្រសិនបើមានអ្នកដេញថ្លៃខ្ពស់ជាង លុយ TON នឹងបង្វិលសងអ្នកទិញវិញអូតូ!'
+                            : '100% Automatic On-Chain Delivery: When your buy-now or auction bid wins, Fragment smart contract transfers the NFT username directly to your TON wallet automatically (no manual admin work). Outbid funds are refunded automatically.'
+                          : isKm
+                            ? 'បើបង់តាម ABA / KHQR ជាលុយ USD Admin នឹងជួយទិញតាម TON Wallet រួចផ្ទេរជូនអ្នកដោយដៃ។ បើចង់បានអូតូ ១០០% សូមជ្រើស «TON Wallet ផ្ទាល់»។'
+                            : 'ABA / KHQR orders are fulfilled manually by our Admin via TON wallet. Choose TON Connect for 100% automatic on-chain delivery.'
                         : isKm
                           ? 'ក្រោយទូទាត់ប្រាក់រួច ប្រព័ន្ធនឹងផ្ញើ Gift ID & @username របស់អ្នកទៅកាន់ Admin Telegram Bot ភ្លាមៗ។'
                           : 'Once paid, your exact Gift ID and @username are sent straight to our Admin Telegram Bot.'}
@@ -2180,10 +2186,19 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
           </form>
 
           {fragmentTonUsd !== null && (
-            <div className="mb-3 text-xs font-medium text-[#64748B] dark:text-zinc-400">
-              {isKm
-                ? `អត្រាប្តូរប្រាក់ TON ផ្ទាល់៖ 1 TON ≈ ${formatUsd(fragmentTonUsd)}`
-                : `Live TON rate: 1 TON ≈ ${formatUsd(fragmentTonUsd)}`}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#64748B] dark:text-zinc-400">
+              <span>
+                {isKm
+                  ? `អត្រាប្តូរប្រាក់ TON ផ្ទាល់៖ 1 TON ≈ ${formatUsd(fragmentTonUsd)}`
+                  : `Live TON rate: 1 TON ≈ ${formatUsd(fragmentTonUsd)}`}
+              </span>
+              {fragmentItems.length > 0 && (
+                <span className="font-bold text-[#0369A1] dark:text-sky-300">
+                  {isKm
+                    ? `តម្រៀបថោកបំផុតមុនគេ · ${Math.min(fragmentVisibleCount, fragmentItems.length)} / ${fragmentItems.length} ឈ្មោះ`
+                    : `Cheapest first · ${Math.min(fragmentVisibleCount, fragmentItems.length)} / ${fragmentItems.length} listings`}
+                </span>
+              )}
             </div>
           )}
 
@@ -2217,81 +2232,100 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                 : 'No active For Sale or Auction usernames matched your search.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {fragmentItems.map((item) => (
-                <article
-                  key={item.handle}
-                  data-testid={`fragment-card-${item.handle}`}
-                  className="flex flex-col justify-between rounded-2xl border border-[#BAE6FD] bg-white p-4 shadow-[0_10px_24px_-18px_rgba(14,165,233,0.45)] transition-all hover:border-[#0EA5E9] dark:border-sky-500/30 dark:bg-[#191922] dark:hover:border-sky-400"
-                >
-                  <button
-                    type="button"
-                    onClick={() => openOrderModal({ kind: 'fragment', item })}
-                    className="flex w-full cursor-pointer flex-col gap-2 text-left sm:flex-row sm:items-start sm:justify-between"
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {fragmentItems.slice(0, fragmentVisibleCount).map((item) => (
+                  <article
+                    key={item.handle}
+                    data-testid={`fragment-card-${item.handle}`}
+                    className="flex flex-col justify-between rounded-2xl border border-[#BAE6FD] bg-white p-4 shadow-[0_10px_24px_-18px_rgba(14,165,233,0.45)] transition-all hover:border-[#0EA5E9] dark:border-sky-500/30 dark:bg-[#191922] dark:hover:border-sky-400"
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start gap-0.5 font-display text-base font-extrabold leading-snug text-[#0F172A] break-all dark:text-zinc-100">
-                        <span className="shrink-0 text-[#0284C7] dark:text-sky-400">@</span>
-                        <span className="min-w-0 break-all">{item.handle}</span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                        <span
-                          className={`rounded-full px-2 py-0.5 ${
-                            item.status === 'on_auction'
-                              ? 'bg-[#FEF3C7] text-[#92400E] dark:bg-amber-500/20 dark:text-amber-300'
-                              : 'bg-[#DCFCE7] text-[#166534] dark:bg-emerald-500/20 dark:text-emerald-300'
-                          }`}
-                        >
-                          {item.status === 'on_auction'
-                            ? isKm
-                              ? 'ដេញថ្លៃ'
-                              : 'Auction'
-                            : isKm
-                              ? 'ដាក់លក់'
-                              : 'For Sale'}
-                        </span>
-                        {item.endsText && (
-                          <span className="text-[#64748B] dark:text-zinc-400">{item.endsText}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-baseline justify-between gap-2 border-t border-[#E2E8F0]/70 pt-2 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0 sm:text-right dark:border-white/10">
-                      <div className="font-display text-base font-extrabold tabular-nums text-[#0369A1] dark:text-sky-300">
-                        {item.priceTon !== null ? `${item.priceTon.toLocaleString()} TON` : '—'}
-                      </div>
-                      {item.priceUsd !== null && (
-                        <div className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-zinc-400">
-                          ≈ {formatUsd(item.priceUsd)}
-                        </div>
-                      )}
-                    </div>
-                  </button>
-
-                  <div className="mt-3.5 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => openOrderModal({ kind: 'fragment', item })}
-                      className="btn-hd-primary inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white"
+                      className="flex w-full cursor-pointer flex-col gap-2 text-left sm:flex-row sm:items-start sm:justify-between"
                     >
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                      <span>{isKm ? 'បញ្ជាទិញ' : 'Order'}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-0.5 font-display text-base font-extrabold leading-snug text-[#0F172A] break-all dark:text-zinc-100">
+                          <span className="shrink-0 text-[#0284C7] dark:text-sky-400">@</span>
+                          <span className="min-w-0 break-all">{item.handle}</span>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                          <span
+                            className={`rounded-full px-2 py-0.5 ${
+                              item.status === 'on_auction'
+                                ? 'bg-[#FEF3C7] text-[#92400E] dark:bg-amber-500/20 dark:text-amber-300'
+                                : 'bg-[#DCFCE7] text-[#166534] dark:bg-emerald-500/20 dark:text-emerald-300'
+                            }`}
+                          >
+                            {item.status === 'on_auction'
+                              ? isKm
+                                ? 'ដេញថ្លៃ'
+                                : 'Auction'
+                              : isKm
+                                ? 'ដាក់លក់'
+                                : 'For Sale'}
+                          </span>
+                          {item.endsText && (
+                            <span className="text-[#64748B] dark:text-zinc-400">{item.endsText}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-baseline justify-between gap-2 border-t border-[#E2E8F0]/70 pt-2 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0 sm:text-right dark:border-white/10">
+                        <div className="font-display text-base font-extrabold tabular-nums text-[#0369A1] dark:text-sky-300">
+                          {item.priceTon !== null ? `${item.priceTon.toLocaleString()} TON` : '—'}
+                        </div>
+                        {item.priceUsd !== null && (
+                          <div className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-zinc-400">
+                            ≈ {formatUsd(item.priceUsd)}
+                          </div>
+                        )}
+                      </div>
                     </button>
-                    {/^https:\/\//i.test(item.url) && (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-hd-secondary inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-[#0369A1] dark:text-sky-300"
-                        aria-label={`View @${item.handle} on Fragment`}
+
+                    <div className="mt-3.5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openOrderModal({ kind: 'fragment', item })}
+                        className="btn-hd-primary inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        <span>{isKm ? 'បញ្ជាទិញ' : 'Order'}</span>
+                      </button>
+                      {/^https:\/\//i.test(item.url) && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-hd-secondary inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-[#0369A1] dark:text-sky-300"
+                          aria-label={`View @${item.handle} on Fragment`}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {fragmentVisibleCount < fragmentItems.length && (
+                <div className="mt-5 flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="fragment-load-more-btn"
+                    onClick={() => setFragmentVisibleCount((prev) => prev + 30)}
+                    className="btn-hd-secondary inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 text-xs font-bold text-[#0369A1] dark:text-sky-200"
+                  >
+                    <span>
+                      {isKm
+                        ? `បង្ហាញបន្ថែម (+${Math.min(30, fragmentItems.length - fragmentVisibleCount)})`
+                        : `Load More (+${Math.min(30, fragmentItems.length - fragmentVisibleCount)})`}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

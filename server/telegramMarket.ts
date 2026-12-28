@@ -843,6 +843,7 @@ function parseFragmentListingHtml(
   html: string,
   tonUsd: number | null,
   defaultFilter: 'sale' | 'auction',
+  maxItems = 120,
 ): LiveFragmentUsername[] {
   const results: LiveFragmentUsername[] = [];
   const seen = new Set<string>();
@@ -850,7 +851,7 @@ function parseFragmentListingHtml(
   const rowRegex = /<tr[^>]*class="[^"]*tm-row-selectable[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
   let match: RegExpExecArray | null;
 
-  while ((match = rowRegex.exec(html)) !== null && results.length < 36) {
+  while ((match = rowRegex.exec(html)) !== null && results.length < 500) {
     const row = match[1];
     const hrefMatch = row.match(/href="\/username\/([a-zA-Z0-9_]{3,32})"/i);
     if (!hrefMatch?.[1]) continue;
@@ -895,7 +896,14 @@ function parseFragmentListingHtml(
     });
   }
 
-  return results;
+  // Always sort cheapest priced usernames first so low-cost listings appear at the top
+  results.sort((a, b) => {
+    const pa = a.priceTon !== null && a.priceTon > 0 ? a.priceTon : Number.POSITIVE_INFINITY;
+    const pb = b.priceTon !== null && b.priceTon > 0 ? b.priceTon : Number.POSITIVE_INFINITY;
+    return pa - pb;
+  });
+
+  return results.slice(0, maxItems);
 }
 
 function parseSingleFragmentUsernameHtml(
@@ -979,36 +987,94 @@ export async function fetchFragmentUsernames(
   const tonUsd = await fetchLiveTonUsdRate();
 
   try {
-    const params = new URLSearchParams();
-    params.set('sort', 'price_asc');
-    params.set('filter', filter);
-    if (query) params.set('query', query);
+    let html = '';
 
-    const listUrl = `https://fragment.com/usernames?${params.toString()}`;
-    const res = await fetch(listUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml',
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
-      signal: AbortSignal.timeout(9000),
-    });
-
-    if (!res.ok) {
-      return {
-        ok: false,
-        live: false,
-        items: [],
-        messageKm:
-          'Fragment.com កំពុងរវល់ ឬបដិសេធការតភ្ជាប់បណ្តោះអាសន្ន។ សូមសាកម្តងទៀត ឬចូលមើលផ្ទាល់លើ Fragment.com។',
-        messageEn:
-          'Fragment.com is temporarily unavailable or rate-limiting requests. Please retry shortly.',
-      };
+    // Primary: Fragment's real AJAX endpoint honors sort=price_asc (surfaces 7 TON cheapest listings!)
+    try {
+      const bootRes = await fetch('https://fragment.com/', {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (bootRes.ok) {
+        const bootHtml = await bootRes.text();
+        const hash = bootHtml.match(/api\?hash=([a-zA-Z0-9]+)/)?.[1];
+        const cookieHeader = (
+          typeof bootRes.headers.getSetCookie === 'function'
+            ? bootRes.headers.getSetCookie()
+            : []
+        )
+          .map((c) => c.split(';')[0])
+          .filter(Boolean)
+          .join('; ');
+        if (hash) {
+          const body = new URLSearchParams({
+            type: 'usernames',
+            query,
+            filter,
+            sort: 'price_asc',
+            method: 'searchAuctions',
+          });
+          const apiRes = await fetch(`https://fragment.com/api?hash=${encodeURIComponent(hash)}`, {
+            method: 'POST',
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/x-www-form-urlencoded',
+              ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+            },
+            body: body.toString(),
+            signal: AbortSignal.timeout(9000),
+          });
+          if (apiRes.ok) {
+            const apiJson = (await apiRes.json()) as { ok?: boolean; html?: string };
+            if (apiJson.ok && typeof apiJson.html === 'string' && apiJson.html.length > 0) {
+              html = apiJson.html;
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall back to SSR listing HTML below
     }
 
-    const html = await res.text();
-    let items = parseFragmentListingHtml(html, tonUsd, filter);
+    if (!html) {
+      const params = new URLSearchParams();
+      params.set('sort', 'price_asc');
+      params.set('filter', filter);
+      if (query) params.set('query', query);
+
+      const listUrl = `https://fragment.com/usernames?${params.toString()}`;
+      const res = await fetch(listUrl, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+        signal: AbortSignal.timeout(9000),
+      });
+
+      if (!res.ok) {
+        return {
+          ok: false,
+          live: false,
+          items: [],
+          messageKm:
+            'Fragment.com កំពុងរវល់ ឬបដិសេធការតភ្ជាប់បណ្តោះអាសន្ន។ សូមសាកម្តងទៀត ឬចូលមើលផ្ទាល់លើ Fragment.com។',
+          messageEn:
+            'Fragment.com is temporarily unavailable or rate-limiting requests. Please retry shortly.',
+        };
+      }
+
+      html = await res.text();
+    }
+
+    let items = parseFragmentListingHtml(html, tonUsd, filter, 120);
 
     if (query.length >= 4 && items.length === 0) {
       const directRes = await fetch(
