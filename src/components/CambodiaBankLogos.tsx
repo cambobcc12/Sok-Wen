@@ -1,4 +1,5 @@
 import React from 'react';
+import { ABA_LOGO_URL, KHQR_LOGO_URL } from './BrandLogo';
 import { DEFAULT_BANK_LOGOS, type BankLogoItem } from '../utils/storeLogic';
 
 interface BankBadgeProps {
@@ -24,9 +25,13 @@ function renderBuiltInBadge(id: string, name: string): React.ReactNode {
   switch (id) {
     case 'aba':
       return (
-        <span className={`${badgeBase} bg-[#004D71] ring-1 ring-[#1E7AA3]/70`}>
-          <span className="font-display text-[13px] font-black tracking-wider text-white">ABA</span>
-          <span className="ml-0.5 inline-block h-2.5 w-1 -skew-x-12 rounded-[1px] bg-[#E31837]" />
+        <span className="inline-flex h-8 aspect-[2.3/1] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#144B6E] shadow-[0_2px_8px_rgba(0,0,0,0.28)] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5">
+          <img
+            src={ABA_LOGO_URL}
+            alt="ABA Bank"
+            className="h-full w-full object-cover object-center"
+            loading="lazy"
+          />
         </span>
       );
     case 'acleda':
@@ -42,12 +47,13 @@ function renderBuiltInBadge(id: string, name: string): React.ReactNode {
       );
     case 'khqr':
       return (
-        <span className={`${badgeBase} gap-1 bg-[#E1232E]`}>
-          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-            <rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="#fff" strokeWidth="1.8" />
-            <rect x="5.5" y="5.5" width="5" height="5" rx="0.8" fill="#fff" />
-          </svg>
-          <span className="font-display text-[12px] font-black tracking-wider text-white">KHQR</span>
+        <span className="inline-flex h-8 aspect-[2.44/1] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#E52629] shadow-[0_2px_8px_rgba(0,0,0,0.28)] ring-1 ring-white/15 transition-transform duration-150 hover:-translate-y-0.5">
+          <img
+            src={KHQR_LOGO_URL}
+            alt="KHQR Bakong"
+            className="h-full w-full object-cover object-center"
+            loading="lazy"
+          />
         </span>
       );
     case 'bakong':

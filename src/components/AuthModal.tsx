@@ -430,7 +430,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1121]/45 p-4 backdrop-blur-[4px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[4px] dark:bg-black/65"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -438,68 +438,145 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[430px] overflow-hidden rounded-[28px] border border-[#F3C4D8] bg-[#FFF9FB] shadow-[0_28px_72px_-20px_rgba(42,17,33,0.42)]">
-        <div className="flex items-center justify-between border-b border-[#F4D0E0] bg-gradient-to-r from-[#FFF0F6] via-[#FFE5EF] to-[#FFF0F6] px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <SakuraLogoMark size={34} />
-            <h2 id="auth-modal-title" className="font-display text-lg font-bold text-[#2A1121]">
-              {t.auth.title}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="btn-glass-top flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+      <div
+        data-testid="auth-modal-card"
+        className="relative w-full max-w-[420px] rounded-[24px] border border-slate-200/90 bg-white px-6 py-8 shadow-[0_24px_64px_-20px_rgba(15,23,42,0.28)] sm:px-8 sm:py-9 dark:border-[#2C2C3C] dark:bg-[#16161F] dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.72)]"
+      >
+        {/* Minimal floating close button */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute top-4 right-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] dark:text-zinc-500 dark:hover:bg-white/10 dark:hover:text-white"
+        >
+          <X className="h-4.5 w-4.5" />
+        </button>
+
+        {/* Centered clean brand & heading */}
+        <div className="text-center">
+          <SakuraLogoMark size={44} className="brand-logo-glow mx-auto mb-3.5" />
+          <h2
+            id="auth-modal-title"
+            className="font-display text-2xl font-extrabold tracking-tight text-[#D81B68] dark:text-[#FF7EB6]"
           >
-            <X className="h-4 w-4" />
-          </button>
+            {tgStep === 'username'
+              ? isKm
+                ? 'សូមស្វាគមន៍មកវិញ'
+                : 'Welcome Back'
+              : tgStep === 'password'
+                ? isRegister
+                  ? isKm
+                    ? 'បង្កើតគណនីថ្មី'
+                    : 'Create Account'
+                  : isKm
+                    ? 'បញ្ចូលលេខសម្ងាត់'
+                    : 'Enter Password'
+                : isKm
+                  ? 'ផ្ទៀងផ្ទាត់ OTP'
+                  : 'Verify Code'}
+          </h2>
+          <p className="mt-1 text-[13px] font-medium text-slate-500 dark:text-zinc-400">
+            {tgStep === 'username'
+              ? isKm
+                ? 'ចូលប្រើគណនី Sakura TopUp របស់អ្នក'
+                : 'Login to your Sakura TopUp account'
+              : tgStep === 'password'
+                ? checkedAccount?.username
+                : isKm
+                  ? 'បញ្ចូលកូដ 6 ខ្ទង់ពី Telegram របស់អ្នក'
+                  : 'Enter the 6-digit code sent to Telegram'}
+          </p>
         </div>
 
-        <div className="p-6">
-          {mode === 'choose' ? (
+        <div className="mt-6">
+          {tgStep === 'username' ? (
             <div className="space-y-4">
-              <p className="text-center text-sm leading-relaxed text-[#6E455C]">
-                {t.auth.subtitle}
-              </p>
-
+              {/* Primary outlined Google button (exact clean reference style) */}
               <button
                 type="button"
                 disabled={loading}
+                data-testid="auth-google-btn"
                 onClick={handleGoogleClick}
-                className="btn-hd-secondary flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-3 rounded-2xl px-5 text-sm font-bold text-[#2A1121] disabled:opacity-60"
+                className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] disabled:opacity-60 dark:border-[#343448] dark:bg-[#1E1E2A] dark:text-zinc-100 dark:hover:border-[#4A4A66] dark:hover:bg-[#252536]"
               >
-                <GoogleLogoSvg className="h-5 w-5" />
-                <span>{loading ? t.auth.signingIn : t.auth.googleBtn}</span>
+                <GoogleLogoSvg className="h-4.5 w-4.5 shrink-0" />
+                <span>
+                  {loading && mode === 'choose'
+                    ? t.auth.signingIn
+                    : isKm
+                      ? 'បន្តជាមួយ Google'
+                      : 'Continue with Google'}
+                </span>
               </button>
 
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => {
-                  resetTelegramState();
+              {/* Hairline divider */}
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-1 border-t border-slate-200 dark:border-[#2E2E40]" />
+                <span className="mx-3 text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                  {isKm ? 'ឬចូលតាម Telegram' : 'or continue with Telegram'}
+                </span>
+                <div className="flex-1 border-t border-slate-200 dark:border-[#2E2E40]" />
+              </div>
+
+              {/* Clean inline Telegram username form */}
+              <form
+                onSubmit={(e) => {
                   setMode('telegram');
+                  void handleCheckUsername(e);
                 }}
-                className="flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-[#8BD1F0] bg-gradient-to-b from-[#EFF9FE] to-[#DFF3FC] px-5 text-sm font-bold text-[#0F5C83] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#229ED9] disabled:opacity-60"
+                className="space-y-4"
               >
-                <TelegramLogoSvg className="h-5 w-5" />
-                <span>{t.auth.telegramBtn}</span>
-              </button>
+                <div>
+                  <label
+                    htmlFor="tg-handle"
+                    className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-zinc-300"
+                  >
+                    {isKm ? 'Telegram Username (@username)' : 'Telegram Username'}
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2">
+                      <TelegramLogoSvg className="h-4.5 w-4.5" />
+                    </span>
+                    <input
+                      id="tg-handle"
+                      type="text"
+                      value={handle}
+                      onChange={(e) => {
+                        setHandle(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="@your_username"
+                      autoComplete="username"
+                      className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 font-mono text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#343448] dark:bg-[#1B1B26] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#FF7EB6] dark:focus:bg-[#1F1F2E]"
+                    />
+                  </div>
+                </div>
 
-              <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] font-medium text-[#7D576C]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0E7250]" />
+                {errorMsg && (
+                  <p className="rounded-xl bg-red-50 px-3 py-2 text-center text-xs font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-300">
+                    {errorMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  data-testid="auth-continue-btn"
+                  className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E91E73] to-[#C2185B] px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_-8px_rgba(216,27,104,0.65)] transition-all hover:brightness-105 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] disabled:opacity-60"
+                >
+                  {loading && mode === 'telegram' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>{isKm ? 'ចូលគណនី' : 'Login'}</span>
+                </button>
+              </form>
+
+              <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   {isKm
-                    ? 'គណនី Telegram ការពារដោយលេខសម្ងាត់ + កូដ OTP 6 ខ្ទង់'
-                    : 'Telegram login is protected by Password + 6-digit OTP'}
+                    ? 'ការពារដោយលេខសម្ងាត់ + កូដ OTP Telegram 6 ខ្ទង់'
+                    : 'Protected by Password + 6-digit Telegram OTP'}
                 </span>
               </p>
-
-              {errorMsg && (
-                <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-center text-xs font-medium text-[#B91C1C]">
-                  {errorMsg}
-                </p>
-              )}
             </div>
           ) : (
             <div className="space-y-4">
@@ -511,119 +588,59 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     setInfoMsg(null);
                     if (tgStep === 'otp') {
                       setTgStep('password');
-                    } else if (tgStep === 'password') {
-                      setTgStep('username');
                     } else {
+                      resetTelegramState();
                       setMode('choose');
                     }
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#8C1D4E] hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#D81B68] hover:underline dark:text-[#FF7EB6]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>
-                    {tgStep === 'username'
-                      ? t.auth.backToProviders
-                      : isKm
-                        ? 'ត្រឡប់ក្រោយ'
-                        : 'Back'}
-                  </span>
+                  <span>{isKm ? 'ត្រឡប់ក្រោយ' : 'Back'}</span>
                 </button>
-                <span className="text-[11px] font-semibold text-[#0F5C83]">
-                  {tgStep === 'username'
+                <span className="text-[11px] font-semibold text-slate-400 dark:text-zinc-500">
+                  {tgStep === 'password'
                     ? isKm
-                      ? 'ជំហាន 1/3'
-                      : 'Step 1/3'
-                    : tgStep === 'password'
-                      ? isKm
-                        ? 'ជំហាន 2/3'
-                        : 'Step 2/3'
-                      : isKm
-                        ? 'ជំហាន 3/3'
-                        : 'Step 3/3'}
+                      ? 'ជំហាន 2/3'
+                      : 'Step 2/3'
+                    : isKm
+                      ? 'ជំហាន 3/3'
+                      : 'Step 3/3'}
                 </span>
               </div>
 
-              {tgStep === 'username' && (
-                <form onSubmit={handleCheckUsername} className="space-y-4">
-                  <div className="flex items-center gap-2.5 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3 text-xs leading-relaxed text-[#255C78]">
-                    <TelegramLogoSvg className="h-6 w-6 shrink-0" />
-                    <span>
-                      {isKm
-                        ? 'បញ្ចូល Telegram @username របស់អ្នក ដើម្បីចូលគណនី ឬបង្កើតលេខសម្ងាត់ថ្មី (ការពារដោយកូដ OTP ផ្ញើចូល Telegram)។'
-                        : 'Enter your Telegram @username to log in or create a password (protected by a Telegram OTP code).'}
-                    </span>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="tg-handle"
-                      className="mb-1 block text-xs font-semibold text-[#5C3147]"
-                    >
-                      {t.auth.telegramHandleLabel}
-                    </label>
-                    <input
-                      id="tg-handle"
-                      type="text"
-                      autoFocus
-                      value={handle}
-                      onChange={(e) => {
-                        setHandle(e.target.value);
-                        setErrorMsg(null);
-                      }}
-                      placeholder={t.auth.telegramHandlePlaceholder}
-                      className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-4 font-mono text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
-                    />
-                  </div>
-
-                  {errorMsg && (
-                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
-                      {errorMsg}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
-                  >
-                    {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                    <span>{isKm ? 'បន្ត' : 'Continue'}</span>
-                  </button>
-                </form>
-              )}
-
               {tgStep === 'password' && checkedAccount && (
                 <form onSubmit={handleSendOtp} className="space-y-4">
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#CBE9F7] bg-[#F2FAFE] p-3">
+                  <div className="flex items-center gap-3 rounded-xl border border-sky-200/80 bg-sky-50/70 p-3 dark:border-sky-500/30 dark:bg-sky-500/10">
                     <SafeAvatar
                       src={checkedAccount.avatarUrl}
                       telegramHandle={checkedAccount.username}
                       alt=""
-                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-white dark:ring-[#1E1E2A]"
                       fallback={<TelegramLogoSvg className="h-9 w-9 shrink-0" />}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-sm font-bold text-[#143D52]">
+                      <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                         <span className="truncate">{checkedAccount.displayName}</span>
                         {checkedAccount.verifiedPublic && (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0E7250]" />
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         )}
                       </div>
-                      <div className="font-mono text-xs text-[#2E6A88]">
+                      <div className="font-mono text-xs text-sky-700 dark:text-sky-300">
                         {checkedAccount.username} ·{' '}
                         {isRegister
                           ? isKm
                             ? 'គណនីថ្មី — បង្កើតលេខសម្ងាត់'
-                            : 'New account — set password'
+                            : 'New account'
                           : isKm
                             ? 'គណនីចាស់ — បញ្ចូលលេខសម្ងាត់'
-                            : 'Existing account — enter password'}
+                            : 'Existing account'}
                       </div>
                     </div>
                   </div>
 
                   {!checkedAccount.botConfigured && (
-                    <div className="rounded-2xl border border-[#F3D19E] bg-[#FFF8EB] px-3 py-2.5 text-xs leading-relaxed text-[#854D0E]">
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                       {isKm
                         ? 'សម្គាល់៖ Server មិនទាន់បានកំណត់ TELEGRAM_BOT_TOKEN ទេ ដូច្នេះមិនទាន់អាចផ្ញើកូដ OTP ទៅ Telegram បាននៅឡើយ។'
                         : 'Note: TELEGRAM_BOT_TOKEN is not configured on the server yet, so OTP codes cannot be sent right now.'}
@@ -631,14 +648,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   )}
 
                   {checkedAccount.botLinked && !needsBotStart && infoMsg && (
-                    <div className="flex items-center gap-2 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-3 py-2.5 text-xs font-semibold text-[#166534]">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                    <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{infoMsg}</span>
                     </div>
                   )}
 
                   {needsBotStart && (
-                    <div className="space-y-2 rounded-2xl border border-[#8BD1F0] bg-[#EFF9FE] p-3 text-xs text-[#0F5C83]">
+                    <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
                       <div className="font-bold">
                         {isKm
                           ? 'ជំហានចាំបាច់៖ បើក Bot ហើយចុច Start ដើម្បីទទួលកូដ OTP'
@@ -649,7 +666,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           href={botStartUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[38px] w-full select-none items-center justify-center gap-2 rounded-xl bg-[#229ED9] px-3 text-xs font-bold text-white hover:brightness-105"
+                          className="inline-flex min-h-[38px] w-full select-none items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-3 text-xs font-bold text-white hover:brightness-105"
                         >
                           <TelegramLogoSvg className="h-4 w-4" />
                           <span>
@@ -666,7 +683,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         onClick={() => {
                           void recheckBotLink(false);
                         }}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-semibold text-[#0F5C83] hover:underline disabled:opacity-60"
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-[11px] font-semibold text-sky-700 hover:underline disabled:opacity-60 dark:text-sky-300"
                       >
                         <RefreshCw className={`h-3 w-3 ${checkingBot ? 'animate-spin' : ''}`} />
                         <span>
@@ -679,9 +696,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               : 'I tapped Start — check again'}
                         </span>
                       </button>
-                      <p className="text-center text-[10px] text-[#3B7998]">
+                      <p className="text-center text-[10px] text-sky-700/80 dark:text-sky-300/80">
                         {isKm
-                          ? 'ប្រព័ន្ធកំពុងពិនិត្យស្វ័យប្រវត្តិរៀងរាល់ 2.5 វិនាទី (មិនបាត់លេខសម្ងាត់ទេ)។'
+                          ? 'ប្រព័ន្ធកំពុងពិនិត្យស្វ័យប្រវត្តិរៀងរាល់ 2.5 វិនាទី។'
                           : 'Auto-checking every 2.5s — your password stays intact.'}
                       </p>
                     </div>
@@ -690,9 +707,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <div>
                     <label
                       htmlFor="tg-password"
-                      className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#5C3147]"
+                      className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-300"
                     >
-                      <Lock className="h-3.5 w-3.5 text-[#8C1D4E]" />
+                      <Lock className="h-3.5 w-3.5 text-[#D81B68] dark:text-[#FF7EB6]" />
                       <span>
                         {isRegister
                           ? isKm
@@ -714,14 +731,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           setPassword(e.target.value);
                           setErrorMsg(null);
                         }}
-                        placeholder={isKm ? 'បញ្ចូលលេខសម្ងាត់...' : 'Enter password...'}
-                        className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white pl-4 pr-11 text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                        placeholder={isKm ? 'បញ្ចូលលេខសម្ងាត់...' : 'Enter your password'}
+                        className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-4 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#343448] dark:bg-[#1B1B26] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#FF7EB6]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[#8E6A7D] hover:text-[#2A1121]"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 hover:text-slate-700 dark:text-zinc-500 dark:hover:text-white"
                       >
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -732,9 +749,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div>
                       <label
                         htmlFor="tg-password-confirm"
-                        className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[#5C3147]"
+                        className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-300"
                       >
-                        <KeyRound className="h-3.5 w-3.5 text-[#8C1D4E]" />
+                        <KeyRound className="h-3.5 w-3.5 text-[#D81B68] dark:text-[#FF7EB6]" />
                         <span>
                           {isKm ? 'បញ្ជាក់លេខសម្ងាត់ម្តងទៀត *' : 'Confirm password *'}
                         </span>
@@ -748,14 +765,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           setConfirmPassword(e.target.value);
                           setErrorMsg(null);
                         }}
-                        placeholder={isKm ? 'វាយលេខសម្ងាត់ដដែលម្តងទៀត...' : 'Re-enter password...'}
-                        className="min-h-[46px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-4 text-sm text-[#2A1121] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                        placeholder={isKm ? 'វាយលេខសម្ងាត់ដដែលម្តងទៀត...' : 'Re-enter password'}
+                        className="min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#343448] dark:bg-[#1B1B26] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#FF7EB6]"
                       />
                     </div>
                   )}
 
                   {errorMsg && (
-                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                    <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-300">
                       {errorMsg}
                     </p>
                   )}
@@ -763,7 +780,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex min-h-[48px] w-full cursor-pointer select-none items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                    className="flex min-h-[48px] w-full cursor-pointer select-none items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E91E73] to-[#C2185B] px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_-8px_rgba(216,27,104,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -771,7 +788,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       <ShieldCheck className="h-4 w-4" />
                     )}
                     <span>
-                      {isKm ? 'ផ្ញើកូដផ្ទៀងផ្ទាត់ទៅ Telegram' : 'Send verification code to Telegram'}
+                      {isKm ? 'ផ្ញើកូដផ្ទៀងផ្ទាត់ទៅ Telegram' : 'Send verification code'}
                     </span>
                   </button>
                 </form>
@@ -779,7 +796,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {tgStep === 'otp' && checkedAccount && (
                 <form onSubmit={handleVerifyOtp} className="space-y-4">
-                  <div className="rounded-2xl border border-[#BCE7D5] bg-[#F1FBF6] p-3 text-xs leading-relaxed text-[#0E7250]">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
                     {infoMsg ??
                       (isKm
                         ? `យើងបានផ្ញើកូដ 6 ខ្ទង់ទៅ Telegram ${checkedAccount.username}។ សូមយកកូដមកបញ្ចូលខាងក្រោម (មានសុពលភាព 5 នាទី)។`
@@ -789,7 +806,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <div>
                     <label
                       htmlFor="tg-otp"
-                      className="mb-1 block text-xs font-semibold text-[#5C3147]"
+                      className="mb-1.5 block text-xs font-bold text-slate-700 dark:text-zinc-300"
                     >
                       {isKm ? 'កូដផ្ទៀងផ្ទាត់ 6 ខ្ទង់ *' : '6-digit verification code *'}
                     </label>
@@ -805,12 +822,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setErrorMsg(null);
                       }}
                       placeholder="••••••"
-                      className="min-h-[54px] w-full rounded-2xl border border-[#8BD1F0] bg-white px-4 text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#0F5C83] focus:border-[#229ED9] focus:outline-none focus:ring-2 focus:ring-[#229ED9]/20"
+                      className="min-h-[54px] w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-center font-mono text-2xl font-bold tracking-[0.45em] text-slate-900 focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#343448] dark:bg-[#1B1B26] dark:text-white dark:focus:border-[#FF7EB6]"
                     />
                   </div>
 
                   {errorMsg && (
-                    <p className="rounded-xl bg-[#FFF0F0] px-3 py-2 text-xs font-medium text-[#B91C1C]">
+                    <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:bg-red-500/15 dark:text-red-300">
                       {errorMsg}
                     </p>
                   )}
@@ -818,16 +835,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="submit"
                     disabled={loading || otpCode.length !== 6}
-                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#229ED9] px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(34,158,217,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
+                    className="flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E91E73] to-[#C2185B] px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_-8px_rgba(216,27,104,0.65)] transition-all hover:brightness-105 disabled:opacity-60"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <CheckCircle2 className="h-4 w-4" />
                     )}
-                    <span>
-                      {isKm ? 'ផ្ទៀងផ្ទាត់ & ចូលគណនី' : 'Verify & Sign In'}
-                    </span>
+                    <span>{isKm ? 'ផ្ទៀងផ្ទាត់ & ចូលគណនី' : 'Verify & Sign In'}</span>
                   </button>
 
                   <div className="text-center">
@@ -837,7 +852,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       onClick={() => {
                         void handleSendOtp();
                       }}
-                      className="cursor-pointer text-xs font-semibold text-[#0F5C83] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                      className="cursor-pointer text-xs font-bold text-[#D81B68] hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#FF7EB6]"
                     >
                       {resendCooldown > 0
                         ? isKm

@@ -42,7 +42,7 @@ import {
   MASCOT_SCOOTER_URL,
   MASCOT_WALLET_URL,
 } from './data/catalog';
-import { resolveAssetUrl } from './utils/assetUrls';
+import { resolveAssetUrl, resolveBannerImageUrl } from './utils/assetUrls';
 import { isAuthorizedAdminEmail } from './config/admins';
 import {
   auth,
@@ -588,9 +588,18 @@ export default function App() {
     // Wait for Firestore behind the splash loader instead of flashing old default items
     return [];
   });
-  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() =>
-    safeReadJson<SiteConfig>(STORAGE_SITE_CONFIG_KEY, DEFAULT_SITE_CONFIG),
-  );
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
+    const cached = safeReadJson<SiteConfig>(STORAGE_SITE_CONFIG_KEY, DEFAULT_SITE_CONFIG);
+    return {
+      ...cached,
+      heroBanners: Array.isArray(cached.heroBanners)
+        ? cached.heroBanners.map((b) => ({
+            ...b,
+            imageUrl: resolveBannerImageUrl(b.id, b.imageUrl),
+          }))
+        : DEFAULT_SITE_CONFIG.heroBanners,
+    };
+  });
   const [savingAdmin, setSavingAdmin] = useState(false);
 
   const [restockAlerts, setRestockAlerts] = useState<string[]>(() =>
@@ -814,7 +823,7 @@ export default function App() {
             heroBanners: Array.isArray(cfg.heroBanners)
               ? (cfg.heroBanners as PromoBanner[]).map((b) => ({
                   ...b,
-                  imageUrl: resolveAssetUrl(b.imageUrl) ?? b.imageUrl,
+                  imageUrl: resolveBannerImageUrl(b.id, b.imageUrl),
                 }))
               : DEFAULT_SITE_CONFIG.heroBanners,
             promoCodes: Array.isArray(cfg.promoCodes)

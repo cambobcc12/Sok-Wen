@@ -1687,7 +1687,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <PaymentLogo method="wallet" />
+                  <PaymentLogo method="wallet" className="h-9" />
                   <div className="min-w-0">
                     <div className="truncate text-sm font-bold text-[#2A1121] dark:text-zinc-100">
                       {t.topup.walletOptionName}

@@ -6,10 +6,10 @@ interface BrandLogoProps {
   className?: string;
 }
 
-export const SITE_LOGO_URL = '/assets/aistudio/photo_2026-11-01_10-45-41_add46581.jpg';
+export const SITE_LOGO_URL = '/assets/aistudio/sakura_logo_transparent.png';
 
 /**
- * Website brand logo using the uploaded custom avatar image.
+ * Website brand logo using the user's character cutout with transparent background and no box frame.
  */
 export const SakuraLogoMark: React.FC<BrandLogoProps> = ({ size = 38, className = '' }) => (
   <img
@@ -19,11 +19,7 @@ export const SakuraLogoMark: React.FC<BrandLogoProps> = ({ size = 38, className 
     height={size}
     loading="eager"
     decoding="async"
-    className={`shrink-0 object-cover object-center ${
-      size >= 28
-        ? 'rounded-xl ring-1 ring-black/10 dark:ring-white/15'
-        : 'rounded-md ring-1 ring-black/10 dark:ring-white/15'
-    } ${className}`}
+    className={`shrink-0 object-contain object-bottom select-none ${className}`}
   />
 );
 
@@ -109,66 +105,65 @@ export const TelegramLogoSvg: React.FC<{ className?: string }> = ({ className = 
   </svg>
 );
 
+export const ABA_LOGO_URL = '/assets/aistudio/unnamed_ebcaaf69.png';
+export const KHQR_LOGO_URL = '/assets/aistudio/scan-cambodia_713f4391.png';
+export const WALLET_ICON_URL = '/assets/aistudio/sakura_real_wallet.png';
+
 /**
- * Authentic-style ABA Bank logo emblem (Deep navy #004E71 with red apostrophe mark).
+ * Real ABA Bank logo image (user-provided official navy badge with white ABA and red accent).
  */
-export const AbaRealLogo: React.FC<{ className?: string }> = ({ className = 'h-9 w-auto' }) => (
-  <svg
-    viewBox="0 0 92 38"
-    className={`shrink-0 rounded-xl shadow-sm ${className}`}
+export const AbaRealLogo: React.FC<{ className?: string }> = ({ className = 'h-9' }) => (
+  <span
+    className={`relative inline-flex aspect-[2.3/1] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#144B6E] shadow-sm ring-1 ring-black/10 dark:ring-white/15 ${className}`}
     role="img"
     aria-label="ABA Bank"
   >
-    <rect width="92" height="38" rx="10" fill="#004D71" />
-    <rect x="0.75" y="0.75" width="90.5" height="36.5" rx="9.25" stroke="#1E7AA3" strokeWidth="1.2" fill="none" />
-    <text
-      x="40"
-      y="25.5"
-      textAnchor="middle"
-      fill="#FFFFFF"
-      fontFamily="Fredoka, system-ui, sans-serif"
-      fontWeight="700"
-      fontSize="20"
-      letterSpacing="1.2"
-    >
-      ABA
-    </text>
-    {/* Signature crisp red accent mark */}
-    <path d="M68 11.5L74 11.5L70.5 22H65.5L68 11.5Z" fill="#E31837" />
-    <circle cx="67.8" cy="26" r="2.1" fill="#00A8E8" />
-  </svg>
+    <img
+      src={ABA_LOGO_URL}
+      alt="ABA Bank"
+      loading="eager"
+      decoding="async"
+      className="h-full w-full object-cover object-center"
+    />
+  </span>
 );
 
 /**
- * Authentic-style Bakong KHQR emblem (Crimson #E1232E rounded badge with white crisp monogram).
+ * Real Bakong KHQR logo image (user-provided official red KHQR badge).
  */
-export const KhqrRealLogo: React.FC<{ className?: string }> = ({ className = 'h-9 w-auto' }) => (
-  <svg
-    viewBox="0 0 96 38"
-    className={`shrink-0 rounded-xl shadow-sm ${className}`}
+export const KhqrRealLogo: React.FC<{ className?: string }> = ({ className = 'h-9' }) => (
+  <span
+    className={`relative inline-flex aspect-[2.44/1] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#E52629] shadow-sm ring-1 ring-black/10 dark:ring-white/15 ${className}`}
     role="img"
     aria-label="KHQR Bakong"
   >
-    <rect width="96" height="38" rx="10" fill="#E1232E" />
-    {/* Classic crisp white QR corner brackets */}
-    <path d="M11 10H18V12.5H13.5V17H11V10Z" fill="#FFFFFF" />
-    <path d="M85 28H78V25.5H82.5V21H85V28Z" fill="#FFFFFF" />
-    {/* Minimal QR finder glyph on left */}
-    <rect x="16" y="14" width="11" height="11" rx="2" fill="none" stroke="#FFFFFF" strokeWidth="2.1" />
-    <rect x="19.8" y="17.8" width="3.4" height="3.4" rx="0.6" fill="#FFFFFF" />
-    <text
-      x="57"
-      y="24.8"
-      textAnchor="middle"
-      fill="#FFFFFF"
-      fontFamily="Fredoka, system-ui, sans-serif"
-      fontWeight="700"
-      fontSize="16.5"
-      letterSpacing="1.1"
-    >
-      KHQR
-    </text>
-  </svg>
+    <img
+      src={KHQR_LOGO_URL}
+      alt="KHQR Bakong"
+      loading="eager"
+      decoding="async"
+      className="h-full w-full object-cover object-center"
+    />
+  </span>
+);
+
+/**
+ * Realistic leather wallet icon (zero emoji, zero avatar, zero PAY text).
+ */
+export const RealWalletLogo: React.FC<{ className?: string }> = ({ className = 'h-9' }) => (
+  <span
+    className={`relative inline-flex aspect-[2.2/1] shrink-0 items-center justify-center ${className}`}
+    role="img"
+    aria-label="Sakura Wallet"
+  >
+    <img
+      src={WALLET_ICON_URL}
+      alt="Sakura Wallet"
+      loading="eager"
+      decoding="async"
+      className="h-[118%] w-auto max-w-full object-contain drop-shadow-[0_3px_6px_rgba(120,24,62,0.22)] select-none"
+    />
+  </span>
 );
 
 /**
@@ -179,19 +174,12 @@ export const PaymentLogo: React.FC<{ method: PaymentMethodId; className?: string
   className = '',
 }) => {
   if (method === 'wallet') {
-    return (
-      <span
-        className={`inline-flex h-8 min-w-[68px] items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-[#EF2D7D] to-[#C9145C] px-2.5 font-display text-[10px] font-bold tracking-wide text-white shadow-sm ${className}`}
-      >
-        <SakuraLogoMark size={16} />
-        <span>PAY</span>
-      </span>
-    );
+    return <RealWalletLogo className={className || 'h-8'} />;
   }
   if (method === 'aba') {
-    return <AbaRealLogo className={`h-8 w-[76px] ${className}`} />;
+    return <AbaRealLogo className={className || 'h-8'} />;
   }
-  return <KhqrRealLogo className={`h-8 w-[80px] ${className}`} />;
+  return <KhqrRealLogo className={className || 'h-8'} />;
 };
 
 /**

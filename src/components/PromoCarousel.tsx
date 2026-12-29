@@ -1,160 +1,98 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Tag } from 'lucide-react';
-import { IconPromoRocket } from './DuolingoIcons';
 import type { Translations } from '../lib/i18n';
-import { resolveAssetUrl } from '../utils/assetUrls';
+import { resolveBannerImageUrl } from '../utils/assetUrls';
 import type { PromoBanner } from '../utils/storeLogic';
 
 interface PromoCarouselProps {
   banners: PromoBanner[];
-  t: Translations;
-  onClaimPromo: (banner: PromoBanner) => void;
+  t?: Translations;
+  onClaimPromo?: (banner: PromoBanner) => void;
 }
 
-export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners, t, onClaimPromo }) => {
+const AUTO_SLIDE_INTERVAL_MS = 4000;
+
+export const PromoCarousel: React.FC<PromoCarouselProps> = ({ banners }) => {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
 
+  const count = banners.length;
+  const safeIndex = count > 0 ? activeIndex % count : 0;
+
   useEffect(() => {
+    if (count <= 1) return undefined;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % banners.length);
-    }, 6500);
+      setActiveIndex((prev) => (prev + 1) % count);
+    }, AUTO_SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [banners.length]);
+  }, [count]);
 
-  const current = banners[activeIndex];
-  const isImageBroken = Boolean(imgErrors[current.id]);
-
-  const handleCopyCode = (code: string) => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
-    }
-    setCopiedCode(code);
-    window.setTimeout(() => setCopiedCode(null), 1800);
-  };
+  if (count === 0) return null;
 
   return (
     <section
       id="promos"
-      aria-label="ផ្ទាំងប្រូម៉ូសិនចុះតម្លៃ"
+      aria-label="ផ្ទាំងរូបភាពប្រូម៉ូសិន"
       className="mx-auto max-w-[1360px] px-3 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4"
     >
-      <div className="relative overflow-hidden rounded-2xl border-2 border-[#E5E5E5] bg-[#FFF5F9] shadow-[0_4px_0_#E5E5E5] sm:rounded-[26px]">
-        {/* Background HD promotional artwork */}
-        {!isImageBroken && (
-          <img
-            src={resolveAssetUrl(current.imageUrl) ?? current.imageUrl}
-            alt={current.headline}
-            referrerPolicy="no-referrer"
-            onError={() =>
-              setImgErrors((prev) => ({
-                ...prev,
-                [current.id]: true,
-              }))
-            }
-            className="absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500"
-          />
-        )}
+      <div className="relative aspect-[16/7] w-full overflow-hidden rounded-2xl border border-[#E5E7F0] bg-[#F5F2FB] shadow-[0_12px_32px_-18px_rgba(99,60,160,0.22)] sm:aspect-[16/5.4] sm:rounded-[26px] lg:h-[300px] lg:aspect-auto dark:border-[#2C2B3F] dark:bg-[#171625] dark:shadow-[0_14px_36px_-18px_rgba(0,0,0,0.6)]">
+        {banners.map((banner, idx) => {
+          const isActive = idx === safeIndex;
+          const isPrev =
+            count > 1 && idx === (safeIndex - 1 + count) % count;
+          const resolvedSrc = resolveBannerImageUrl(banner.id, banner.imageUrl);
+          const isBroken = Boolean(imgErrors[banner.id]);
 
-        {/* Silky rose-pearl scrim for crisp AA Khmer legibility while keeping photography rich */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#FFF9FB]/97 via-[#FFF5F8]/92 to-[#FFF5F8]/72 sm:via-[#FFF5F8]/80 sm:to-[#2A1121]/8"
-        />
+          const motionClass = isActive
+            ? 'z-10 translate-x-0 opacity-100 scale-100'
+            : isPrev
+              ? 'z-0 -translate-x-8 opacity-0 scale-[1.02] pointer-events-none'
+              : 'z-0 translate-x-8 opacity-0 scale-[1.02] pointer-events-none';
 
-        <div className="relative z-10 flex min-h-[152px] flex-col justify-between p-3.5 sm:min-h-[192px] sm:p-6 lg:min-h-[218px] lg:p-8">
-          <div className="max-w-lg min-w-0">
-            <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-semibold text-[#8C1D4E] sm:mb-2 sm:text-xs">
-              <Tag className="h-3 w-3 shrink-0" />
-              <span className="min-w-0 break-words">{current.kicker}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-display font-bold tabular-nums text-[#C9145C]">
-                {t.promo.discountPrefix} {current.discountText}
-              </span>
-            </div>
-
-            <h1
-              className="font-display text-[clamp(0.98rem,2.4vw,1.85rem)] font-bold leading-[1.34] tracking-tight text-[#2A1121] break-words"
-              style={{ textWrap: 'balance' }}
+          return (
+            <div
+              key={`${banner.id}-${idx}`}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 transition-all duration-700 ease-in-out ${motionClass}`}
             >
-              {current.headline}
-            </h1>
-
-            <p className="mt-1.5 line-clamp-2 max-w-md text-[11px] leading-[1.55] text-[#4a2438] sm:mt-2 sm:text-xs">
-              {current.description}
-            </p>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
-              <button
-                type="button"
-                onClick={() => onClaimPromo(current)}
-                className="btn-hd-primary inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-extrabold text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] sm:min-h-[44px] sm:px-5 sm:text-[13px]"
-              >
-                <IconPromoRocket className="h-5 w-5" />
-                <span>{current.ctaLabel}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleCopyCode(current.promoCode)}
-                className="btn-sakura-jelly inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11px] font-bold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:min-h-[40px] sm:px-3.5"
-              >
-                <span className="font-mono text-[10px] font-extrabold tracking-wider sm:text-[11px]">
-                  {current.promoCode}
-                </span>
-                {copiedCode === current.promoCode ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#047857]" />
-                    <span className="text-[10px] text-[#047857]">{t.promo.copied}</span>
-                  </>
-                ) : (
-                  <Copy className="h-3.5 w-3.5 text-[#be185d]" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Slide controls */}
-          <div className="mt-3 flex items-center justify-between gap-3 sm:mt-4">
-            <div className="flex items-center gap-1.5">
-              {banners.map((banner, idx) => (
-                <button
-                  key={banner.id}
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={t.promo.slideAria(idx + 1)}
-                  className={`h-1.5 cursor-pointer rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] ${
-                    idx === activeIndex
-                      ? 'w-6 bg-[#D81B68]'
-                      : 'w-1.5 bg-[#E7A9C3] hover:bg-[#D47DA4]'
-                  }`}
+              {!isBroken ? (
+                <img
+                  src={resolvedSrc}
+                  alt={banner.headline || `Banner ${idx + 1}`}
+                  referrerPolicy="no-referrer"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  onError={() =>
+                    setImgErrors((prev) => ({
+                      ...prev,
+                      [banner.id]: true,
+                    }))
+                  }
+                  className="h-full w-full object-cover object-center select-none"
+                  draggable={false}
                 />
-              ))}
+              ) : (
+                <div className="h-full w-full bg-gradient-to-br from-[#FCE7F3] via-[#EDE9FE] to-[#DBEAFE] dark:from-[#261830] dark:via-[#1C1B33] dark:to-[#132238]" />
+              )}
             </div>
+          );
+        })}
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setActiveIndex((prev) => (prev - 1 + banners.length) % banners.length)
-                }
-                aria-label={t.promo.prev}
-                className="btn-glass-top flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#7D1844] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:h-8 sm:w-8"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveIndex((prev) => (prev + 1) % banners.length)}
-                aria-label={t.promo.next}
-                className="btn-glass-top flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#7D1844] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9145C] sm:h-8 sm:w-8"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
+        {count > 1 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex items-center justify-center gap-1.5 sm:bottom-3.5"
+          >
+            {banners.map((banner, idx) => (
+              <span
+                key={`dot-${banner.id}-${idx}`}
+                className={`h-1.5 rounded-full transition-all duration-500 ${
+                  idx === safeIndex
+                    ? 'w-6 bg-white shadow-[0_1px_6px_rgba(0,0,0,0.35)]'
+                    : 'w-1.5 bg-white/55 shadow-[0_1px_4px_rgba(0,0,0,0.25)]'
+                }`}
+              />
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

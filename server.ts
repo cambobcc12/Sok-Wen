@@ -122,9 +122,9 @@ function setCachedTelegramProfile(handle: string, value: VerifyResponse): void {
 }
 
 function parseTelegramProfileHtml(html: string, handle: string): VerifyResponse | null {
-  const titleDivMatch = html.match(
-    /<div class="tgme_page_title"[^>]*>([\s\S]*?)<\/div>/i,
-  );
+  const titleDivMatch =
+    html.match(/<div class="tgme_page_title"[^>]*>([\s\S]*?)<\/div>/i) ??
+    html.match(/<div class="tgme_channel_info_header_title"[^>]*>([\s\S]*?)<\/div>/i);
   const ogTitleMatch =
     html.match(/<meta\s+[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["']/i) ??
     html.match(/<meta\s+[^>]*content=["']([^"']*)["'][^>]*property=["']og:title["']/i) ??
@@ -144,7 +144,9 @@ function parseTelegramProfileHtml(html: string, handle: string): VerifyResponse 
   if (
     !nickname ||
     /^Telegram:\s*Contact\s*@/i.test(nickname) ||
-    nickname.toLowerCase() === 'telegram'
+    /^Telegram:\s*View\s*@/i.test(nickname) ||
+    nickname.toLowerCase() === 'telegram' ||
+    nickname.toLowerCase() === 'telegram messenger'
   ) {
     return null;
   }
@@ -182,19 +184,85 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
   const cached = getCachedTelegramProfile(handle);
   if (cached) return cached;
 
-  const hosts = [
-    'https://t.me',
-    'https://telegram.me',
-    'https://t.me',
-    'https://telegram.me',
-    'https://t.me',
-    'https://telegram.me',
+  const lower = handle.toLowerCase();
+
+  // 1) Check local verified accounts / bot-linked users first for instant accuracy
+  const knownAccount = tgAccounts.get(lower);
+  if (knownAccount && knownAccount.displayName?.trim()) {
+    const res: VerifyResponse = {
+      ok: true,
+      live: true,
+      nickname: knownAccount.displayName.trim(),
+      extra: `@${handle}`,
+      avatarUrl: knownAccount.photoUrl || undefined,
+      source: 'Telegram Verified',
+      messageKm: `បានផ្ទៀងផ្ទាត់ឈ្មោះ Telegram (@${handle}) រួចរាល់។`,
+      messageEn: `Verified Telegram account (@${handle}).`,
+    };
+    setCachedTelegramProfile(handle, res);
+    return res;
+  }
+
+  const knownLink = tgChatLinks.get(lower);
+  if (knownLink && knownLink.firstName?.trim()) {
+    const res: VerifyResponse = {
+      ok: true,
+      live: true,
+      nickname: knownLink.firstName.trim(),
+      extra: `@${handle}`,
+      source: 'Telegram Bot Verified',
+      messageKm: `បានផ្ទៀងផ្ទាត់ឈ្មោះ Telegram (@${handle}) រួចរាល់។`,
+      messageEn: `Verified Telegram account (@${handle}).`,
+    };
+    setCachedTelegramProfile(handle, res);
+    return res;
+  }
+
+  // 2) Try official Telegram Bot API getChat (reliable for public channels, groups, and linked users)
+  try {
+    const { token } = getTelegramConfig();
+    if (token) {
+      const apiRes = await telegramApiCall(token, 'getChat', { chat_id: `@${handle}` });
+      if (apiRes.ok && apiRes.result && typeof apiRes.result === 'object') {
+        const chat = apiRes.result as {
+          title?: string;
+          first_name?: string;
+          last_name?: string;
+          username?: string;
+        };
+        const fullName =
+          chat.title?.trim() ||
+          [chat.first_name, chat.last_name].filter(Boolean).join(' ').trim();
+        if (fullName) {
+          const verified: VerifyResponse = {
+            ok: true,
+            live: true,
+            nickname: fullName,
+            extra: `@${chat.username || handle}`,
+            source: 'Telegram Live',
+            messageKm: `បានទាញឈ្មោះពិតពី Telegram (@${chat.username || handle}) រួចរាល់។`,
+            messageEn: `Live name verified from Telegram (@${chat.username || handle}).`,
+          };
+          setCachedTelegramProfile(handle, verified);
+          return verified;
+        }
+      }
+    }
+  } catch {
+    // Fall through to public preview endpoints
+  }
+
+  // 3) Public HTML fallbacks — t.me/s/ returns full metadata when t.me/ edge nodes strip og:title
+  const candidateUrls = [
+    `https://t.me/s/${encodeURIComponent(handle)}`,
+    `https://t.me/${encodeURIComponent(handle)}`,
+    `https://telegram.me/${encodeURIComponent(handle)}`,
   ];
   let sawNetworkError = false;
   let sawOkHtml = false;
 
-  for (let i = 0; i < hosts.length; i++) {
-    const url = `${hosts[i]}/${encodeURIComponent(handle)}`;
+  for (let i = 0; i < candidateUrls.length; i++) {
+    const url = candidateUrls[i];
     try {
       const res = await fetch(url, {
         headers: {
@@ -215,9 +283,6 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
     } catch {
       sawNetworkError = true;
     }
-    if (i < hosts.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 180 + i * 110));
-    }
   }
 
   if (!sawOkHtml && sawNetworkError) {
@@ -234,8 +299,8 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
     ok: false,
     live: false,
     source: 'Telegram Public',
-    messageKm: `Telegram មិនទាន់ផ្ដល់ឈ្មោះ Public សម្រាប់ @${handle} ទេនៅពេលនេះ (អាចមកពី Telegram កំណត់ការទាញបណ្តោះអាសន្ន ឬគណនីបិទ Public)។ សូមចុច «ឆែកឈ្មោះ» ម្តងទៀត។`,
-    messageEn: `Telegram did not return a public name for @${handle} right now (it may be temporarily throttled or private). Please tap Verify again.`,
+    messageKm: `Telegram មិនទាន់ផ្ដល់ឈ្មោះ Public សម្រាប់ @${handle} ទេនៅពេលនេះ (អាចមកពីគណនីបិទ Public ឬ Username មិនទាន់មាន)។ សូមពិនិត្យ Username ហើយសាកម្តងទៀត។`,
+    messageEn: `Telegram did not return a public name for @${handle} right now (the account may be private or not exist). Please double-check the username and try again.`,
   };
 }
 
