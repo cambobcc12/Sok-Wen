@@ -229,19 +229,24 @@ async function verifyTelegram(raw: string): Promise<VerifyResponse> {
           first_name?: string;
           last_name?: string;
           username?: string;
+          photo?: { small_file_id?: string; big_file_id?: string };
         };
         const fullName =
           chat.title?.trim() ||
           [chat.first_name, chat.last_name].filter(Boolean).join(' ').trim();
         if (fullName) {
+          const verifiedHandle = chat.username || handle;
           const verified: VerifyResponse = {
             ok: true,
             live: true,
             nickname: fullName,
-            extra: `@${chat.username || handle}`,
+            extra: `@${verifiedHandle}`,
+            avatarUrl: chat.photo?.big_file_id || chat.photo?.small_file_id
+              ? `/api/telegram/avatar/${encodeURIComponent(verifiedHandle)}`
+              : undefined,
             source: 'Telegram Live',
-            messageKm: `បានទាញឈ្មោះពិតពី Telegram (@${chat.username || handle}) រួចរាល់។`,
-            messageEn: `Live name verified from Telegram (@${chat.username || handle}).`,
+            messageKm: `បានទាញឈ្មោះពិតពី Telegram (@${verifiedHandle}) រួចរាល់។`,
+            messageEn: `Live name verified from Telegram (@${verifiedHandle}).`,
           };
           setCachedTelegramProfile(handle, verified);
           return verified;
@@ -1179,14 +1184,22 @@ function isScopedRateLimited(
 
 function isTrustedAvatarUrl(raw: string): boolean {
   if (!raw) return false;
+  const trimmed = raw.trim();
+  if (
+    /^\/api\/telegram\/avatar\/[a-zA-Z0-9_%-]{2,64}$/.test(trimmed) ||
+    /^\/assets\/aistudio\/[a-zA-Z0-9_.-]+$/.test(trimmed)
+  ) {
+    return true;
+  }
   try {
-    const parsed = new URL(raw);
+    const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     return (
       host === 't.me' ||
       host === 'telegram.org' ||
       host === 'lh3.googleusercontent.com' ||
+      host === 'api.dicebear.com' ||
       /^cdn[0-9]*\.telesco\.pe$/.test(host)
     );
   } catch {
@@ -3081,6 +3094,44 @@ async function startServer() {
     });
   });
 
+  // Update authenticated Telegram user's display name and/or avatar URL
+  app.post('/api/telegram/profile', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    const rawName = String(req.body?.displayName ?? '').trim().slice(0, 80);
+    const rawPhoto = String(req.body?.photoUrl ?? '').trim();
+    if (rawName.length < 2) {
+      res.status(400).json({ ok: false, error: 'Display name must be at least 2 characters.' });
+      return;
+    }
+    if (rawPhoto && rawPhoto.length > 500) {
+      res.status(400).json({ ok: false, error: 'Photo URL is too long.' });
+      return;
+    }
+    if (rawPhoto && !/^https:\/\//i.test(rawPhoto) && !rawPhoto.startsWith('/api/telegram/avatar/') && !rawPhoto.startsWith('/assets/aistudio/')) {
+      res.status(400).json({ ok: false, error: 'Photo URL must use https://' });
+      return;
+    }
+    account.displayName = rawName;
+    account.photoUrl = rawPhoto;
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+    res.json({
+      ok: true,
+      displayName: account.displayName,
+      photoUrl: account.photoUrl,
+    });
+  });
+
   // Protected Admin endpoint: manually credit a Telegram user's wallet after verifying ABA/KHQR screenshot
   app.post('/api/admin/telegram/credit-wallet', async (req, res) => {
     const authCheck = await verifyAdminRequest(req);
@@ -3891,6 +3942,56 @@ async function startServer() {
       res.setHeader('Cache-Control', 'public, max-age=1800');
       res.send(cached.bytes);
       return;
+    }
+
+    // 1) Try official Telegram Bot API getChat / getFile (works for linked users even with private t.me!)
+    try {
+      const { token } = getTelegramConfig();
+      if (token) {
+        const linked = tgChatLinks.get(cacheKey);
+        const targetChatId = linked?.chatId || `@${handle}`;
+        const chatRes = await telegramApiCall(token, 'getChat', { chat_id: targetChatId });
+        const chatObj =
+          chatRes.ok && chatRes.result && typeof chatRes.result === 'object'
+            ? (chatRes.result as { photo?: { big_file_id?: string; small_file_id?: string } })
+            : null;
+        const fileId = chatObj?.photo?.big_file_id || chatObj?.photo?.small_file_id || '';
+        if (fileId) {
+          const fileRes = await telegramApiCall(token, 'getFile', { file_id: fileId });
+          const filePath =
+            fileRes.ok && fileRes.result && typeof fileRes.result === 'object'
+              ? String((fileRes.result as { file_path?: string }).file_path ?? '')
+              : '';
+          if (filePath && /^[a-zA-Z0-9/_.-]+$/.test(filePath) && !filePath.includes('..')) {
+            const imgRes = await fetch(`https://api.telegram.org/file/bot${token}/${filePath}`, {
+              signal: AbortSignal.timeout(5500),
+            });
+            if (imgRes.ok) {
+              const ct = (imgRes.headers.get('content-type') || 'image/jpeg').toLowerCase();
+              const buf = Buffer.from(await imgRes.arrayBuffer());
+              if (buf.length >= 256 && buf.length <= 2 * 1024 * 1024) {
+                const safeCt = ct.includes('png')
+                  ? 'image/png'
+                  : ct.includes('webp')
+                    ? 'image/webp'
+                    : 'image/jpeg';
+                avatarCache.set(cacheKey, {
+                  contentType: safeCt,
+                  bytes: buf,
+                  expiresAt: Date.now() + 30 * 60 * 1000,
+                });
+                res.setHeader('Content-Type', safeCt);
+                res.setHeader('X-Content-Type-Options', 'nosniff');
+                res.setHeader('Cache-Control', 'public, max-age=1800');
+                res.send(buf);
+                return;
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Fall through to public preview endpoints
     }
 
     const candidateUrls: string[] = [];

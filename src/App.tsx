@@ -33,6 +33,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -83,7 +84,9 @@ import {
   KhqrRealLogo,
   SakuraLogoMark,
   TelegramLogoSvg,
+  VerifiedBadge,
 } from './components/BrandLogo';
+import { SafeAvatar } from './components/SafeAvatar';
 import { OrderHistoryDrawer } from './components/OrderHistoryDrawer';
 import { ProductArtwork } from './components/ProductArtwork';
 import { ProfilePageView } from './components/ProfilePageView';
@@ -1226,7 +1229,13 @@ export default function App() {
     },
   ) => {
     const safeUid = `tg_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
-    const safePhoto = photoUrl && /^https:\/\//i.test(photoUrl) ? photoUrl : '';
+    const safePhoto =
+      photoUrl &&
+      (/^https:\/\//i.test(photoUrl) ||
+        photoUrl.startsWith('/api/telegram/avatar/') ||
+        photoUrl.startsWith('/assets/aistudio/'))
+        ? photoUrl
+        : '';
     const restoredBalance =
       typeof restored?.walletBalanceUsd === 'number' && Number.isFinite(restored.walletBalanceUsd)
         ? Math.max(0, restored.walletBalanceUsd)
@@ -1260,6 +1269,68 @@ export default function App() {
     setLocalTx([]);
     setView('store');
     showToast(t.toasts.logoutSuccess);
+  };
+
+  const handleUpdateProfile = async (displayName: string, photoUrl: string) => {
+    const cleanName = displayName.trim().slice(0, 80);
+    const cleanPhoto = photoUrl.trim().slice(0, 500);
+    if (cleanName.length < 2) {
+      throw new Error(
+        locale === 'km' ? 'សូមបញ្ចូលឈ្មោះយ៉ាងតិច ២ តួអក្សរ។' : 'Please enter at least 2 characters.',
+      );
+    }
+
+    if (firebaseUser && auth.currentUser) {
+      try {
+        await updateDoc(doc(db, 'users', firebaseUser.uid), {
+          displayName: cleanName,
+          photoUrl: cleanPhoto,
+          updatedAt: serverTimestamp(),
+        });
+        setFirebaseUser({ ...firebaseUser, displayName: cleanName, photoUrl: cleanPhoto });
+        showToast(locale === 'km' ? 'បានរក្សាទុកប្រូហ្វាលរួចរាល់!' : 'Profile updated!');
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);
+        throw err;
+      }
+      return;
+    }
+
+    if (telegramUser) {
+      if (!telegramSessionToken) {
+        throw new Error(
+          locale === 'km'
+            ? 'សូមចូលគណនី Telegram ម្តងទៀតដើម្បីកែប្រែប្រូហ្វាល។'
+            : 'Please sign in with Telegram again to update your profile.',
+        );
+      }
+      const res = await fetch('/api/telegram/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${telegramSessionToken}`,
+        },
+        body: JSON.stringify({ displayName: cleanName, photoUrl: cleanPhoto }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        displayName?: string;
+        photoUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        throw new Error(
+          data.error ||
+            (locale === 'km' ? 'រក្សាទុកប្រូហ្វាលមិនបានជោគជ័យទេ។' : 'Failed to update profile.'),
+        );
+      }
+      setTelegramUser({
+        ...telegramUser,
+        displayName: data.displayName ?? cleanName,
+        photoUrl: data.photoUrl ?? cleanPhoto,
+      });
+      showToast(locale === 'km' ? 'បានរក្សាទុកប្រូហ្វាលរួចរាល់!' : 'Profile updated!');
+    }
   };
 
   const handleDeposit = async (
@@ -2095,14 +2166,33 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenProfile('overview')}
-                className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-2.5 text-xs font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3.5 ${
-                  view === 'profile' ? 'btn-glass-top-active' : 'btn-glass-top text-[#2A1121]'
+                className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-2 text-xs font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3 ${
+                  view === 'profile'
+                    ? 'btn-glass-top-active'
+                    : isAdmin
+                      ? 'border border-[#F59E0B]/60 bg-gradient-to-r from-[#FFFBEB] via-[#FFF0F6] to-[#F5F3FF] text-[#2A1121] shadow-[0_4px_14px_-6px_rgba(245,158,11,0.55)] dark:border-[#F59E0B]/50 dark:from-[#261E10] dark:via-[#241322] dark:to-[#1B142E] dark:text-white'
+                      : 'btn-glass-top text-[#2A1121]'
                 }`}
               >
-                <User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />
+                <SafeAvatar
+                  src={activeUser.photoUrl}
+                  telegramHandle={activeUser.provider === 'telegram' ? activeUser.email : null}
+                  alt={activeUser.displayName}
+                  className={`h-6 w-6 shrink-0 rounded-full object-cover ${
+                    isAdmin ? 'ring-2 ring-[#F59E0B]' : 'ring-1 ring-[#F3C4D8]'
+                  }`}
+                  fallback={<User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />}
+                />
                 <span className="max-w-[78px] truncate sm:max-w-[120px]">
                   {activeUser.displayName}
                 </span>
+                {isAdmin && (
+                  <VerifiedBadge
+                    className="h-3.5 w-3.5 shrink-0"
+                    tone="blue"
+                    title={locale === 'km' ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
+                  />
+                )}
               </button>
             ) : (
               <button
@@ -2184,6 +2274,7 @@ export default function App() {
             }}
             onClaimCashback={handleClaimCashback}
             onReorder={handleReorder}
+            onUpdateProfile={handleUpdateProfile}
             onSignOut={handleSignOut}
             onToast={showToast}
             onOpenAdmin={() => {
@@ -2513,6 +2604,8 @@ export default function App() {
                 defaultAuthor={activeUser?.displayName ?? ''}
                 productTitles={storefrontProducts.map((p) => p.title)}
                 isGoogleSignedIn={Boolean(firebaseUser)}
+                isOwner={isAdmin}
+                ownerPhotoUrl={activeUser?.photoUrl ?? ''}
                 onRequestSignIn={() => setAuthModalOpen(true)}
                 onToast={showToast}
               />

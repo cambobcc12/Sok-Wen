@@ -13,6 +13,8 @@ import {
 import { ChevronDown, ChevronUp, CloudCheck, LogIn, Send, Star, Trophy } from 'lucide-react';
 import { IconChatWrite, IconReviewBubble, IconTrophyCup } from './DuolingoIcons';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { OwnerBadge, VerifiedBadge } from './BrandLogo';
+import { SafeAvatar } from './SafeAvatar';
 import { formatUsd } from '../utils/storeLogic';
 import {
   aggregateTopBuyers,
@@ -60,6 +62,8 @@ interface CommunityTrustSectionProps {
   defaultAuthor?: string;
   productTitles: string[];
   isGoogleSignedIn?: boolean;
+  isOwner?: boolean;
+  ownerPhotoUrl?: string;
   onRequestSignIn?: () => void;
   onToast?: (msg: string) => void;
 }
@@ -70,6 +74,8 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   defaultAuthor = '',
   productTitles,
   isGoogleSignedIn = false,
+  isOwner = false,
+  ownerPhotoUrl = '',
   onRequestSignIn,
   onToast,
 }) => {
@@ -123,6 +129,8 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             rating: revRating,
             comment: revComment,
             createdAtIso: toIsoString(d.createdAt),
+            isOwner: d.isOwner === true,
+            ownerPhotoUrl: typeof d.ownerPhotoUrl === 'string' ? d.ownerPhotoUrl.trim() : undefined,
             source: 'firestore',
           });
         }
@@ -265,12 +273,19 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
     try {
       let savedToCloud = false;
       if (auth.currentUser) {
+        const cleanOwnerPhoto = isOwner && ownerPhotoUrl ? ownerPhotoUrl.trim().slice(0, 500) : '';
         await setDoc(doc(db, 'reviews', reviewId), {
           id: reviewId,
           author: cleanAuthor,
           productTitle: cleanProduct,
           rating: cleanRating,
           comment: cleanComment,
+          ...(isOwner
+            ? {
+                isOwner: true,
+                ...(cleanOwnerPhoto ? { ownerPhotoUrl: cleanOwnerPhoto } : {}),
+              }
+            : {}),
           createdAt: serverTimestamp(),
         });
         savedToCloud = true;
@@ -541,12 +556,32 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                   {visibleReviews.map((rev) => (
                     <article
                       key={rev.id}
-                      className="rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] p-3.5 transition-colors hover:border-[#E2B0C7] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:hover:border-[#4A3248]"
+                      className={`rounded-2xl border p-3.5 transition-colors ${
+                        rev.isOwner
+                          ? 'border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-[#FFF0F6] to-[#F5F3FF] shadow-[0_8px_24px_-14px_rgba(236,72,153,0.45)] dark:border-[#FBBF24]/50 dark:from-[#261D14] dark:via-[#271625] dark:to-[#1B1730]'
+                          : 'border-[#F0D6E2] bg-[#FFFBFD] hover:border-[#E2B0C7] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:hover:border-[#4A3248]'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
-                          {rev.author}
-                        </span>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          {rev.isOwner && rev.ownerPhotoUrl && (
+                            <SafeAvatar
+                              src={rev.ownerPhotoUrl}
+                              alt={rev.author}
+                              className="h-6 w-6 shrink-0 rounded-full object-cover ring-2 ring-[#F59E0B]/70"
+                              fallback={null}
+                            />
+                          )}
+                          <span className="truncate text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
+                            {rev.author}
+                          </span>
+                          {rev.isOwner && (
+                            <>
+                              <VerifiedBadge className="h-3.5 w-3.5" tone="blue" title="Verified Owner" />
+                              <OwnerBadge className="px-1.5 py-0 text-[9px]" />
+                            </>
+                          )}
+                        </div>
                         <div className="flex shrink-0 items-center gap-0.5">
                           {Array.from({ length: 5 }).map((_, i) => (
                             <Star

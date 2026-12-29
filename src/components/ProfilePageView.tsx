@@ -5,12 +5,15 @@ import {
   ArrowUpRight,
   Check,
   LogOut,
+  Pencil,
   Plus,
   RotateCcw,
+  Save,
   ShieldCheck,
   ShoppingBag,
   User,
   Wallet,
+  X,
 } from 'lucide-react';
 import { MASCOT_WALLET_URL } from '../data/catalog';
 import type { Translations } from '../lib/i18n';
@@ -24,9 +27,12 @@ import {
 } from '../utils/storeLogic';
 import { SafeAvatar } from './SafeAvatar';
 import {
+  AbaKhqrCombinedLogo,
   GoogleLogoSvg,
+  OwnerBadge,
   PaymentLogo,
   TelegramLogoSvg,
+  VerifiedBadge,
 } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
@@ -57,6 +63,7 @@ interface ProfilePageViewProps {
   ) => Promise<void>;
   onClaimCashback?: (amountUsd: number, orderIds: string[]) => Promise<void> | void;
   onReorder?: (order: OrderRecord) => void;
+  onUpdateProfile?: (displayName: string, photoUrl: string) => Promise<void> | void;
   onSignOut: () => Promise<void> | void;
   onOpenAdmin?: () => void;
   onOpenSpin?: () => void;
@@ -68,8 +75,14 @@ interface ProfilePageViewProps {
 
 const PRESET_AMOUNTS = [5, 10, 20, 50, 100];
 const DEPOSIT_METHODS: Array<{ id: Exclude<PaymentMethodId, 'wallet'>; name: string }> = [
-  { id: 'aba', name: 'ABA QR / Pay' },
-  { id: 'khqr', name: 'KHQR Bakong' },
+  { id: 'aba', name: 'ABA KHQR' },
+];
+const PRESET_AVATARS = [
+  { id: 'sakura', label: 'Sakura', url: '/assets/aistudio/sakura_logo_transparent.png' },
+  { id: 'blossom', label: 'Blossom', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=SakuraBlossom' },
+  { id: 'kawaii', label: 'Sky', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=PhnomPenhSky' },
+  { id: 'star', label: 'Star', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=GoldenStar' },
+  { id: 'night', label: 'Cyber', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=CyberKhmer' },
 ];
 
 export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
@@ -86,6 +99,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   onDeposit,
   onClaimCashback,
   onReorder,
+  onUpdateProfile,
   onSignOut,
   onOpenAdmin,
   onOpenSpin,
@@ -103,7 +117,63 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   const [depositRefId, setDepositRefId] = useState('');
   const depositHandledRef = useRef(false);
   const [liveStatuses, setLiveStatuses] = useState<Record<string, OrderStatus>>({});
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [draftName, setDraftName] = useState(user.displayName);
+  const [draftPhotoUrl, setDraftPhotoUrl] = useState(user.photoUrl);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
   const isKm = t.nav.home === 'ទំព័រដើម';
+
+  useEffect(() => {
+    if (!editingProfile) {
+      setDraftName(user.displayName);
+      setDraftPhotoUrl(user.photoUrl);
+    }
+  }, [user.displayName, user.photoUrl, editingProfile]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onUpdateProfile) return;
+    const cleanName = draftName.trim().slice(0, 80);
+    const cleanPhoto = draftPhotoUrl.trim();
+    if (cleanName.length < 2) {
+      setProfileErr(isKm ? 'សូមបញ្ចូលឈ្មោះយ៉ាងតិច ២ តួអក្សរ។' : 'Please enter at least 2 characters.');
+      return;
+    }
+    if (
+      cleanPhoto &&
+      !/^https:\/\//i.test(cleanPhoto) &&
+      !cleanPhoto.startsWith('/api/telegram/avatar/') &&
+      !cleanPhoto.startsWith('/assets/aistudio/')
+    ) {
+      setProfileErr(
+        isKm
+          ? 'តំណរូបថតត្រូវតែចាប់ផ្តើមដោយ https:// ឬជ្រើសរូបគំរូខាងក្រោម។'
+          : 'Photo URL must start with https:// or pick one of the presets below.',
+      );
+      return;
+    }
+    if (cleanPhoto.length > 500) {
+      setProfileErr(isKm ? 'តំណរូបថតវែងពេក (អតិបរមា 500 តួអក្សរ)។' : 'Photo URL is too long (max 500 chars).');
+      return;
+    }
+    setProfileErr(null);
+    setSavingProfile(true);
+    try {
+      await onUpdateProfile(cleanName, cleanPhoto);
+      setEditingProfile(false);
+    } catch (err) {
+      setProfileErr(
+        err instanceof Error
+          ? err.message
+          : isKm
+            ? 'រក្សាទុកមិនបានជោគជ័យទេ។'
+            : 'Failed to update profile.',
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   useEffect(() => {
     if (orders.length === 0) return;
@@ -205,16 +275,32 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       </div>
 
       {/* Hero Profile + Wallet Card */}
-      <div className="overflow-hidden rounded-[24px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] p-4 shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] sm:rounded-[30px] sm:p-8">
+      <div
+        className={`overflow-hidden rounded-[24px] border p-4 sm:rounded-[30px] sm:p-8 ${
+          isAdmin
+            ? 'border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-[#FFF0F6] to-[#F3E8FF] shadow-[0_18px_46px_-20px_rgba(245,158,11,0.45)] dark:border-[#F59E0B]/50 dark:from-[#261E10] dark:via-[#241322] dark:to-[#1B142E]'
+            : 'border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] dark:border-[#3A2434] dark:from-[#1F131D] dark:via-[#221520] dark:to-[#291726]'
+        }`}
+      >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
           <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
             <SafeAvatar
               src={user.photoUrl}
               telegramHandle={user.provider === 'telegram' ? user.email : null}
               alt={user.displayName}
-              className="h-14 w-14 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md sm:h-20 sm:w-20"
+              className={`h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md sm:h-20 sm:w-20 ${
+                isAdmin
+                  ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB] dark:ring-offset-[#261E10]'
+                  : 'border-2 border-white'
+              }`}
               fallback={
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20">
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20 ${
+                    isAdmin
+                      ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB]'
+                      : 'border-2 border-white'
+                  }`}
+                >
                   {user.provider === 'telegram' ? (
                     <TelegramLogoSvg className="h-8 w-8 sm:h-9 sm:w-9" />
                   ) : (
@@ -224,7 +310,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               }
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#8C1D4E] sm:text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#8C1D4E] sm:text-xs dark:text-pink-300">
                 {user.provider === 'google' ? (
                   <GoogleLogoSvg className="h-4 w-4 shrink-0" />
                 ) : (
@@ -235,11 +321,39 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     ? t.profile.providerGoogle
                     : t.profile.providerTelegram}
                 </span>
+                {isAdmin && <OwnerBadge />}
               </div>
-              <h1 className="mt-0.5 truncate font-display text-xl font-bold text-[#2A1121] sm:mt-1 sm:text-2xl">
-                {user.displayName}
-              </h1>
-              <p className="truncate text-xs text-[#6E455C]">{user.email}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 sm:mt-1">
+                <h1 className="truncate font-display text-xl font-bold text-[#2A1121] sm:text-2xl dark:text-white">
+                  {user.displayName}
+                </h1>
+                {isAdmin && (
+                  <VerifiedBadge
+                    className="h-5 w-5 shrink-0"
+                    tone="blue"
+                    title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
+                  />
+                )}
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <p className="truncate text-xs text-[#6E455C] dark:text-zinc-300">{user.email}</p>
+                {onUpdateProfile && (
+                  <button
+                    type="button"
+                    data-testid="edit-profile-btn"
+                    onClick={() => {
+                      setProfileErr(null);
+                      setDraftName(user.displayName);
+                      setDraftPhotoUrl(user.photoUrl);
+                      setEditingProfile((v) => !v);
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E5B6CA] bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-[#9D174D] transition-colors hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-pink-200"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>{isKm ? 'កែប្រែប្រូហ្វាល' : 'Edit Profile'}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -272,6 +386,159 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Inline Edit Profile Drawer */}
+        {editingProfile && onUpdateProfile && (
+          <form
+            onSubmit={(e) => {
+              void handleSaveProfile(e);
+            }}
+            data-testid="edit-profile-form"
+            className="mt-5 rounded-[22px] border border-[#EAB8CE] bg-white/95 p-4 shadow-sm backdrop-blur-md sm:p-5 dark:border-white/15 dark:bg-[#191420]/95"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base dark:text-white">
+                {isKm ? 'កែប្រែឈ្មោះ និងរូបថតប្រូហ្វាល' : 'Edit Display Name & Photo'}
+              </h2>
+              <button
+                type="button"
+                aria-label={isKm ? 'បិទ' : 'Close'}
+                onClick={() => setEditingProfile(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#6E455C] hover:bg-[#FFF0F6] dark:text-zinc-300 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
+              <div className="flex flex-col items-center gap-2">
+                <SafeAvatar
+                  src={draftPhotoUrl}
+                  telegramHandle={user.provider === 'telegram' ? user.email : null}
+                  alt={draftName || user.displayName}
+                  className={`h-16 w-16 rounded-2xl object-cover shadow-sm ${
+                    isAdmin ? 'ring-2 ring-[#F59E0B]' : 'border-2 border-[#F3C4D8]'
+                  }`}
+                  fallback={
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#F3C4D8] bg-[#FFF0F6] text-[#C9145C]">
+                      <User className="h-7 w-7" />
+                    </div>
+                  }
+                />
+                <span className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                  {isKm ? 'រូបភាពមើលជាមុន' : 'Preview'}
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="profile-edit-name"
+                    className="mb-1 block text-xs font-bold text-[#5C3147] dark:text-zinc-200"
+                  >
+                    {isKm ? 'ឈ្មោះបង្ហាញ' : 'Display Name'}
+                  </label>
+                  <input
+                    id="profile-edit-name"
+                    type="text"
+                    maxLength={80}
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    placeholder={isKm ? 'វាយឈ្មោះថ្មីរបស់អ្នក...' : 'Enter your display name...'}
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 text-sm font-semibold text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-edit-photo"
+                    className="mb-1 block text-xs font-bold text-[#5C3147] dark:text-zinc-200"
+                  >
+                    {isKm ? 'តំណរូបថត (URL https://)' : 'Profile Photo URL (https://)'}
+                  </label>
+                  <input
+                    id="profile-edit-photo"
+                    type="text"
+                    maxLength={500}
+                    value={draftPhotoUrl}
+                    onChange={(e) => setDraftPhotoUrl(e.target.value)}
+                    placeholder="https://example.com/avatar.jpg"
+                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 text-xs font-medium text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                  />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                      {isKm ? 'ជ្រើសរូបគំរូ៖' : 'Presets:'}
+                    </span>
+                    {PRESET_AVATARS.map((preset) => {
+                      const active = draftPhotoUrl === preset.url;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setDraftPhotoUrl(preset.url)}
+                          title={preset.label}
+                          className={`h-9 w-9 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition-transform hover:scale-105 ${
+                            active
+                              ? 'border-[#D81B68] ring-2 ring-[#D81B68]/25'
+                              : 'border-[#F0C8DA] dark:border-white/20'
+                          }`}
+                        >
+                          <img
+                            src={preset.url}
+                            alt={preset.label}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      );
+                    })}
+                    {draftPhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setDraftPhotoUrl('')}
+                        className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold text-[#9D174D] hover:bg-[#FFF0F6] dark:text-pink-300"
+                      >
+                        {isKm ? 'សម្អាត' : 'Clear'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {profileErr && (
+                  <p className="rounded-xl bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+                    {profileErr}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    data-testid="save-profile-btn"
+                    disabled={savingProfile}
+                    className="btn-hd-primary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white disabled:opacity-60"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>
+                      {savingProfile
+                        ? isKm
+                          ? 'កំពុងរក្សាទុក...'
+                          : 'Saving...'
+                        : isKm
+                          ? 'រក្សាទុក'
+                          : 'Save Changes'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingProfile(false)}
+                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-[#EAC0D4] bg-white px-4 text-xs font-bold text-[#6E455C] hover:bg-[#FFF0F6] dark:border-white/20 dark:bg-transparent dark:text-zinc-300"
+                  >
+                    {isKm ? 'បោះបង់' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        )}
 
         {/* Dedicated Menu Tabs: Deposit Funds / Profile Overview */}
         <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2.5">
@@ -368,8 +635,10 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             </div>
 
             <div>
-              <div className="mb-2.5 text-xs font-bold text-[#5C3147]">{t.profile.chooseBank}</div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="mb-2.5 text-xs font-bold text-[#5C3147] dark:text-zinc-200">
+                {t.profile.chooseBank}
+              </div>
+              <div className="grid grid-cols-1 gap-2.5">
                 {DEPOSIT_METHODS.map((pm) => {
                   const active = depositMethod === pm.id;
                   return (
@@ -379,19 +648,34 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       onClick={() => setDepositMethod(pm.id)}
                       className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
                         active
-                          ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE]'
-                          : 'border-[#F3CFE0] bg-white hover:border-[#E48EB5]'
+                          ? 'border-[#1D63ED] bg-[#F0F6FF] shadow-[0_6px_18px_-12px_rgba(29,99,237,0.45)] dark:border-[#3B82F6] dark:bg-[#142038]'
+                          : 'border-[#E5E7EB] bg-white hover:border-[#93C5FD] dark:border-[#2E2E3E] dark:bg-[#1A1A24]'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <PaymentLogo method={pm.id} />
-                        <span className="text-sm font-bold text-[#2A1121]">{pm.name}</span>
+                      <div className="flex items-center gap-3.5">
+                        <AbaKhqrCombinedLogo className="h-11 w-11" />
+                        <div>
+                          <div
+                            className={`text-sm font-extrabold ${
+                              active
+                                ? 'text-[#1D63ED] dark:text-[#60A5FA]'
+                                : 'text-[#2A1121] dark:text-white'
+                            }`}
+                          >
+                            {pm.name}
+                          </div>
+                          <div className="text-[11px] font-medium text-[#64748B] dark:text-zinc-400">
+                            {isKm
+                              ? 'ស្កេនបង់បានគ្រប់ធនាគារ'
+                              : 'Scan to pay with any banking app'}
+                          </div>
+                        </div>
                       </div>
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                           active
-                            ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                            : 'border-[#E6B8CC] bg-white'
+                            ? 'border-[#1D63ED] bg-[#1D63ED] text-white'
+                            : 'border-[#CBD5E1] bg-white dark:border-white/25 dark:bg-transparent'
                         }`}
                       >
                         {active && <Check className="h-3 w-3" />}
@@ -403,15 +687,15 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 text-center lg:col-span-5">
-            <div className="flex w-full flex-col items-center space-y-3 rounded-[24px] border border-[#F2C3D7] bg-white p-6 shadow-sm">
+          <div className="flex flex-col items-center justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 text-center lg:col-span-5 dark:border-[#3A2434] dark:from-[#1F131D] dark:to-[#291726]">
+            <div className="flex w-full flex-col items-center space-y-3 rounded-[24px] border border-[#F2C3D7] bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#181420]">
               <img
                 src={MASCOT_WALLET_URL}
                 alt=""
                 aria-hidden="true"
                 className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.18)]"
               />
-              <PaymentLogo method={depositMethod} className="h-9" />
+              <AbaKhqrCombinedLogo className="h-12 w-12" />
               <div className="text-xs font-medium text-[#7B4D66]">
                 {t.profile.depositMenuTitle}
               </div>

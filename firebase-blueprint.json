@@ -498,6 +498,14 @@
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "isOwner": {
+          "type": "boolean",
+          "description": "True only when authored by an allowlisted verified admin/owner account"
+        },
+        "ownerPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
         }
       },
       "required": [

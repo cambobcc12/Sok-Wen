@@ -31,6 +31,8 @@ export interface CommunityReviewItem {
   rating: number;
   comment: string;
   createdAtIso: string;
+  isOwner?: boolean;
+  ownerPhotoUrl?: string;
   source?: 'firestore' | 'server';
 }
 
@@ -248,6 +250,11 @@ export function mergeReviews(
       productTitle: (rev.productTitle || 'Sakura TopUp').trim(),
       rating: Math.max(1, Math.min(5, Math.round(Number(rev.rating) || 5))),
       createdAtIso: rev.createdAtIso || new Date().toISOString(),
+      isOwner: source === 'firestore' && rev.isOwner === true ? true : undefined,
+      ownerPhotoUrl:
+        source === 'firestore' && rev.isOwner === true && typeof rev.ownerPhotoUrl === 'string'
+          ? rev.ownerPhotoUrl.trim()
+          : undefined,
       source,
     });
     fingerprints.add(fp);

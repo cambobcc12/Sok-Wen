@@ -148,11 +148,97 @@ export const KhqrRealLogo: React.FC<{ className?: string }> = ({ className = 'h-
 );
 
 /**
+ * Stacked square ABA KHQR combined logo matching the user's checkout reference.
+ * Top: real ABA Bank navy mark. Bottom: real KHQR red mark.
+ */
+export const AbaKhqrCombinedLogo: React.FC<{ className?: string }> = ({
+  className = 'h-11 w-11',
+}) => (
+  <span
+    className={`relative inline-flex shrink-0 flex-col overflow-hidden rounded-xl shadow-[0_3px_10px_-3px_rgba(20,75,110,0.45)] ring-1 ring-black/10 dark:ring-white/15 ${className}`}
+    role="img"
+    aria-label="ABA KHQR"
+  >
+    <span className="flex h-[62%] w-full items-center justify-center overflow-hidden bg-[#144B6E]">
+      <img
+        src={ABA_LOGO_URL}
+        alt=""
+        aria-hidden="true"
+        loading="eager"
+        decoding="async"
+        className="h-full w-full scale-[1.22] object-cover object-center"
+      />
+    </span>
+    <span className="flex h-[38%] w-full items-center justify-center overflow-hidden bg-[#E52629] px-1">
+      <img
+        src={KHQR_LOGO_URL}
+        alt=""
+        aria-hidden="true"
+        loading="eager"
+        decoding="async"
+        className="h-full w-full object-contain object-center"
+      />
+    </span>
+  </span>
+);
+
+/**
+ * Authentic Telegram-style scalloped Verified checkmark SVG — zero emojis.
+ */
+export const VerifiedBadge: React.FC<{
+  className?: string;
+  tone?: 'blue' | 'gold';
+  title?: string;
+}> = ({ className = 'h-4 w-4', tone = 'blue', title = 'Verified' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className={`shrink-0 ${className}`}
+    role="img"
+    aria-label={title}
+  >
+    <title>{title}</title>
+    {tone === 'gold' && (
+      <defs>
+        <linearGradient id="sakuraVerifiedGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="55%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+      </defs>
+    )}
+    <path
+      fill={tone === 'gold' ? 'url(#sakuraVerifiedGold)' : '#2AABEE'}
+      d="M12 1.6l2.2 1.85 2.86-.24 1.07 2.67 2.58 1.24-.35 2.85 1.64 2.35-1.64 2.35.35 2.85-2.58 1.24-1.07 2.67-2.86-.24L12 22.4l-2.2-1.85-2.86.24-1.07-2.67-2.58-1.24.35-2.85L2 12l1.64-2.35-.35-2.85 2.58-1.24L6.94 2.89l2.86.24L12 1.6z"
+    />
+    <path
+      d="M8.3 12.2l2.45 2.55 5.15-5.3"
+      fill="none"
+      stroke="#FFFFFF"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/**
+ * Distinct Owner / Admin badge pairing the crisp scalloped Verified checkmark with a luxury OWNER tag.
+ */
+export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <span
+    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#F59E0B] via-[#EC4899] to-[#8B5CF6] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_2px_10px_-2px_rgba(236,72,153,0.55)] ${className}`}
+  >
+    <VerifiedBadge className="h-3.5 w-3.5" tone="blue" title="Verified Owner" />
+    <span>OWNER</span>
+  </span>
+);
+
+/**
  * Realistic leather wallet icon (zero emoji, zero avatar, zero PAY text).
  */
 export const RealWalletLogo: React.FC<{ className?: string }> = ({ className = 'h-9' }) => (
   <span
-    className={`relative inline-flex aspect-[2.2/1] shrink-0 items-center justify-center ${className}`}
+    className={`relative inline-flex aspect-square shrink-0 items-center justify-center ${className}`}
     role="img"
     aria-label="Sakura Wallet"
   >
@@ -161,20 +247,20 @@ export const RealWalletLogo: React.FC<{ className?: string }> = ({ className = '
       alt="Sakura Wallet"
       loading="eager"
       decoding="async"
-      className="h-[118%] w-auto max-w-full object-contain drop-shadow-[0_3px_6px_rgba(120,24,62,0.22)] select-none"
+      className="h-full w-full object-contain drop-shadow-[0_3px_6px_rgba(120,24,62,0.22)] select-none"
     />
   </span>
 );
 
 /**
- * Payment badges restricted strictly to ABA, KHQR, and Sakura Wallet.
+ * Payment badges restricted strictly to ABA KHQR and Sakura Wallet.
  */
 export const PaymentLogo: React.FC<{ method: PaymentMethodId; className?: string }> = ({
   method,
   className = '',
 }) => {
   if (method === 'wallet') {
-    return <RealWalletLogo className={className || 'h-8'} />;
+    return <RealWalletLogo className={className || 'h-9 w-9'} />;
   }
   if (method === 'aba') {
     return <AbaRealLogo className={className || 'h-8'} />;

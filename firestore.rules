@@ -428,7 +428,9 @@ service cloud.firestore {
           'productTitle',
           'rating',
           'comment',
-          'createdAt'
+          'createdAt',
+          'isOwner',
+          'ownerPhotoUrl'
         ])
         && data.id is string
         && data.id == reviewId
@@ -449,6 +451,8 @@ service cloud.firestore {
         && data.comment.size() >= 4
         && data.comment.size() <= 280
         && !data.comment.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/|bit\\.ly/).*')
+        && (!('isOwner' in data) || (data.isOwner is bool && (!data.isOwner || isAdmin())))
+        && (!('ownerPhotoUrl' in data) || (data.ownerPhotoUrl is string && data.ownerPhotoUrl.size() <= 500 && isAdmin()))
         && data.createdAt is timestamp;
     }
 

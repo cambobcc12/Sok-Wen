@@ -46,7 +46,7 @@ import {
   type PromoCodeRule,
   type UserProfileData,
 } from '../utils/storeLogic';
-import { PaymentLogo, TelegramLogoSvg } from './BrandLogo';
+import { AbaKhqrCombinedLogo, RealWalletLogo, TelegramLogoSvg } from './BrandLogo';
 import { OrderReceiptView } from './OrderReceiptView';
 import { ProductArtwork } from './ProductArtwork';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
@@ -286,8 +286,7 @@ interface TopUpPageViewProps {
 }
 
 const BANK_METHODS: Array<{ id: Exclude<PaymentMethodId, 'wallet'>; name: string; noteKm: string; noteEn: string }> = [
-  { id: 'aba', name: 'ABA QR / Pay', noteKm: 'ទូទាត់រហ័ស ឥតគិតថ្លៃ', noteEn: 'Instant zero-fee pay' },
-  { id: 'khqr', name: 'KHQR Bakong', noteKm: 'ស្កេនបានគ្រប់ធនាគារ', noteEn: 'Scan from any bank' },
+  { id: 'aba', name: 'ABA KHQR', noteKm: 'ស្កេនបង់បានគ្រប់ធនាគារ', noteEn: 'Scan to pay with any banking app' },
 ];
 
 type Step = 'select' | 'pay' | 'receipt';
@@ -1673,12 +1672,50 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               {t.topup.selectMethod}
             </h2>
 
+            {/* Unified ABA KHQR Bank Option (matches reference) */}
+            <div className="space-y-3">
+              {BANK_METHODS.map((pm) => {
+                const active = paymentMethod !== 'wallet';
+                return (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    onClick={() => setPaymentMethod('aba')}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all ${
+                      active
+                        ? 'border-[#0B63CE] bg-[#F4F8FF] shadow-[0_6px_16px_-10px_rgba(11,99,206,0.35)] dark:border-[#38BDF8] dark:bg-[#102033]'
+                        : 'border-[#E6EBF2] bg-white hover:border-[#93C5FD] dark:border-white/10 dark:bg-[#191922] dark:hover:border-sky-500/45'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <AbaKhqrCombinedLogo className="h-11 w-11" />
+                      <div>
+                        <div className="text-sm font-extrabold text-[#0B57D0] dark:text-sky-300">{pm.name}</div>
+                        <div className="text-xs text-[#64748B] dark:text-zinc-400">
+                          {isKm ? pm.noteKm : pm.noteEn}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                        active
+                          ? 'border-[#0B63CE] bg-[#0B63CE] text-white'
+                          : 'border-[#CBD5E1] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
+                      }`}
+                    >
+                      {active && <Check className="h-3 w-3" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Wallet payment option */}
             <div
               className={`rounded-2xl border p-4 transition-all ${
                 paymentMethod === 'wallet'
                   ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] dark:border-[#ff4d94] dark:from-[#2d1624] dark:to-[#22121d]'
-                  : 'border-[#F3CFE0] bg-[#FFFBFD] dark:border-white/10 dark:bg-[#191922]'
+                  : 'border-[#E6EBF2] bg-white hover:border-[#E48EB5] dark:border-white/10 dark:bg-[#191922] dark:hover:border-pink-500/45'
               }`}
             >
               <button
@@ -1686,13 +1723,13 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 onClick={() => (user ? setPaymentMethod('wallet') : onOpenLogin())}
                 className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <PaymentLogo method="wallet" className="h-9" />
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <RealWalletLogo className="h-11 w-11" />
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-[#2A1121] dark:text-zinc-100">
+                    <div className="truncate text-sm font-extrabold text-[#2A1121] dark:text-zinc-100">
                       {t.topup.walletOptionName}
                     </div>
-                    <div className="text-xs text-[#6E455C] dark:text-zinc-400">
+                    <div className="text-xs text-[#64748B] dark:text-zinc-400">
                       {user
                         ? `${t.topup.walletBalanceLabel}: ${formatUsd(walletBalance)}`
                         : t.auth.subtitle}
@@ -1703,7 +1740,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     paymentMethod === 'wallet' && user
                       ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                      : 'border-[#E6B8CC] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
+                      : 'border-[#CBD5E1] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
                   }`}
                 >
                   {paymentMethod === 'wallet' && user && <Check className="h-3 w-3" />}
@@ -1722,44 +1759,6 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   </button>
                 </div>
               )}
-            </div>
-
-            {/* Strictly ABA & KHQR Bank Options */}
-            <div className="space-y-3">
-              {BANK_METHODS.map((pm) => {
-                const active = pm.id === paymentMethod;
-                return (
-                  <button
-                    key={pm.id}
-                    type="button"
-                    onClick={() => setPaymentMethod(pm.id)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition-all ${
-                      active
-                        ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] shadow-[0_6px_16px_-10px_rgba(201,20,92,0.4)] dark:border-[#ff4d94] dark:from-[#2d1624] dark:to-[#22121d]'
-                        : 'border-[#F3CFE0] bg-white hover:border-[#E48EB5] dark:border-white/10 dark:bg-[#191922] dark:hover:border-pink-500/45'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <PaymentLogo method={pm.id} className="h-9" />
-                      <div>
-                        <div className="text-sm font-bold text-[#2A1121] dark:text-zinc-100">{pm.name}</div>
-                        <div className="text-xs text-[#7B4D66] dark:text-zinc-400">
-                          {isKm ? pm.noteKm : pm.noteEn}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                        active
-                          ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                          : 'border-[#E6B8CC] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
-                      }`}
-                    >
-                      {active && <Check className="h-3 w-3" />}
-                    </span>
-                  </button>
-                );
-              })}
             </div>
           </div>
 
@@ -1793,7 +1792,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                     className="animate-mascot-bob h-24 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.16)]"
                   />
                   <div className="mt-3">
-                    <PaymentLogo method={paymentMethod} className="h-9" />
+                    <AbaKhqrCombinedLogo className="h-12 w-12" />
                   </div>
                   <div className="mt-3 font-display text-3xl font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
                     {formatUsd(pricing.totalUsd)}

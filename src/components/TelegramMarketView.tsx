@@ -37,7 +37,7 @@ import {
   type PaymentMethodId,
   type UserProfileData,
 } from '../utils/storeLogic';
-import { AbaRealLogo, KhqrRealLogo, TelegramLogoSvg } from './BrandLogo';
+import { AbaKhqrCombinedLogo, RealWalletLogo, TelegramLogoSvg } from './BrandLogo';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { OrderReceiptView } from './OrderReceiptView';
 import { SafeAvatar } from './SafeAvatar';
@@ -1444,36 +1444,47 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod('aba');
-                          setOrderError(null);
-                        }}
-                        className={`flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 px-3 transition-all ${
-                          paymentMethod === 'aba'
-                            ? 'border-[#0284C7] bg-[#F0F9FF] shadow-xs dark:border-sky-400 dark:bg-sky-950/40'
-                            : 'border-[#E2E8F0] bg-white hover:border-[#BAE6FD] dark:border-white/10 dark:bg-[#191922] dark:hover:border-sky-500/40'
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod('aba');
+                        setOrderError(null);
+                      }}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                        paymentMethod !== 'wallet'
+                          ? 'border-[#1D63ED] bg-[#F0F6FF] shadow-[0_6px_18px_-12px_rgba(29,99,237,0.45)] dark:border-[#3B82F6] dark:bg-[#142038]'
+                          : 'border-[#E5E7EB] bg-white hover:border-[#93C5FD] dark:border-white/10 dark:bg-[#191922]'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <AbaKhqrCombinedLogo className="h-11 w-11" />
+                        <div className="min-w-0">
+                          <div
+                            className={`text-sm font-extrabold ${
+                              paymentMethod !== 'wallet'
+                                ? 'text-[#1D63ED] dark:text-[#60A5FA]'
+                                : 'text-[#2A1121] dark:text-zinc-100'
+                            }`}
+                          >
+                            ABA KHQR
+                          </div>
+                          <div className="text-xs text-[#64748B] dark:text-zinc-400">
+                            {isKm
+                              ? 'ស្កេនបង់បានគ្រប់ធនាគារ'
+                              : 'Scan to pay with any banking app'}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          paymentMethod !== 'wallet'
+                            ? 'border-[#1D63ED] bg-[#1D63ED] text-white'
+                            : 'border-[#CBD5E1] bg-white dark:border-white/25 dark:bg-transparent'
                         }`}
                       >
-                        <AbaRealLogo className="h-6" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPaymentMethod('khqr');
-                          setOrderError(null);
-                        }}
-                        className={`flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 px-3 transition-all ${
-                          paymentMethod === 'khqr'
-                            ? 'border-[#0284C7] bg-[#F0F9FF] shadow-xs dark:border-sky-400 dark:bg-sky-950/40'
-                            : 'border-[#E2E8F0] bg-white hover:border-[#BAE6FD] dark:border-white/10 dark:bg-[#191922] dark:hover:border-sky-500/40'
-                        }`}
-                      >
-                        <KhqrRealLogo className="h-6" />
-                      </button>
-                    </div>
+                        {paymentMethod !== 'wallet' && <Check className="h-3 w-3" />}
+                      </span>
+                    </button>
 
                     <button
                       type="button"
@@ -1485,17 +1496,23 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                         setPaymentMethod('wallet');
                         setOrderError(null);
                       }}
-                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition-all ${
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
                         paymentMethod === 'wallet' && user
-                          ? 'border-[#C9145C] bg-[#FFF4F8] shadow-xs dark:border-[#ff4d94] dark:bg-[#2d1624]'
-                          : 'border-[#E2E8F0] bg-white hover:border-[#F3C4D8] dark:border-white/10 dark:bg-[#191922] dark:hover:border-pink-500/40'
+                          ? 'border-[#1D63ED] bg-[#F0F6FF] shadow-[0_6px_18px_-12px_rgba(29,99,237,0.45)] dark:border-[#3B82F6] dark:bg-[#142038]'
+                          : 'border-[#E5E7EB] bg-white hover:border-[#93C5FD] dark:border-white/10 dark:bg-[#191922]'
                       }`}
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Wallet className="h-5 w-5 shrink-0 text-[#C9145C] dark:text-[#ff70ab]" />
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <RealWalletLogo className="h-11 w-11" />
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-[#2A1121] dark:text-zinc-100">
-                            Sakura Wallet
+                          <div
+                            className={`text-sm font-extrabold ${
+                              paymentMethod === 'wallet' && user
+                                ? 'text-[#1D63ED] dark:text-[#60A5FA]'
+                                : 'text-[#2A1121] dark:text-zinc-100'
+                            }`}
+                          >
+                            {isKm ? 'កាត់ពីកាបូបលុយ Sakura' : 'Wallet Balance'}
                           </div>
                           <div className="text-xs text-[#64748B] dark:text-zinc-400">
                             {user
@@ -1520,7 +1537,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                           {isKm ? 'បញ្ចូលលុយ' : 'Top Up'}
                         </span>
                       ) : paymentMethod === 'wallet' && user ? (
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#C9145C] text-white">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1D63ED] text-white">
                           <Check className="h-3 w-3" />
                         </span>
                       ) : null}
