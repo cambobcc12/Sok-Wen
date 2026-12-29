@@ -508,6 +508,62 @@
         "comment",
         "createdAt"
       ]
+    },
+    "CommunityPurchase": {
+      "title": "CommunityPurchase",
+      "description": "Immutable public non-PII purchase summary powering Top Buyers leaderboard points and recent activity feed",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerKey": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 26,
+          "pattern": "^b_[a-f0-9]{12,24}$"
+        },
+        "maskedBuyer": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "productTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "totalUsd": {
+          "type": "number",
+          "description": "Authoritative order total in USD matching users/{uid}/orders/{orderId}.totalUsd (0.05..5000)"
+        },
+        "points": {
+          "type": "number",
+          "description": "Earned leaderboard points calculated as floor(totalUsd * 10), bounded to 0..50000"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "buyerKey",
+        "maskedBuyer",
+        "productTitle",
+        "packageLabel",
+        "totalUsd",
+        "points",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -538,6 +594,10 @@
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/Review" },
       "description": "Public customer reviews readable by everyone, validated creation, admin-only moderation"
+    },
+    "/communityPurchases/{orderId}": {
+      "schema": { "$ref": "#/entities/CommunityPurchase" },
+      "description": "Public non-PII purchase summaries powering Top Buyers leaderboard and points, atomically linked to users/{uid}/orders/{orderId}"
     }
   }
 }

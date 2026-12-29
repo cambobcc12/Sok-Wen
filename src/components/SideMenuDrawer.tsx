@@ -7,7 +7,6 @@ import { SakuraLogoMark } from './BrandLogo';
 import {
   IconBagCute,
   IconCouponTicket,
-  IconGiftBox,
   IconLuckyWheel,
   IconReorderBadge,
   IconReviewBubble,
@@ -39,7 +38,7 @@ interface SideMenuDrawerProps {
   onOpenTracker: () => void;
   onOpenHistory: () => void;
   onQuickReorder?: () => void;
-  onOpenGiftCards: () => void;
+  onOpenGiftCards?: () => void;
   onOpenTelegramMarket: () => void;
   onScrollToSection: (id: string) => void;
 }
@@ -65,7 +64,6 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   onOpenTracker,
   onOpenHistory,
   onQuickReorder,
-  onOpenGiftCards,
   onOpenTelegramMarket,
   onScrollToSection,
 }) => {
@@ -277,19 +275,6 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
               {isKm ? 'សេវាកម្មបន្ថែម' : 'More Services'}
             </div>
             <div className="space-y-0.5">
-              <button
-                type="button"
-                data-testid="drawer-gift-card-btn"
-                onClick={() => runAction(onOpenGiftCards)}
-                className={rowClass}
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <IconGiftBox className="h-5.5 w-5.5 shrink-0" />
-                  <span className="truncate">{isKm ? 'កាដូកាត (Gift Cards)' : 'Gift Cards'}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#BDBDBD]" />
-              </button>
-
               <button
                 type="button"
                 data-testid="drawer-tg-market-btn"

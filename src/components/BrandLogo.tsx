@@ -6,75 +6,25 @@ interface BrandLogoProps {
   className?: string;
 }
 
+export const SITE_LOGO_URL = '/assets/aistudio/photo_2026-11-01_10-45-41_add46581.jpg';
+
 /**
- * Custom vector Sakura Lotus-Diamond crest — crisp HD at any DPI, zero emojis.
+ * Website brand logo using the uploaded custom avatar image.
  */
 export const SakuraLogoMark: React.FC<BrandLogoProps> = ({ size = 38, className = '' }) => (
-  <svg
+  <img
+    src={SITE_LOGO_URL}
+    alt="Sakura TopUp logo"
     width={size}
     height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-hidden="true"
-  >
-    <defs>
-      <linearGradient id="sakuraBg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FF5CA1" />
-        <stop offset="52%" stopColor="#DF1C6B" />
-        <stop offset="100%" stopColor="#9C0E49" />
-      </linearGradient>
-      <linearGradient id="petalLight" x1="20" y1="12" x2="46" y2="52" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#FFD6E7" />
-      </linearGradient>
-      <linearGradient id="gemFacet" x1="24" y1="22" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFF5F9" />
-        <stop offset="55%" stopColor="#FF9EC6" />
-        <stop offset="100%" stopColor="#D81B68" />
-      </linearGradient>
-      <linearGradient id="gloss" x1="12" y1="6" x2="50" y2="28" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
-        <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-      </linearGradient>
-    </defs>
-
-    <rect x="2" y="2" width="60" height="60" rx="18" fill="url(#sakuraBg)" />
-    <rect
-      x="2.75"
-      y="2.75"
-      width="58.5"
-      height="58.5"
-      rx="17.25"
-      stroke="#FFFFFF"
-      strokeOpacity="0.45"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M20 4H44C52.8366 4 60 11.1634 60 20V23C48 29 16 29 4 23V20C4 11.1634 11.1634 4 20 4Z"
-      fill="url(#gloss)"
-    />
-    <g transform="translate(32 32)">
-      {[0, 72, 144, 216, 288].map((angle) => (
-        <path
-          key={angle}
-          transform={`rotate(${angle})`}
-          d="M0 -4C-5.5 -8.5 -8.5 -16 -3.6 -21.2C-2.1 -22.7 -0.8 -20.5 0 -18.5C0.8 -20.5 2.1 -22.7 3.6 -21.2C8.5 -16 5.5 -8.5 0 -4Z"
-          fill="url(#petalLight)"
-          fillOpacity="0.96"
-        />
-      ))}
-      <polygon
-        points="0,-9.5 8.5,-1.5 0,9.5 -8.5,-1.5"
-        fill="url(#gemFacet)"
-        stroke="#FFFFFF"
-        strokeWidth="1.3"
-        strokeLinejoin="round"
-      />
-      <polygon points="0,-9.5 4.2,-1.5 0,3.2 -4.2,-1.5" fill="#FFFFFF" fillOpacity="0.72" />
-    </g>
-  </svg>
+    loading="eager"
+    decoding="async"
+    className={`shrink-0 object-cover object-center ${
+      size >= 28
+        ? 'rounded-xl ring-1 ring-black/10 dark:ring-white/15'
+        : 'rounded-md ring-1 ring-black/10 dark:ring-white/15'
+    } ${className}`}
+  />
 );
 
 /**

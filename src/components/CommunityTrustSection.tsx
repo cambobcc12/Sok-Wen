@@ -1,23 +1,33 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
   doc,
-  getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
   type Timestamp,
 } from 'firebase/firestore';
-import { Send, Star } from 'lucide-react';
+import { ChevronDown, ChevronUp, CloudCheck, LogIn, Send, Star, Trophy } from 'lucide-react';
 import { IconChatWrite, IconReviewBubble, IconTrophyCup } from './DuolingoIcons';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatUsd } from '../utils/storeLogic';
+import {
+  aggregateTopBuyers,
+  computeAverageRating,
+  mergeReviews,
+  sanitizeReviewDraft,
+  type CommunityPurchaseItem,
+  type CommunityReviewItem,
+  type LeaderboardRow,
+} from '../utils/communityLogic';
 import { SnowIceButton } from './SnowIceButton';
 
 const REVIEW_COOLDOWN_KEY = 'sakura_review_last_submit_ms';
 const REVIEW_COOLDOWN_MS = 10_000;
+const INITIAL_REVIEWS_VISIBLE = 6;
 
 function generateReviewId(): string {
   const bytes = new Uint8Array(4);
@@ -44,27 +54,13 @@ function toIsoString(value: unknown): string {
   return new Date().toISOString();
 }
 
-interface LeaderboardRow {
-  rank: number;
-  maskedBuyer: string;
-  orderCount: number;
-  totalUsd: number;
-}
-
-interface ReviewItem {
-  id: string;
-  author: string;
-  productTitle: string;
-  rating: number;
-  comment: string;
-  createdAtIso: string;
-}
-
 interface CommunityTrustSectionProps {
   isKm: boolean;
   snowEnabled?: boolean;
   defaultAuthor?: string;
   productTitles: string[];
+  isGoogleSignedIn?: boolean;
+  onRequestSignIn?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -73,14 +69,19 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
   snowEnabled = true,
   defaultAuthor = '',
   productTitles,
+  isGoogleSignedIn = false,
+  onRequestSignIn,
   onToast,
 }) => {
   const [tab, setTab] = useState<'reviews' | 'leaderboard'>('reviews');
-  const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([]);
-  const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [avgRating, setAvgRating] = useState(0);
-  const [showForm, setShowForm] = useState(false);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
+  const [firestoreReviews, setFirestoreReviews] = useState<CommunityReviewItem[]>([]);
+  const [serverReviews, setServerReviews] = useState<CommunityReviewItem[]>([]);
+  const [firestorePurchases, setFirestorePurchases] = useState<CommunityPurchaseItem[]>([]);
+  const [serverLeaderboard, setServerLeaderboard] = useState<LeaderboardRow[]>([]);
+
+  const [showForm, setShowForm] = useState(false);
   const [author, setAuthor] = useState(defaultAuthor);
   const [productTitle, setProductTitle] = useState(productTitles[0] || 'Sakura TopUp');
   const [rating, setRating] = useState(5);
@@ -92,39 +93,100 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
     if (defaultAuthor && !author) setAuthor(defaultAuthor);
   }, [defaultAuthor, author]);
 
-  const loadData = useCallback(async () => {
-    const mergedMap = new Map<string, ReviewItem>();
+  // Real-time durable sync for ALL public customer reviews from Firestore
+  useEffect(() => {
+    const reviewsQuery = query(
+      collection(db, 'reviews'),
+      orderBy('createdAt', 'desc'),
+      limit(100),
+    );
+    const unsubReviews = onSnapshot(
+      reviewsQuery,
+      (snap) => {
+        const rows: CommunityReviewItem[] = [];
+        for (const docSnap of snap.docs) {
+          const d = docSnap.data() as Record<string, unknown>;
+          const id = typeof d.id === 'string' ? d.id : docSnap.id;
+          const revAuthor = typeof d.author === 'string' ? d.author.trim() : '';
+          const revComment = typeof d.comment === 'string' ? d.comment.trim() : '';
+          const revProduct =
+            typeof d.productTitle === 'string' ? d.productTitle.trim() : 'Sakura TopUp';
+          const revRating =
+            typeof d.rating === 'number' && Number.isFinite(d.rating)
+              ? Math.max(1, Math.min(5, Math.round(d.rating)))
+              : 5;
+          if (!revAuthor || !revComment) continue;
+          rows.push({
+            id,
+            author: revAuthor,
+            productTitle: revProduct || 'Sakura TopUp',
+            rating: revRating,
+            comment: revComment,
+            createdAtIso: toIsoString(d.createdAt),
+            source: 'firestore',
+          });
+        }
+        setFirestoreReviews(rows);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'reviews');
+        } catch {
+          // structured error logged
+        }
+      },
+    );
 
-    // 1. Primary durable source: Firebase Firestore /reviews
-    try {
-      const q = query(collection(db, 'reviews'), orderBy('createdAt', 'desc'), limit(40));
-      const snap = await getDocs(q);
-      for (const docSnap of snap.docs) {
-        const d = docSnap.data() as Record<string, unknown>;
-        const id = typeof d.id === 'string' ? d.id : docSnap.id;
-        const revAuthor = typeof d.author === 'string' ? d.author.trim() : '';
-        const revComment = typeof d.comment === 'string' ? d.comment.trim() : '';
-        const revProduct = typeof d.productTitle === 'string' ? d.productTitle.trim() : 'Sakura TopUp';
-        const revRating =
-          typeof d.rating === 'number' && Number.isFinite(d.rating)
-            ? Math.max(1, Math.min(5, Math.round(d.rating)))
-            : 5;
-        if (!revAuthor || !revComment) continue;
-        const item: ReviewItem = {
-          id,
-          author: revAuthor,
-          productTitle: revProduct || 'Sakura TopUp',
-          rating: revRating,
-          comment: revComment,
-          createdAtIso: toIsoString(d.createdAt),
-        };
-        mergedMap.set(id, item);
-      }
-    } catch (err) {
-      console.error('Could not load Firestore reviews:', err);
-    }
+    const purchasesQuery = query(
+      collection(db, 'communityPurchases'),
+      orderBy('createdAt', 'desc'),
+      limit(200),
+    );
+    const unsubPurchases = onSnapshot(
+      purchasesQuery,
+      (snap) => {
+        const rows: CommunityPurchaseItem[] = [];
+        for (const docSnap of snap.docs) {
+          const d = docSnap.data() as Record<string, unknown>;
+          const id = typeof d.id === 'string' ? d.id : docSnap.id;
+          const buyerKey = typeof d.buyerKey === 'string' ? d.buyerKey : '';
+          const maskedBuyer = typeof d.maskedBuyer === 'string' ? d.maskedBuyer : '';
+          const totalUsd = typeof d.totalUsd === 'number' ? d.totalUsd : 0;
+          const points =
+            typeof d.points === 'number' && Number.isFinite(d.points)
+              ? Math.max(0, Math.round(d.points))
+              : Math.floor(Math.max(0, totalUsd) * 10);
+          if (!id || !maskedBuyer || totalUsd <= 0) continue;
+          rows.push({
+            id,
+            buyerKey,
+            maskedBuyer,
+            productTitle: typeof d.productTitle === 'string' ? d.productTitle : 'Sakura TopUp',
+            packageLabel: typeof d.packageLabel === 'string' ? d.packageLabel : 'TopUp',
+            totalUsd,
+            points,
+            createdAtIso: toIsoString(d.createdAt),
+          });
+        }
+        setFirestorePurchases(rows);
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, 'communityPurchases');
+        } catch {
+          // structured error logged
+        }
+      },
+    );
 
-    // 2. Non-blocking leaderboard + legacy API review merge
+    return () => {
+      unsubReviews();
+      unsubPurchases();
+    };
+  }, []);
+
+  // Merge non-blocking legacy / Telegram / guest server backup entries
+  const loadServerSupplement = useCallback(async () => {
     try {
       const [hRes, rRes] = await Promise.all([
         fetch('/api/community/highlights'),
@@ -132,61 +194,49 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
       ]);
       if (hRes.ok) {
         const hData = (await hRes.json()) as { leaderboard?: LeaderboardRow[] };
-        if (Array.isArray(hData.leaderboard)) setLeaderboard(hData.leaderboard);
+        if (Array.isArray(hData.leaderboard)) setServerLeaderboard(hData.leaderboard);
       }
       if (rRes.ok) {
-        const rData = (await rRes.json()) as { reviews?: ReviewItem[] };
-        if (Array.isArray(rData.reviews)) {
-          const existingFingerprints = new Set(
-            Array.from(mergedMap.values()).map(
-              (r) => `${r.author.toLowerCase()}::${r.comment.trim().toLowerCase()}`,
-            ),
-          );
-          for (const legacy of rData.reviews) {
-            if (!legacy?.id || !legacy.author || !legacy.comment) continue;
-            const fp = `${legacy.author.toLowerCase()}::${legacy.comment.trim().toLowerCase()}`;
-            if (!mergedMap.has(legacy.id) && !existingFingerprints.has(fp)) {
-              mergedMap.set(legacy.id, legacy);
-              existingFingerprints.add(fp);
-            }
-          }
-        }
+        const rData = (await rRes.json()) as { reviews?: CommunityReviewItem[] };
+        if (Array.isArray(rData.reviews)) setServerReviews(rData.reviews);
       }
     } catch {
       // non-blocking
     }
-
-    const ordered = Array.from(mergedMap.values())
-      .sort((a, b) => b.createdAtIso.localeCompare(a.createdAtIso))
-      .slice(0, 40);
-    setReviews(ordered);
-    if (ordered.length > 0) {
-      const avg =
-        Math.round((ordered.reduce((sum, r) => sum + r.rating, 0) / ordered.length) * 10) / 10;
-      setAvgRating(avg);
-    } else {
-      setAvgRating(0);
-    }
   }, []);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    void loadServerSupplement();
+  }, [loadServerSupplement]);
+
+  const reviews = useMemo(
+    () => mergeReviews(firestoreReviews, serverReviews, 100),
+    [firestoreReviews, serverReviews],
+  );
+  const avgRating = useMemo(() => computeAverageRating(reviews), [reviews]);
+  const visibleReviews = useMemo(
+    () => (showAllReviews ? reviews : reviews.slice(0, INITIAL_REVIEWS_VISIBLE)),
+    [reviews, showAllReviews],
+  );
+  const leaderboard = useMemo(
+    () => aggregateTopBuyers(firestorePurchases, serverLeaderboard, 10),
+    [firestorePurchases, serverLeaderboard],
+  );
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
 
-    const cleanAuthor = author.trim().slice(0, 40);
-    const cleanProduct = (productTitle.trim() || 'Sakura TopUp').slice(0, 80);
-    const cleanComment = comment.trim().slice(0, 280);
-    const cleanRating = Math.max(1, Math.min(5, Math.round(rating)));
-
-    if (cleanAuthor.length < 2 || cleanComment.length < 4) {
+    const checked = sanitizeReviewDraft({ author, productTitle, rating, comment });
+    if (!checked.ok) {
       onToast?.(
-        isKm
-          ? 'សូមបញ្ចូលឈ្មោះ (យ៉ាងតិច ២ តួ) និងមតិយោបល់ (យ៉ាងតិច ៤ តួ)។'
-          : 'Please enter a name (2+ chars) and review comment (4+ chars).',
+        checked.reason === 'contains_url'
+          ? isKm
+            ? 'មិនអនុញ្ញាតឱ្យដាក់ Link ក្នុងមតិយោបល់ទេ។'
+            : 'Links are not allowed in customer reviews.'
+          : isKm
+            ? 'សូមបញ្ចូលឈ្មោះ (យ៉ាងតិច ២ តួ) និងមតិយោបល់ (យ៉ាងតិច ៤ តួ)។'
+            : 'Please enter a name (2+ chars) and review comment (4+ chars).',
       );
       return;
     }
@@ -205,32 +255,15 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
       // ignore storage errors
     }
 
-    if (websiteHp.trim().length > 0) {
-      return;
-    }
-
-    if (/(?:https?:\/\/|www\.|t\.me\/|telegram\.me\/|bit\.ly\/)/i.test(`${cleanAuthor} ${cleanComment}`)) {
-      onToast?.(
-        isKm
-          ? 'មិនអនុញ្ញាតឱ្យដាក់ Link ក្នុងមតិយោបល់ទេ។'
-          : 'Links are not allowed in customer reviews.',
-      );
-      return;
-    }
+    if (websiteHp.trim().length > 0) return;
 
     setSubmitting(true);
     const reviewId = generateReviewId();
-    const optimisticReview: ReviewItem = {
-      id: reviewId,
-      author: cleanAuthor,
-      productTitle: cleanProduct,
-      rating: cleanRating,
-      comment: cleanComment,
-      createdAtIso: new Date().toISOString(),
-    };
+    const { author: cleanAuthor, productTitle: cleanProduct, rating: cleanRating, comment: cleanComment } =
+      checked.data;
 
     try {
-      let saved = false;
+      let savedToCloud = false;
       if (auth.currentUser) {
         await setDoc(doc(db, 'reviews', reviewId), {
           id: reviewId,
@@ -240,9 +273,10 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
           comment: cleanComment,
           createdAt: serverTimestamp(),
         });
-        saved = true;
+        savedToCloud = true;
       }
 
+      // Mirror non-blocking to server backup (primary path for guests / Telegram-only users)
       const apiRes = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -253,17 +287,17 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
           comment: cleanComment,
           website: websiteHp,
         }),
-      });
+      }).catch(() => null);
 
-      if (!saved && !apiRes.ok) {
-        const errData = (await apiRes.json().catch(() => ({}))) as {
+      if (!savedToCloud && (!apiRes || !apiRes.ok)) {
+        const errData = (await apiRes?.json().catch(() => ({}))) as {
           messageKm?: string;
           messageEn?: string;
-        };
+        } | undefined;
         onToast?.(
           isKm
-            ? errData.messageKm || 'មិនអាចរក្សាទុកមតិយោបល់បានទេ។ សូមរង់ចាំបន្តិច។'
-            : errData.messageEn || 'Could not save review right now.',
+            ? errData?.messageKm || 'សូមចូលគណនី Google ដើម្បីរក្សាទុកមតិយោបល់ជាអចិន្ត្រៃយ៍។'
+            : errData?.messageEn || 'Please sign in with Google to save your review permanently.',
         );
         return;
       }
@@ -274,17 +308,22 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         // ignore
       }
 
-      setReviews((prev) => {
-        const next = [optimisticReview, ...prev.filter((r) => r.id !== reviewId)].slice(0, 40);
-        const avg = Math.round((next.reduce((sum, r) => sum + r.rating, 0) / next.length) * 10) / 10;
-        setAvgRating(avg);
-        return next;
-      });
+      if (!savedToCloud) {
+        void loadServerSupplement();
+      }
+
       setComment('');
       setRating(5);
       setShowForm(false);
-      onToast?.(isKm ? 'អរគុណ! មតិយោបល់របស់អ្នកត្រូវបានរក្សាទុកជាអចិន្ត្រៃយ៍។' : 'Thanks! Your review has been saved.');
-      void loadData();
+      onToast?.(
+        savedToCloud
+          ? isKm
+            ? 'អរគុណ! មតិយោបល់របស់អ្នកត្រូវបានរក្សាទុកជាអចិន្ត្រៃយ៍លើ Cloud រួចរាល់។'
+            : 'Thanks! Your review is permanently saved to Cloud.'
+          : isKm
+            ? 'អរគុណ! បានទទួលមតិយោបល់ (ចូល Google ដើម្បីរក្សាទុកអចិន្ត្រៃយ៍លើ Cloud)។'
+            : 'Review posted! Sign in with Google to guarantee permanent cloud storage.',
+      );
     } catch (error) {
       try {
         handleFirestoreError(error, OperationType.CREATE, `reviews/${reviewId}`);
@@ -312,6 +351,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
+              data-testid="community-tab-reviews"
               onClick={() => setTab('reviews')}
               className={`${
                 tab === 'reviews' ? 'btn-hd-red-sky' : 'btn-sakura-jelly'
@@ -319,21 +359,24 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             >
               <IconReviewBubble className="h-5 w-5" />
               <span className="truncate">
-                {isKm
-                  ? `មតិភ្ញៀវ (${reviews.length})`
-                  : `Reviews (${reviews.length})`}
+                {isKm ? `មតិភ្ញៀវ (${reviews.length})` : `Reviews (${reviews.length})`}
               </span>
             </button>
 
             <button
               type="button"
+              data-testid="community-tab-leaderboard"
               onClick={() => setTab('leaderboard')}
               className={`${
-                tab === 'leaderboard' ? 'btn-hd-sky-red' : 'btn-hd-secondary text-[#0284C7]'
+                tab === 'leaderboard'
+                  ? 'btn-hd-sky-red'
+                  : 'btn-hd-secondary text-[#0284C7] dark:text-sky-300'
               } inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold sm:px-4 sm:whitespace-nowrap`}
             >
               <IconTrophyCup className="h-5 w-5" />
-              <span className="truncate">{isKm ? 'Top Buyers' : 'Top Buyers'}</span>
+              <span className="truncate">
+                {isKm ? `កំពូលអ្នកទិញ (${leaderboard.length})` : `Top Buyers (${leaderboard.length})`}
+              </span>
             </button>
           </div>
 
@@ -354,11 +397,19 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         {tab === 'reviews' && (
           <div className="mt-4">
             {reviews.length > 0 && avgRating > 0 && (
-              <div className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2A1121] dark:text-zinc-100">
-                <Star className="h-3.5 w-3.5 fill-[#facc15] text-[#eab308]" />
-                <span className="font-display text-sm font-bold tabular-nums">{avgRating.toFixed(1)}/5.0</span>
-                <span className="text-[#6E455C] dark:text-zinc-400">
-                  · {reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'}
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#2A1121] dark:text-zinc-100">
+                <span className="inline-flex items-center gap-1.5">
+                  <Star className="h-3.5 w-3.5 fill-[#facc15] text-[#eab308]" />
+                  <span className="font-display text-sm font-bold tabular-nums">
+                    {avgRating.toFixed(1)}/5.0
+                  </span>
+                  <span className="text-[#6E455C] dark:text-zinc-400">
+                    · {reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <CloudCheck className="h-3 w-3" />
+                  <span>{isKm ? 'រក្សាទុកអចិន្ត្រៃយ៍' : 'Synced live'}</span>
                 </span>
               </div>
             )}
@@ -368,6 +419,26 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 onSubmit={(e) => void handleSubmitReview(e)}
                 className="mb-4 space-y-3 rounded-2xl border border-[#7dd3fc] bg-white p-4 shadow-sm dark:border-[#1E4761] dark:bg-[#1B1B24]"
               >
+                {!isGoogleSignedIn && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] font-semibold text-sky-900 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
+                    <span>
+                      {isKm
+                        ? 'ចូលគណនី Google ដើម្បីឱ្យមតិយោបល់រក្សាទុកអចិន្ត្រៃយ៍លើ Cloud និងមិនបាត់បង់!'
+                        : 'Sign in with Google to save your review permanently on Cloud!'}
+                    </span>
+                    {onRequestSignIn && (
+                      <button
+                        type="button"
+                        onClick={onRequestSignIn}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0284c7] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#0369a1]"
+                      >
+                        <LogIn className="h-3 w-3" />
+                        <span>{isKm ? 'ចូល Google' : 'Sign in'}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <input
                   type="text"
                   name="website"
@@ -387,14 +458,13 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder={isKm ? 'ឈ្មោះរបស់អ្នក...' : 'Your name...'}
-                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
+                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                   <select
                     value={productTitle}
                     onChange={(e) => setProductTitle(e.target.value)}
                     className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
                   >
-
                     <option value="Sakura TopUp">Sakura TopUp</option>
                     {productTitles.slice(0, 12).map((title) => (
                       <option key={title} value={title}>
@@ -405,7 +475,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-[#475569]">
+                  <span className="text-xs font-bold text-[#475569] dark:text-zinc-300">
                     {isKm ? 'វាយតម្លៃ:' : 'Rating:'}
                   </span>
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -418,7 +488,9 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                     >
                       <Star
                         className={`h-5 w-5 transition-colors ${
-                          n <= rating ? 'fill-[#facc15] text-[#eab308]' : 'text-[#cbd5e1]'
+                          n <= rating
+                            ? 'fill-[#facc15] text-[#eab308]'
+                            : 'text-[#cbd5e1] dark:text-zinc-600'
                         }`}
                       />
                     </button>
@@ -437,12 +509,12 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                       ? 'ចែករំលែកបទពិសោធន៍ទិញទំនិញរបស់អ្នក...'
                       : 'Share your top-up experience...'
                   }
-                  className="w-full rounded-xl border border-[#bae6fd] bg-[#f8fcff] p-3 text-xs text-[#2A1121] focus:border-[#0284c7] focus:outline-none"
+                  className="w-full rounded-xl border border-[#bae6fd] bg-[#f8fcff] p-3 text-xs text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
 
                 <div className="flex justify-end">
                   <SnowIceButton type="submit" size="sm" snowEnabled={snowEnabled} disabled={submitting}>
-                    <Send className="h-3.5 w-3.5 text-[#0284c7]" />
+                    <Send className="h-3.5 w-3.5 text-[#0284c7] dark:text-sky-300" />
                     <span>
                       {submitting
                         ? isKm
@@ -459,40 +531,71 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
 
             {reviews.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#2C2C3A] dark:bg-[#1B1B24] dark:text-zinc-400">
-
                 {isKm
                   ? 'មិនទាន់មានមតិយោបល់នៅឡើយទេ — ក្លាយជាអ្នកវាយតម្លៃដំបូងគេ!'
                   : 'No reviews yet — be the first to share your experience!'}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {reviews.slice(0, 6).map((rev) => (
-                  <article
-                    key={rev.id}
-                    className="rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] p-3.5 transition-colors hover:border-[#E2B0C7]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-extrabold text-[#2A1121]">
-                        {rev.author}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`h-3 w-3 ${
-                              i < rev.rating ? 'fill-[#facc15] text-[#eab308]' : 'text-[#e2e8f0]'
-                            }`}
-                          />
-                        ))}
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {visibleReviews.map((rev) => (
+                    <article
+                      key={rev.id}
+                      className="rounded-2xl border border-[#F0D6E2] bg-[#FFFBFD] p-3.5 transition-colors hover:border-[#E2B0C7] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:hover:border-[#4A3248]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
+                          {rev.author}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-3 w-3 ${
+                                i < rev.rating
+                                  ? 'fill-[#facc15] text-[#eab308]'
+                                  : 'text-[#e2e8f0] dark:text-zinc-700'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-0.5 text-[10px] font-bold text-[#0284c7]">
-                      {rev.productTitle}
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">{rev.comment}</p>
-                  </article>
-                ))}
-              </div>
+                      <div className="mt-0.5 text-[10px] font-bold text-[#0284c7] dark:text-sky-400">
+                        {rev.productTitle}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-zinc-300">
+                        {rev.comment}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+
+                {reviews.length > INITIAL_REVIEWS_VISIBLE && (
+                  <div className="mt-3 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllReviews((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E8C6D6] bg-white px-4 py-2 text-xs font-bold text-[#6E455C] transition-colors hover:bg-[#FFF5F9] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:text-zinc-300 dark:hover:bg-[#232330]"
+                    >
+                      {showAllReviews ? (
+                        <>
+                          <ChevronUp className="h-3.5 w-3.5" />
+                          <span>{isKm ? 'បង្រួមវិញ' : 'Show less'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-3.5 w-3.5" />
+                          <span>
+                            {isKm
+                              ? `មើលមតិទាំងអស់ (${reviews.length})`
+                              : `Show all (${reviews.length})`}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
@@ -500,14 +603,25 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         {/* LEADERBOARD TAB */}
         {tab === 'leaderboard' && (
           <div className="mt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#64748b] dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                <span>
+                  {isKm
+                    ? 'រាល់ការទិញ $1 = 10 ពិន្ទុ · រក្សាទុកអចិន្ត្រៃយ៍លើ Cloud (លាក់ឈ្មោះឯកជន)'
+                    : 'Every $1 spent = 10 pts · Saved permanently on Cloud (privacy masked)'}
+                </span>
+              </span>
+            </div>
+
             {leaderboard.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#fda4af] bg-white/80 p-6 text-center text-xs text-[#6E455C]">
+              <div className="rounded-2xl border border-dashed border-[#fda4af] bg-white/80 p-6 text-center text-xs text-[#6E455C] dark:border-[#3D2E38] dark:bg-[#1B1B24] dark:text-zinc-400">
                 {isKm
-                  ? 'មិនទាន់មានទិន្នន័យ Top Buyers នៅឡើយទេ — រាល់ការទិញពិតប្រាកដនឹងបង្ហាញនៅទីនេះដោយលាក់ឈ្មោះឯកជន។'
-                  : 'No leaderboard orders yet — real purchases will appear here with masked privacy.'}
+                  ? 'មិនទាន់មានទិន្នន័យកំពូលអ្នកទិញនៅឡើយទេ — រាល់ការទិញពិតប្រាកដនឹងបង្ហាញពិន្ទុ និងចំណាត់ថ្នាក់នៅទីនេះដោយស្វ័យប្រវត្តិ។'
+                  : 'No leaderboard orders yet — real purchases will automatically appear here with points and rankings.'}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {leaderboard.map((row) => {
                   const badgeClass =
                     row.rank === 1
@@ -516,28 +630,35 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                         ? 'from-[#7dd3fc] to-[#0284c7] text-white'
                         : row.rank === 3
                           ? 'from-[#fda4af] to-[#be123c] text-white'
-                          : 'from-[#e2e8f0] to-[#cbd5e1] text-[#334155]';
+                          : 'from-[#e2e8f0] to-[#cbd5e1] text-[#334155] dark:from-zinc-700 dark:to-zinc-600 dark:text-zinc-100';
                   return (
                     <div
-                      key={`${row.rank}-${row.maskedBuyer}`}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#bae6fd] bg-white/95 px-3.5 py-2.5"
+                      key={`${row.rank}-${row.buyerKey || row.maskedBuyer}`}
+                      data-testid={`leaderboard-row-${row.rank}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#bae6fd] bg-white/95 px-3.5 py-3 dark:border-[#243A4E] dark:bg-[#1B1B24]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br font-display text-xs font-extrabold ${badgeClass}`}
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br font-display text-xs font-extrabold ${badgeClass}`}
                         >
                           #{row.rank}
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate font-mono text-xs font-extrabold text-[#2A1121]">
+                          <div className="truncate font-mono text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
                             {row.maskedBuyer}
                           </div>
-                          <div className="text-[10px] font-semibold text-[#64748b]">
-                            {row.orderCount} {isKm ? 'កុម្ម៉ង់' : 'orders'}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-[#64748b] dark:text-zinc-400">
+                            <span>
+                              {row.orderCount} {isKm ? 'កុម្ម៉ង់' : 'orders'}
+                            </span>
+                            <span>·</span>
+                            <span className="font-bold text-amber-600 dark:text-amber-400">
+                              {row.points.toLocaleString()} {isKm ? 'ពិន្ទុ' : 'pts'}
+                            </span>
                           </div>
                         </div>
                       </div>
-                      <span className="font-display text-sm font-extrabold tabular-nums text-[#e11d48]">
+                      <span className="shrink-0 whitespace-nowrap font-display text-sm font-extrabold tabular-nums text-[#e11d48] dark:text-rose-400">
                         {formatUsd(row.totalUsd)}
                       </span>
                     </div>

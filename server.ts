@@ -2333,7 +2333,11 @@ async function startServer() {
     }
 
     const leaderboard = Array.from(totals.values())
-      .sort((a, b) => b.totalUsd - a.totalUsd || b.orderCount - a.orderCount)
+      .map((entry) => ({
+        ...entry,
+        points: Math.floor(Math.max(0, entry.totalUsd) * 10),
+      }))
+      .sort((a, b) => b.points - a.points || b.totalUsd - a.totalUsd || b.orderCount - a.orderCount)
       .slice(0, 10)
       .map((entry, idx) => ({ rank: idx + 1, ...entry }));
 
@@ -3979,7 +3983,7 @@ async function startServer() {
     res.json({
       url: origin,
       name: 'Sakura TopUp',
-      iconUrl: `${origin}/favicon.ico`,
+      iconUrl: `${origin}/assets/aistudio/photo_2026-11-01_10-45-41_add46581.jpg`,
     });
   });
 

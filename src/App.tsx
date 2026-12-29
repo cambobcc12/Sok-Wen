@@ -124,6 +124,10 @@ import {
   type MallCategoryFilter,
   type ThemeMode,
 } from './utils/platformAnalytics';
+import {
+  buildCommunityPurchaseFields,
+  computeBuyerKey,
+} from './utils/communityLogic';
 import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
@@ -953,6 +957,60 @@ export default function App() {
           }
         })();
         setCloudOrders(hydratedOrders);
+
+        // One-time idempotent backfill: restore this user's existing orders into public zero-PII Top Buyers leaderboard
+        void (async () => {
+          const syncKey = `sakura_synced_cp_${fbUser.uid}`;
+          let syncedIds: string[] = [];
+          try {
+            const raw = window.localStorage.getItem(syncKey);
+            const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+            if (Array.isArray(parsed)) syncedIds = parsed.filter((v): v is string => typeof v === 'string');
+          } catch {
+            // ignore storage errors
+          }
+          const syncedSet = new Set(syncedIds);
+          const pendingOrders = loadedOrders.filter((o) => !syncedSet.has(o.id)).slice(0, 25);
+          if (pendingOrders.length === 0) return;
+
+          const buyerKey = await computeBuyerKey(fbUser.uid);
+          const fallbackLabel = fbUser.displayName || fbUser.email || 'Sakura';
+          const newlySynced: string[] = [];
+
+          for (const ord of pendingOrders) {
+            const payload = buildCommunityPurchaseFields({
+              orderId: ord.id,
+              buyerKey,
+              buyerDisplayRaw: ord.buyerName || ord.telegramUsername || fallbackLabel,
+              productTitle: ord.productTitle,
+              packageLabel: ord.packageLabel,
+              totalUsd: ord.totalUsd,
+            });
+            if (!payload) {
+              newlySynced.push(ord.id);
+              continue;
+            }
+            try {
+              const cpRef = doc(db, 'communityPurchases', payload.id);
+              const existing = await getDoc(cpRef);
+              if (!existing.exists()) {
+                await setDoc(cpRef, { ...payload, createdAt: serverTimestamp() });
+              }
+              newlySynced.push(ord.id);
+            } catch {
+              // Non-blocking: retry next load if transient error or rule mismatch
+            }
+          }
+
+          if (newlySynced.length > 0) {
+            try {
+              const merged = Array.from(new Set([...syncedIds, ...newlySynced])).slice(-200);
+              window.localStorage.setItem(syncKey, JSON.stringify(merged));
+            } catch {
+              // ignore storage errors
+            }
+          }
+        })();
       } catch (err) {
         console.error('Failed to list orders at', ordersPath, err);
         setCloudOrders([]);
@@ -1700,6 +1758,23 @@ export default function App() {
         }
 
         batch.set(doc(db, 'users', firebaseUser.uid, 'orders', order.id), orderPayload);
+
+        // Atomically mirror non-PII summary into public Top Buyers leaderboard (same batch passes existsAfter + getAfter!)
+        const buyerKey = await computeBuyerKey(firebaseUser.uid);
+        const cpPayload = buildCommunityPurchaseFields({
+          orderId: order.id,
+          buyerKey,
+          buyerDisplayRaw: order.buyerName || order.telegramUsername || firebaseUser.displayName,
+          productTitle: order.productTitle,
+          packageLabel: order.packageLabel,
+          totalUsd: order.totalUsd,
+        });
+        if (cpPayload) {
+          batch.set(doc(db, 'communityPurchases', cpPayload.id), {
+            ...cpPayload,
+            createdAt: serverTimestamp(),
+          });
+        }
 
         let nextBal = firebaseUser.walletBalanceUsd;
         if (isWalletPay) {
@@ -2488,6 +2563,8 @@ export default function App() {
                 snowEnabled={christmasSnowEnabled}
                 defaultAuthor={activeUser?.displayName ?? ''}
                 productTitles={storefrontProducts.map((p) => p.title)}
+                isGoogleSignedIn={Boolean(firebaseUser)}
+                onRequestSignIn={() => setAuthModalOpen(true)}
                 onToast={showToast}
               />
             </div>

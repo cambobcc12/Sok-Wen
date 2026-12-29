@@ -452,6 +452,58 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // Validation blueprint: Public non-PII CommunityPurchase (Top Buyers leaderboard & points)
+    function isValidCommunityPurchase(data, orderId) {
+      return data.keys().hasAll([
+          'id',
+          'buyerKey',
+          'maskedBuyer',
+          'productTitle',
+          'packageLabel',
+          'totalUsd',
+          'points',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'buyerKey',
+          'maskedBuyer',
+          'productTitle',
+          'packageLabel',
+          'totalUsd',
+          'points',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == orderId
+        && data.id.size() >= 6
+        && data.id.size() <= 64
+        && isValidId(data.id)
+        && data.buyerKey is string
+        && data.buyerKey.matches('^b_[a-f0-9]{12,24}$')
+        && data.maskedBuyer is string
+        && data.maskedBuyer.size() >= 2
+        && data.maskedBuyer.size() <= 40
+        && !data.maskedBuyer.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/|bit\\.ly/|@.*\\.).*')
+        && data.productTitle is string
+        && data.productTitle.size() >= 1
+        && data.productTitle.size() <= 80
+        && !data.productTitle.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/|bit\\.ly/).*')
+        && data.packageLabel is string
+        && data.packageLabel.size() >= 1
+        && data.packageLabel.size() <= 80
+        && !data.packageLabel.matches('.*(https?://|www\\.|t\\.me/|telegram\\.me/|bit\\.ly/).*')
+        && data.totalUsd is number
+        && data.totalUsd >= 0.05
+        && data.totalUsd <= 5000
+        && data.points is number
+        && data.points >= 0
+        && data.points <= 50000
+        && data.points <= (data.totalUsd * 10 + 1)
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
     // Public catalog products (anyone can read; only verified allowlisted admins can write/lock/delete)
     match /products/{productId} {
       allow get: if isValidId(productId);
@@ -493,6 +545,21 @@ service cloud.firestore {
         && incoming().id == existing().id
         && incoming().createdAt == existing().createdAt;
       allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // Public non-PII purchase summaries powering Top Buyers leaderboard & points.
+    // Atomicity Guarantee: must match an existing/same-batch order owned by request.auth.uid with identical totalUsd.
+    match /communityPurchases/{orderId} {
+      allow get: if isValidId(orderId) && orderId.size() >= 6;
+      allow list: if true;
+      allow create: if isSignedIn()
+        && isValidId(orderId)
+        && orderId.size() >= 6
+        && isValidCommunityPurchase(incoming(), orderId)
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/orders/$(orderId))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/orders/$(orderId)).data.totalUsd == incoming().totalUsd;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(orderId);
     }
 
     // Owner-only private user profile & wallet balance (PII strictly isolated)
