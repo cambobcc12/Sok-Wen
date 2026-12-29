@@ -33,7 +33,6 @@ import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { VipReferralCard } from './VipReferralCard';
 import {
   IconBagCute,
-  IconGiftBox,
   IconLuckyWheel,
   IconReorderBadge,
   IconTelegramSpark,
@@ -63,7 +62,6 @@ interface ProfilePageViewProps {
   onOpenSpin?: () => void;
   onOpenTracker?: () => void;
   onOpenHistory?: () => void;
-  onOpenGiftCards?: () => void;
   onOpenTelegramMarket?: () => void;
   onToast?: (msg: string) => void;
 }
@@ -93,7 +91,6 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   onOpenSpin,
   onOpenTracker,
   onOpenHistory,
-  onOpenGiftCards,
   onOpenTelegramMarket,
   onToast,
 }) => {
@@ -513,16 +510,6 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       ? `ប្រវត្តិទិញ (${orders.length})`
                       : `Orders (${orders.length})`}
                   </span>
-                </button>
-              )}
-              {onOpenGiftCards && (
-                <button
-                  type="button"
-                  onClick={onOpenGiftCards}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] px-3 py-3 text-center text-xs font-extrabold text-[#9A3412] transition-colors hover:bg-[#FFEDD5]"
-                >
-                  <IconGiftBox className="h-7 w-7" />
-                  <span>{isKm ? 'កាដូកាត' : 'Gift Cards'}</span>
                 </button>
               )}
               {onOpenTelegramMarket && (

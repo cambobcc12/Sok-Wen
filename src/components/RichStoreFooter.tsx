@@ -20,7 +20,6 @@ interface RichStoreFooterProps {
   onGoHome: () => void;
   onOpenTracker: () => void;
   onOpenHistory: () => void;
-  onOpenGiftCards: () => void;
   onOpenTelegramMarket: () => void;
   onOpenSpin: () => void;
   onOpenProfile: () => void;
@@ -41,7 +40,6 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   onGoHome,
   onOpenTracker,
   onOpenHistory,
-  onOpenGiftCards,
   onOpenTelegramMarket,
   onOpenSpin,
   onOpenProfile,
@@ -118,15 +116,6 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
               {isKm ? 'សេវាកម្ម' : 'Services'}
             </h3>
             <ul className="mt-3.5 space-y-2.5 text-xs font-medium text-zinc-400">
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenGiftCards}
-                  className="cursor-pointer transition-colors hover:text-white"
-                >
-                  {isKm ? 'កាដូកាត (Gift Studio)' : 'Gift Card Studio'}
-                </button>
-              </li>
               <li>
                 <button
                   type="button"
@@ -322,8 +311,8 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
         <div className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-5 text-[11px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
-              <SakuraLogoMark size={24} className="shrink-0" />
-              <span className="font-display text-sm font-extrabold text-white">Sakura TopUp</span>
+              <SakuraLogoMark size={24} className="brand-logo-glow shrink-0" />
+              <span className="brand-shimmer-text-on-dark font-display text-sm font-extrabold">Sakura TopUp</span>
             </div>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span data-testid="footer-safety-text" className="text-[11px] leading-snug text-zinc-500">

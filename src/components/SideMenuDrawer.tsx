@@ -38,7 +38,6 @@ interface SideMenuDrawerProps {
   onOpenTracker: () => void;
   onOpenHistory: () => void;
   onQuickReorder?: () => void;
-  onOpenGiftCards?: () => void;
   onOpenTelegramMarket: () => void;
   onScrollToSection: (id: string) => void;
 }
@@ -115,8 +114,8 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
         {/* Top bar */}
         <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-[#EFEFEF] px-4 sm:h-[68px] sm:px-5 dark:border-[#262634]">
           <div className="flex items-center gap-2">
-            <SakuraLogoMark size={28} />
-            <span className="font-display text-base font-black text-[#2F2F2F] dark:text-white">
+            <SakuraLogoMark size={28} className="brand-logo-glow" />
+            <span className="brand-shimmer-text font-display text-base font-black">
               {isKm ? 'ម៉ឺនុយ Sakura' : 'Sakura Menu'}
             </span>
           </div>

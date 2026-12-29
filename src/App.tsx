@@ -90,7 +90,6 @@ import { ProfilePageView } from './components/ProfilePageView';
 import { PromoCarousel } from './components/PromoCarousel';
 import { SeamlessMarquee } from './components/SeamlessMarquee';
 import { TopUpPageView } from './components/TopUpPageView';
-import { GiftCardStudioView } from './components/GiftCardStudioView';
 import { GiftCardViewer } from './components/GiftCardViewer';
 import { DuckSplashLoader } from './components/DuckSplashLoader';
 import { TelegramMarketView } from './components/TelegramMarketView';
@@ -103,7 +102,6 @@ import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
 import { RichStoreFooter } from './components/RichStoreFooter';
 import {
-  IconGiftBox,
   IconHeartPlump,
   IconLuckyWheel,
   IconReorderBadge,
@@ -128,7 +126,6 @@ import {
   buildCommunityPurchaseFields,
   computeBuyerKey,
 } from './utils/communityLogic';
-import type { GiftCardRecord } from './utils/giftCard';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
 const STORAGE_THEME_KEY = 'sakura_theme_mode_v1';
@@ -146,7 +143,7 @@ const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
 const STORAGE_WISHLIST_KEY = 'sakura_wishlist_v1';
 const STORAGE_CLAIMED_COUPONS_KEY = 'sakura_claimed_coupons_v1';
 
-type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'gift_studio' | 'telegram_market';
+type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'telegram_market';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -522,7 +519,6 @@ export default function App() {
       return null;
     }
   });
-  const [previewGiftCard, setPreviewGiftCard] = useState<GiftCardRecord | null>(null);
   const [profileInitialTab, setProfileInitialTab] = useState<'overview' | 'deposit'>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(null);
@@ -1057,15 +1053,11 @@ export default function App() {
   };
 
   const storefrontProducts = useMemo(
-    () => products.filter((item) => !item.deleted && !item.locked),
+    () => products.filter((item) => !item.deleted && !item.locked && item.id !== 'love-gift-card'),
     [products],
   );
 
-  // Main "All Products" grid excludes the standalone Gift Card Studio item
-  const allGridProducts = useMemo(
-    () => storefrontProducts.filter((item) => item.id !== 'love-gift-card'),
-    [storefrontProducts],
-  );
+  const allGridProducts = storefrontProducts;
 
   const filteredProducts = useMemo(
     () =>
@@ -1098,11 +1090,6 @@ export default function App() {
 
   const handleOpenProduct = (product: ProductItem, promoCode = '') => {
     if (product.locked || product.deleted) return;
-    if (product.id === 'love-gift-card') {
-      setView('gift_studio');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     if (product.stockStatus === 'out_of_stock') {
       handleToggleRestockAlert(product);
       return;
@@ -1994,25 +1981,6 @@ export default function App() {
     return <GiftCardViewer giftId={sharedGiftId} isKm={locale === 'km'} />;
   }
 
-  if (previewGiftCard) {
-    return (
-      <div className="relative">
-        <GiftCardViewer
-          giftId={previewGiftCard.id}
-          initialCard={previewGiftCard}
-          isKm={locale === 'km'}
-        />
-        <button
-          type="button"
-          onClick={() => setPreviewGiftCard(null)}
-          className="fixed top-4 right-4 z-50 cursor-pointer rounded-full border border-white/60 bg-white/85 px-4 py-2 text-xs font-bold text-[#7D1844] shadow-lg backdrop-blur-md hover:bg-white"
-        >
-          {locale === 'km' ? 'បិទមើលសាកល្បង' : 'Exit Preview'}
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:bg-[#0E0E13] dark:text-zinc-100">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
@@ -2025,8 +1993,8 @@ export default function App() {
             onClick={goHome}
             className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
           >
-            <SakuraLogoMark size={30} className="shrink-0 sm:h-9 sm:w-9" />
-            <span className="truncate font-display text-[15px] font-black tracking-tight text-[#2F2F2F] sm:text-xl dark:text-white">
+            <SakuraLogoMark size={30} className="brand-logo-glow shrink-0 sm:h-9 sm:w-9" />
+            <span className="brand-shimmer-text shrink-0 overflow-visible py-1 pr-1 font-display text-[15px] font-black tracking-tight whitespace-nowrap sm:text-xl">
               Sakura TopUp
             </span>
           </button>
@@ -2157,26 +2125,6 @@ export default function App() {
 
       {/* Main Dynamic Full-Page Router */}
       <main>
-        {view === 'gift_studio' && (
-          <GiftCardStudioView
-            services={storefrontProducts}
-            user={activeUser}
-            isKm={locale === 'km'}
-            onBack={goHome}
-            onOpenGiftPreview={(card) => setPreviewGiftCard(card)}
-            onDeductWalletAndRecordOrder={async (ord) => {
-              await handleOrderComplete({
-                ...ord,
-                status: 'pending',
-              });
-            }}
-            onOpenLogin={() => setAuthModalOpen(true)}
-            onOpenDeposit={() => handleOpenProfile('deposit')}
-            onOpenHistory={() => setHistoryOpen(true)}
-            onToast={showToast}
-          />
-        )}
-
         {view === 'telegram_market' && (
           <TelegramMarketView
             isKm={locale === 'km'}
@@ -2238,10 +2186,6 @@ export default function App() {
             onOpenSpin={() => setSpinOpen(true)}
             onOpenTracker={() => setTrackerOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}
-            onOpenGiftCards={() => {
-              setView('gift_studio');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
             onOpenTelegramMarket={() => {
               setView('telegram_market');
               window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2292,10 +2236,6 @@ export default function App() {
             <MallHighlightStrip
               isKm={locale === 'km'}
               onOpenCoupons={() => document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' })}
-              onOpenGiftCards={() => {
-                setView('gift_studio');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
               onOpenTelegramMarket={() => {
                 setView('telegram_market');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2671,10 +2611,6 @@ export default function App() {
 
         onOpenTracker={() => setTrackerOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
-        onOpenGiftCards={() => {
-          setView('gift_studio');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
         onOpenTelegramMarket={() => {
           setView('telegram_market');
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2752,10 +2688,6 @@ export default function App() {
         onOpenTracker={() => setTrackerOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
         onQuickReorder={orders.length > 0 ? () => handleReorder(orders[0]) : undefined}
-        onOpenGiftCards={() => {
-          setView('gift_studio');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
         onOpenTelegramMarket={() => {
           setView('telegram_market');
           window.scrollTo({ top: 0, behavior: 'smooth' });

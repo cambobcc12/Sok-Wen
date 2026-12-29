@@ -1,18 +1,16 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { IconCouponTicket, IconGiftBox, IconTelegramSpark } from './DuolingoIcons';
+import { IconCouponTicket, IconTelegramSpark } from './DuolingoIcons';
 
 interface MallHighlightStripProps {
   isKm: boolean;
   onOpenCoupons: () => void;
-  onOpenGiftCards: () => void;
   onOpenTelegramMarket: () => void;
 }
 
 export const MallHighlightStrip: React.FC<MallHighlightStripProps> = ({
   isKm,
   onOpenCoupons,
-  onOpenGiftCards,
   onOpenTelegramMarket,
 }) => {
   const cards = [
@@ -26,17 +24,6 @@ export const MallHighlightStrip: React.FC<MallHighlightStripProps> = ({
       iconBg: 'bg-white border-[#FFE08A] dark:bg-[#2C2415] dark:border-[#6B511A]',
       icon: <IconCouponTicket className="h-6 w-6 sm:h-7 sm:w-7" />,
       onClick: onOpenCoupons,
-    },
-    {
-      id: 'gifts',
-      testId: 'mall-card-gifts',
-      title: isKm ? 'កាដូកាត Gift Studio' : 'Gift Card Studio',
-      desc: isKm ? 'ផ្ញើកាដូឌីជីថលមានសារ & ឈ្មោះ' : 'Send styled digital cards with custom notes',
-      accent:
-        'border-[#F7C6DA] bg-gradient-to-br from-[#FFF8FB] to-[#FFEAF2] hover:border-[#FF4D94] dark:border-[#59233B] dark:from-[#22151C] dark:to-[#1B1319] dark:hover:border-[#FF4D94]',
-      iconBg: 'bg-white border-[#F7C6DA] dark:bg-[#2E1A24] dark:border-[#6B2A48]',
-      icon: <IconGiftBox className="h-6 w-6 sm:h-7 sm:w-7" />,
-      onClick: onOpenGiftCards,
     },
     {
       id: 'tg-market',
@@ -56,7 +43,7 @@ export const MallHighlightStrip: React.FC<MallHighlightStripProps> = ({
       aria-label={isKm ? 'ផ្នែកសេវាកម្មពិសេស' : 'Featured Storefront Hubs'}
       className="mx-auto mt-3 max-w-[1360px] px-3 sm:mt-4 sm:px-6"
     >
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5">
         {cards.map((card) => (
           <button
             key={card.id}
