@@ -566,6 +566,215 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(orderId);
     }
 
+    // Validation blueprint: Announcement post (admin-authored rich news/promo feed)
+    function isValidAnnouncement(data, postId) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'body',
+          'tag',
+          'pinned',
+          'media',
+          'authorName',
+          'authorPhotoUrl',
+          'authorRole',
+          'likeCount',
+          'commentCount',
+          'shareCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'body',
+          'tag',
+          'pinned',
+          'media',
+          'authorName',
+          'authorPhotoUrl',
+          'authorRole',
+          'likeCount',
+          'commentCount',
+          'shareCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == postId
+        && isValidId(data.id)
+        && data.id.size() >= 6
+        && data.id.size() <= 64
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 180
+        && data.body is string
+        && data.body.size() <= 20000
+        && data.tag is string
+        && data.tag in ['promo', 'news', 'update', 'guide', 'event']
+        && data.pinned is bool
+        && data.media is list
+        && data.media.size() <= 6
+        && (data.media.size() == 0 || data.media[0] is map)
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 100
+        && data.authorPhotoUrl is string
+        && data.authorPhotoUrl.size() <= 500
+        && data.authorRole is string
+        && data.authorRole == 'owner'
+        && data.likeCount is number
+        && data.likeCount >= 0
+        && data.likeCount <= 10000000
+        && data.commentCount is number
+        && data.commentCount >= 0
+        && data.commentCount <= 1000000
+        && data.shareCount is number
+        && data.shareCount >= 0
+        && data.shareCount <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: Announcement comment (anti-spoofed isOwner flag)
+    function isValidAnnouncementComment(data, postId, commentId) {
+      return data.keys().hasAll([
+          'id',
+          'postId',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'isOwner',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'postId',
+          'authorUid',
+          'authorName',
+          'authorPhotoUrl',
+          'isOwner',
+          'text',
+          'createdAt'
+        ])
+        && data.id is string
+        && data.id == commentId
+        && isValidId(data.id)
+        && data.id.size() >= 6
+        && data.id.size() <= 64
+        && data.postId is string
+        && data.postId == postId
+        && data.authorUid is string
+        && data.authorUid == request.auth.uid
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 80
+        && data.authorPhotoUrl is string
+        && data.authorPhotoUrl.size() <= 500
+        && data.isOwner is bool
+        && data.isOwner == isAdmin()
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 1200
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // Public announcements/news feed authored strictly by verified allowlisted admins.
+    match /announcements/{postId} {
+      allow get: if isValidId(postId) && postId.size() >= 6;
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(postId)
+        && isValidAnnouncement(incoming(), postId)
+        && incoming().likeCount == 0
+        && incoming().commentCount == 0
+        && incoming().shareCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(postId)
+        && isValidAnnouncement(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isAdmin()
+            && incoming().updatedAt == request.time
+            && incoming().likeCount == existing().likeCount
+            && incoming().commentCount == existing().commentCount
+            && incoming().shareCount == existing().shareCount
+          )
+          || (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likeCount'])
+            && (
+              (
+                incoming().likeCount == existing().likeCount + 1
+                && !exists(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
+                && existsAfter(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
+              )
+              || (
+                incoming().likeCount == existing().likeCount - 1
+                && exists(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
+                && !existsAfter(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
+              )
+            )
+          )
+          || (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount'])
+            && (
+              incoming().commentCount == existing().commentCount + 1
+              || incoming().commentCount == existing().commentCount - 1
+            )
+          )
+          || (
+            isSignedIn()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['shareCount'])
+            && incoming().shareCount == existing().shareCount + 1
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(postId);
+
+      // Subcollection: per-user like markers (Master Gate checks parent exists, no listing)
+      match /likes/{userId} {
+        allow get: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/announcements/$(postId))
+          && incoming().keys().hasAll(['userId', 'createdAt'])
+          && incoming().keys().hasOnly(['userId', 'createdAt'])
+          && incoming().userId == userId
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt is timestamp
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
+      }
+
+      // Subcollection: public comments (Master Gate checks parent exists, anti-spoofed isOwner)
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId);
+        allow list: if isValidId(postId);
+        allow create: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && exists(/databases/$(database)/documents/announcements/$(postId))
+          && isValidAnnouncementComment(incoming(), postId, commentId);
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && (existing().authorUid == request.auth.uid || isAdmin());
+      }
+    }
+
     // Owner-only private user profile & wallet balance (PII strictly isolated)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);

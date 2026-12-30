@@ -32,7 +32,6 @@ import {
   OwnerBadge,
   PaymentLogo,
   TelegramLogoSvg,
-  VerifiedBadge,
 } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
@@ -222,10 +221,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       referenceId: depositRefId,
       amount: effectiveAmount,
       currency: 'USD',
+      orderKind: 'wallet_deposit',
       productTitle: 'Sakura Wallet Deposit',
       packageLabel: `${formatUsd(effectiveAmount)} Wallet Top-Up`,
       playerId: user.uid,
       telegramUsername: user.provider === 'telegram' ? user.email : '',
+      buyerEmail: user.provider === 'google' ? user.email : '',
       buyerName: user.displayName,
       quantity: 1,
     };
@@ -321,19 +322,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     ? t.profile.providerGoogle
                     : t.profile.providerTelegram}
                 </span>
-                {isAdmin && <OwnerBadge />}
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 sm:mt-1">
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
                 <h1 className="truncate font-display text-xl font-bold text-[#2A1121] sm:text-2xl dark:text-white">
                   {user.displayName}
                 </h1>
-                {isAdmin && (
-                  <VerifiedBadge
-                    className="h-5 w-5 shrink-0"
-                    tone="blue"
-                    title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
-                  />
-                )}
+                {isAdmin && <OwnerBadge />}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <p className="truncate text-xs text-[#6E455C] dark:text-zinc-300">{user.email}</p>

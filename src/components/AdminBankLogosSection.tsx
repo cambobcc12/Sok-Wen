@@ -26,8 +26,8 @@ function compressBankLogoFile(file: File): Promise<string> {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const maxW = 240;
-        const maxH = 128;
+        const maxW = 320;
+        const maxH = 170;
         const scale = Math.min(1, maxW / Math.max(1, img.width), maxH / Math.max(1, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -37,16 +37,18 @@ function compressBankLogoFile(file: File): Promise<string> {
           reject(new Error('Canvas unavailable'));
           return;
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
         const pngUrl = canvas.toDataURL('image/png');
-        if (pngUrl.length <= 38000) {
+        if (pngUrl.length <= 48000) {
           resolve(pngUrl);
           return;
         }
-        const webpUrl = canvas.toDataURL('image/webp', 0.85);
-        if (webpUrl.length <= 38000) {
+        const webpUrl = canvas.toDataURL('image/webp', 0.9);
+        if (webpUrl.startsWith('data:image/webp') && webpUrl.length <= 48000) {
           resolve(webpUrl);
           return;
         }
@@ -56,13 +58,15 @@ function compressBankLogoFile(file: File): Promise<string> {
         jpgCanvas.height = canvas.height;
         const jCtx = jpgCanvas.getContext('2d');
         if (!jCtx) {
-          resolve(webpUrl.slice(0, 44000));
+          resolve(webpUrl.slice(0, 48000));
           return;
         }
+        jCtx.imageSmoothingEnabled = true;
+        jCtx.imageSmoothingQuality = 'high';
         jCtx.fillStyle = '#FFFFFF';
         jCtx.fillRect(0, 0, jpgCanvas.width, jpgCanvas.height);
         jCtx.drawImage(canvas, 0, 0);
-        resolve(jpgCanvas.toDataURL('image/jpeg', 0.78));
+        resolve(jpgCanvas.toDataURL('image/jpeg', 0.86));
       };
       img.onerror = () => reject(new Error('Image load failed'));
       img.src = String(reader.result);

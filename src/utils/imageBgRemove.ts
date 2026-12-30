@@ -192,11 +192,11 @@ export async function processPackageIconUpload(
   opts?: { removeBg?: boolean; maxSize?: number; tolerance?: number },
 ): Promise<string> {
   const removeBg = opts?.removeBg ?? true;
-  const maxSize = opts?.maxSize ?? 144;
+  const maxSize = opts?.maxSize ?? 256;
   const img = await loadImageFromFile(file);
 
-  // Work at capped resolution for fast edge flood-fill
-  const workMax = 420;
+  // Work at balanced high resolution for crisp anti-aliased edge flood-fill
+  const workMax = 640;
   const scaleWork = Math.min(1, workMax / Math.max(img.width, img.height, 1));
   const w = Math.max(1, Math.round(img.width * scaleWork));
   const h = Math.max(1, Math.round(img.height * scaleWork));
@@ -207,6 +207,8 @@ export async function processPackageIconUpload(
   const wCtx = workCanvas.getContext('2d', { willReadFrequently: true });
   if (!wCtx) throw new Error('Canvas unavailable');
 
+  wCtx.imageSmoothingEnabled = true;
+  wCtx.imageSmoothingQuality = 'high';
   wCtx.drawImage(img, 0, 0, w, h);
 
   let box: BoundingBox = { x: 0, y: 0, width: w, height: h };
@@ -238,9 +240,11 @@ export async function processPackageIconUpload(
   outCanvas.height = outH;
   const oCtx = outCanvas.getContext('2d');
   if (!oCtx) throw new Error('Canvas unavailable');
+  oCtx.imageSmoothingEnabled = true;
+  oCtx.imageSmoothingQuality = 'high';
   oCtx.drawImage(workCanvas, box.x, box.y, box.width, box.height, 0, 0, outW, outH);
 
-  const webp = outCanvas.toDataURL('image/webp', 0.88);
+  const webp = outCanvas.toDataURL('image/webp', 0.92);
   if (webp.startsWith('data:image/webp')) {
     return webp;
   }

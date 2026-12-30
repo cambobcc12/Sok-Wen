@@ -35,6 +35,7 @@ import {
   getEffectiveDiscountPercent,
   getIceBorderTier,
   isBoostProduct,
+  isRobloxProduct,
   normalizeTelegramUsername,
   validateBoostLink,
   validateTopUpForm,
@@ -368,11 +369,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       billingMode === 'fixed_yearly' ||
       Boolean(product.demoDeliveryEmail?.trim() || product.demoDeliveryPassword?.trim()) ||
       proAppNameHint.test(`${product.id} ${product.title} ${product.publisher}`));
+  const isRoblox = !isBoost && !isTelegramProduct && isRobloxProduct(product);
   const supportsNameVerify =
     isTelegramProduct ||
     isBoost ||
+    isRoblox ||
     product.id === 'genshin' ||
-    product.id === 'roblox' ||
     product.id === 'mlbb' ||
     product.id === 'starlight-pass' ||
     product.id === 'free-fire' ||
@@ -561,6 +563,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             productId: product.id,
             playerId: trimmedId,
             serverId: serverId.trim(),
+            artworkVariant: product.artworkVariant,
+            productTitle: product.title,
           }),
         });
         const data = (await res.json()) as {
@@ -599,7 +603,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         }
       }
     },
-    [playerId, serverId, product.id, isKm],
+    [playerId, serverId, product.id, product.artworkVariant, product.title, isKm],
   );
 
   // Automatically verify account names only for products that support name lookup
@@ -623,7 +627,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       ready = check.valid && !check.isInvite;
     } else if (isBoost) {
       ready = false;
-    } else if (product.id === 'roblox') {
+    } else if (isRoblox) {
       ready = /^[a-zA-Z0-9_]{3,20}$/.test(idVal.replace(/^@+/, ''));
     } else if (isTelegramProduct) {
       ready = idVal.replace(/^@+/, '').length >= 4 || /t\.me\//i.test(idVal);
@@ -643,6 +647,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     step,
     supportsNameVerify,
     isBoost,
+    isRoblox,
     boostPlatform,
     isTelegramProduct,
     playerId,
@@ -1260,7 +1265,11 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               ? isKm
                                 ? boostGuide.labelKm
                                 : boostGuide.labelEn
-                              : product.playerIdLabel}
+                              : isRoblox &&
+                                  (!product.playerIdLabel.trim() ||
+                                    product.playerIdLabel.trim() === 'Player ID')
+                                ? 'Roblox Username'
+                                : product.playerIdLabel}
                           </label>
                           {isBoost && boostGuide && (
                             <button
@@ -1341,7 +1350,13 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                               ? isKm
                                 ? boostGuide.placeholderKm
                                 : boostGuide.placeholderEn
-                              : product.playerIdPlaceholder
+                              : isRoblox &&
+                                  (!product.playerIdPlaceholder.trim() ||
+                                    product.playerIdPlaceholder.trim() === '123456789')
+                                ? isKm
+                                  ? 'ឧ. Builderman'
+                                  : 'e.g. Builderman'
+                                : product.playerIdPlaceholder
                           }
                           className={`min-h-[46px] w-full rounded-2xl border px-4 text-sm text-[#2A1121] placeholder:text-[#A47B90] focus:bg-white focus:outline-none focus:ring-2 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-[#1b1b26] ${
                             isBoost && boostLinkCheck && !boostLinkCheck.valid

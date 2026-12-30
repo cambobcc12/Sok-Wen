@@ -33,13 +33,18 @@ import {
 } from './server/tonConfig.ts';
 import {
   containsSpamUrl,
+  detectAttackPattern,
   DuplicateOrderGuard,
   hasHoneypotTrap,
+  hasPrototypePollutionKey,
   isAllowedSameOriginRequest,
   isSuspiciousReviewContent,
+  isWalletDepositDraft,
+  sanitizeClientIp,
   sanitizeOrderText,
   SecurityEventLog,
   SlidingWindowLimiter,
+  TelegramSecurityAlertCooldown,
   trimEntriesPreservingProtected,
   validateOrderPricing,
 } from './server/orderSecurity.ts';
@@ -488,11 +493,36 @@ async function verifyRoblox(rawUsername: string): Promise<VerifyResponse> {
       };
     }
 
+    let avatarUrl: string | undefined;
+    try {
+      const thumbRes = await fetch(
+        `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${encodeURIComponent(
+          String(match.id),
+        )}&size=150x150&format=Png&isCircular=false`,
+        {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(3000),
+        },
+      );
+      if (thumbRes.ok) {
+        const thumbJson = (await thumbRes.json()) as {
+          data?: Array<{ imageUrl?: string; state?: string }>;
+        };
+        const url = thumbJson.data?.[0]?.imageUrl;
+        if (typeof url === 'string' && /^https:\/\//i.test(url)) {
+          avatarUrl = url;
+        }
+      }
+    } catch {
+      // Non-fatal: still return live nickname and ID
+    }
+
     return {
       ok: true,
       live: true,
       nickname: match.displayName,
       extra: `@${match.name} · ID ${match.id}`,
+      avatarUrl,
       source: 'Roblox Live',
       messageKm: 'បានទាញឈ្មោះពិតពី Roblox Official API។',
       messageEn: 'Live nickname verified from Roblox API.',
@@ -960,6 +990,8 @@ const securityLimiter = new SlidingWindowLimiter();
 const duplicateOrderGuard = new DuplicateOrderGuard();
 const duplicatePaymentGuard = new DuplicateOrderGuard();
 const securityEventLog = new SecurityEventLog(120);
+const securityAlertCooldown = new TelegramSecurityAlertCooldown();
+const notifiedDepositRefs = new Set<string>();
 const recentReviewFingerprints = new Set<string>();
 
 let cachedBotUsername: { tokenSuffix: string; username: string; fetchedAt: number } | null = null;
@@ -1152,7 +1184,124 @@ function hydrateTelegramAccountState(account: TelegramAuthAccount): {
 }
 
 function getClientIp(req: express.Request): string {
-  return String(req.ip || req.socket.remoteAddress || 'unknown').slice(0, 80);
+  return sanitizeClientIp(req.ip || req.socket.remoteAddress || 'unknown');
+}
+
+function formatCambodiaTime(date = new Date()): string {
+  try {
+    return date.toLocaleString('en-GB', {
+      timeZone: 'Asia/Phnom_Penh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+  } catch {
+    return date.toISOString();
+  }
+}
+
+const SECURITY_REASON_LABELS: Record<string, string> = {
+  sql_injection: 'ការព្យាយាមវាយប្រហារ SQL Injection',
+  xss_probe: 'ការព្យាយាមចាក់កូដ XSS / Script',
+  path_traversal: 'ការព្យាយាមលួចអានឯកសារ Server (Path Traversal)',
+  ssrf_probe: 'ការព្យាយាមហៅ Internal Network (SSRF)',
+  scanner_probe: 'Bot/Hacker ស្កេនរកឯកសារសម្ងាត់ (.env/.git/wp-admin)',
+  cmd_injection: 'ការព្យាយាមចាក់ពាក្យបញ្ជា Server (Command Injection)',
+  null_byte_probe: 'Null-byte Attack Probe',
+  prototype_pollution: 'ការព្យាយាមវាយប្រហារ Prototype Pollution',
+  honeypot_triggered: 'Bot ស្វ័យប្រវត្តិ (Honeypot Trap)',
+  cross_origin_blocked: 'Cross-Origin / CSRF Request ត្រូវបានបិទ',
+  global_rate_limit: 'សំណើចូលលឿនខុសប្រក្រតី (Global Rate Limit)',
+  global_burst_cap: 'ការវាយប្រហារ Burst Traffic (DDoS Guard)',
+  ip_temp_banned: 'IP ត្រូវបានបិទបណ្តោះអាសន្នដោយសាររំលោភម្តងហើយម្តងទៀត',
+  unauthorized_admin_probe: 'ព្យាយាមចូលទំព័រ/API Admin ដោយគ្មានសិទ្ធិ',
+  invalid_webhook_secret: 'សំណើ Webhook Telegram មាន Secret មិនត្រឹមត្រូវ',
+  auth_wrong_password: 'បញ្ចូលលេខសម្ងាត់ Telegram ខុស',
+  auth_wrong_otp: 'បញ្ចូលកូដ OTP Telegram ខុស',
+  otp_brute_force: 'ព្យាយាមទាយកូដ OTP ច្រើនដងពេក (Brute Force)',
+  unauth_wallet_spoof: 'ព្យាយាមក្លែងបន្លំការបង់លុយកាបូប (Wallet Spoof)',
+  unverified_wallet_tg: 'ព្យាយាមប្រើ Wallet Order មិនបានផ្ទៀងផ្ទាត់',
+  unpaid_khqr_blocked: 'ព្យាយាមដំណើរការ Order ដោយមិនទាន់បង់ KHQR',
+  unpaid_khqr_order: 'ព្យាយាមទិញដោយមិនទាន់បង់ KHQR',
+  manual_mode_flood: 'បាញ់ Order សាកល្បងច្រើនដងពេក',
+  spam_url_blocked: 'តំណ Spam/Phishing ត្រូវបានទប់ស្កាត់',
+};
+
+const IMMEDIATE_ALERT_REASONS = new Set(Object.keys(SECURITY_REASON_LABELS));
+
+function sendSecurityAlertTelegram(opts: {
+  route: string;
+  reason: string;
+  ip: string;
+  userAgent?: string;
+  actor?: string;
+  detail?: string;
+}): void {
+  if (!IMMEDIATE_ALERT_REASONS.has(opts.reason)) return;
+  const { token, chatId, configured } = getTelegramConfig();
+  if (!configured) return;
+
+  const dedupeKey = `${opts.reason}|${opts.route}|${opts.ip}`;
+  if (!securityAlertCooldown.shouldSend(dedupeKey, { cooldownMs: 90 * 1000, maxPerMinute: 12 })) {
+    return;
+  }
+
+  const label = SECURITY_REASON_LABELS[opts.reason] ?? opts.reason;
+  const cleanUa = sanitizeOrderText(opts.userAgent ?? 'unknown', 120) || 'unknown';
+  const cleanRoute = sanitizeOrderText(opts.route, 100);
+  const cleanIp = sanitizeClientIp(opts.ip);
+
+  const lines = [
+    '🚨 <b>ការជូនដំណឹងសុវត្ថិភាព (Security Alert)</b>',
+    '━━━━━━━━━━━━━━━━━━━━',
+    `⚠️ ប្រភេទ៖ <b>${escapeHtml(label)}</b>`,
+    `🛡️ កូដ៖ <code>${escapeHtml(opts.reason)}</code>`,
+    `🌐 IP អ្នកប្រហារ៖ <code>${escapeHtml(cleanIp)}</code>`,
+    `📍 ទីតាំង API/Path៖ <code>${escapeHtml(cleanRoute)}</code>`,
+  ];
+  if (opts.actor) {
+    lines.push(`👤 គណនី/User៖ <code>${escapeHtml(sanitizeOrderText(opts.actor, 100))}</code>`);
+  }
+  if (opts.detail) {
+    lines.push(`📝 ព័ត៌មានបន្ថែម៖ ${escapeHtml(sanitizeOrderText(opts.detail, 140))}`);
+  }
+  lines.push(
+    `💻 ឧបករណ៍៖ <code>${escapeHtml(cleanUa)}</code>`,
+    `🕒 ម៉ោង៖ <code>${escapeHtml(formatCambodiaTime())}</code> (Cambodia)`,
+    '━━━━━━━━━━━━━━━━━━━━',
+    '✅ ប្រព័ន្ធបានទប់ស្កាត់សំណើនេះដោយស្វ័យប្រវត្តិ។',
+  );
+
+  void telegramApiCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: lines.join('\n'),
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+  }).catch(() => {
+    // Never break request handling if Telegram API is temporarily unreachable
+  });
+}
+
+function recordSecurityEventAndAlert(
+  route: string,
+  reason: string,
+  req: express.Request,
+  extra?: { actor?: string; detail?: string },
+): void {
+  const ip = getClientIp(req);
+  securityEventLog.record(route, reason, ip);
+  sendSecurityAlertTelegram({
+    route,
+    reason,
+    ip,
+    userAgent: String(req.headers['user-agent'] ?? ''),
+    actor: extra?.actor,
+    detail: extra?.detail,
+  });
 }
 
 function isIpRateLimited(ip: string, maxRequests = 12, windowMs = 5 * 60 * 1000): boolean {
@@ -1538,8 +1687,17 @@ async function verifyAdminRequest(
   req: express.Request,
 ): Promise<{ ok: true; email: string } | { ok: false; status: number; error: string }> {
   const userCheck = await verifyFirebaseUserToken(req);
-  if (!userCheck.ok) return userCheck;
+  if (!userCheck.ok) {
+    recordSecurityEventAndAlert(req.path || '/api/admin', 'unauthorized_admin_probe', req, {
+      detail: 'Missing or invalid admin token',
+    });
+    return userCheck;
+  }
   if (!userCheck.emailVerified || !ADMIN_ALLOWLIST.has(userCheck.email)) {
+    recordSecurityEventAndAlert(req.path || '/api/admin', 'unauthorized_admin_probe', req, {
+      actor: userCheck.email || userCheck.uid,
+      detail: 'Non-admin account attempted admin route',
+    });
     return { ok: false, status: 403, error: 'Forbidden: verified admin email required' };
   }
   return { ok: true, email: userCheck.email };
@@ -1695,6 +1853,64 @@ async function maybeStartTelegramPolling(): Promise<void> {
 
 const khqrStore = new FileKhqrOrderStore(DATA_DIR);
 
+async function dispatchTelegramForWalletDeposit(opts: {
+  referenceId: string;
+  amountUsd: number;
+  buyerEmail?: string;
+  telegramUsername?: string;
+  buyerName?: string;
+  sourceLabel?: string;
+}): Promise<boolean> {
+  const ref = String(opts.referenceId ?? '').trim();
+  if (ref && notifiedDepositRefs.has(ref)) return false;
+
+  const { token, chatId, configured } = getTelegramConfig();
+  if (!configured) return false;
+
+  const tgHandle = opts.telegramUsername ? extractTelegramHandle(opts.telegramUsername) : null;
+  const cleanEmail = opts.buyerEmail ? sanitizeOrderText(opts.buyerEmail, 120) : '';
+  const cleanName = opts.buyerName ? sanitizeOrderText(opts.buyerName, 100) : '';
+  const displayUser = tgHandle
+    ? `<a href="https://t.me/${encodeURIComponent(tgHandle)}">@${escapeHtml(tgHandle)}</a>${cleanName && cleanName !== `@${tgHandle}` ? ` (${escapeHtml(cleanName)})` : ''}`
+    : escapeHtml(cleanName || 'Sakura Member');
+
+  const lines = [
+    '💰 <b>មានអតិថិជនដាក់លុយចូលកាបូប Sakura!</b>',
+    '━━━━━━━━━━━━━━━━━━━━',
+    `💵 ចំនួនទឹកប្រាក់៖ <b>$${Number(opts.amountUsd).toFixed(2)}</b>`,
+  ];
+  if (cleanEmail) {
+    lines.push(`📧 Gmail៖ <code>${escapeHtml(cleanEmail)}</code>`);
+  }
+  lines.push(`👤 យូស័រណេម៖ ${displayUser}`);
+  if (ref) {
+    lines.push(`🆔 លេខយោង៖ <code>${escapeHtml(ref)}</code>`);
+  }
+  if (opts.sourceLabel) {
+    lines.push(`✅ ស្ថានភាព៖ ${escapeHtml(opts.sourceLabel)}`);
+  }
+  lines.push(
+    `🕒 ម៉ោង៖ <code>${escapeHtml(formatCambodiaTime())}</code> (Cambodia)`,
+    '━━━━━━━━━━━━━━━━━━━━',
+  );
+
+  const tgRes = await telegramApiCall(token, 'sendMessage', {
+    chat_id: chatId,
+    text: lines.join('\n'),
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
+  });
+
+  if (tgRes.ok && ref) {
+    notifiedDepositRefs.add(ref);
+    if (notifiedDepositRefs.size > 3000) {
+      const oldest = notifiedDepositRefs.values().next().value;
+      if (oldest) notifiedDepositRefs.delete(oldest);
+    }
+  }
+  return Boolean(tgRes.ok);
+}
+
 async function dispatchTelegramForOrder(record: StoredOrderStatus): Promise<boolean> {
   const { token, chatId, configured } = getTelegramConfig();
   if (!configured) return false;
@@ -1737,6 +1953,19 @@ async function startServer() {
     next();
   });
 
+  // Global scanner-path & URL attack probe guard (blocks /.env, /.git, ../, XSS, SQLi in URLs)
+  app.use((req, res, next) => {
+    const urlProbe = detectAttackPattern(req.originalUrl || req.url || '', {
+      checkScannerPath: true,
+    });
+    if (urlProbe) {
+      recordSecurityEventAndAlert(req.path || '/', urlProbe, req);
+      res.status(403).json({ ok: false, error: 'Forbidden request.' });
+      return;
+    }
+    next();
+  });
+
   // Global API ceiling rate limiter + Same-Origin guard for state-changing POSTs
   app.use('/api', (req, res, next) => {
     if (req.path === '/webhooks/khqrpay' || req.path === '/telegram/webhook') {
@@ -1744,7 +1973,7 @@ async function startServer() {
       return;
     }
     if (isScopedRateLimited('api_global', req, 140, 60 * 1000, { banThreshold: 4, banDurationMs: 5 * 60 * 1000 })) {
-      securityEventLog.record(req.path, 'global_rate_limit', getClientIp(req));
+      recordSecurityEventAndAlert(req.path, 'global_rate_limit', req);
       res.status(429).json({ ok: false, error: 'Too many requests. Please slow down.' });
       return;
     }
@@ -1757,7 +1986,7 @@ async function startServer() {
         isProduction,
       });
       if (!originOk) {
-        securityEventLog.record(req.path, 'cross_origin_blocked', getClientIp(req));
+        recordSecurityEventAndAlert(req.path, 'cross_origin_blocked', req);
         res.status(403).json({ ok: false, error: 'Cross-origin request blocked.' });
         return;
       }
@@ -1774,7 +2003,26 @@ async function startServer() {
       getWebhookSecret: () => getKhqrRuntimeConfig().webhookSecret,
       expectedLivemode: () => getKhqrRuntimeConfig().expectedLivemode,
       onOrderPaid: async (paidOrder, payment) => {
-        // Trigger Telegram fulfillment notification in background ONLY after verified payment.completed
+        // Trigger Telegram alert ONLY after verified payment.completed
+        const isWalletDeposit = isWalletDepositDraft({
+          referenceId: paidOrder.referenceId,
+          orderKind: paidOrder.orderKind,
+          productTitle: paidOrder.productTitle,
+        });
+        if (isWalletDeposit) {
+          await dispatchTelegramForWalletDeposit({
+            referenceId: paidOrder.referenceId,
+            amountUsd: Number(paidOrder.expectedAmount),
+            buyerEmail: paidOrder.buyerEmail,
+            telegramUsername: paidOrder.telegramUsername,
+            buyerName: paidOrder.buyerName,
+            sourceLabel: `បង់ប្រាក់ផ្ទៀងផ្ទាត់រួចរាល់ (ABA KHQR · ${payment.amount} ${payment.currency}${paidOrder.late ? ' · LATE' : ''})`,
+          }).catch((err) => {
+            console.error('Telegram wallet deposit alert failed:', err);
+          });
+          return;
+        }
+
         const nowIso = new Date().toISOString();
         const existing = orderStore.get(paidOrder.referenceId);
         const tgHandle = extractTelegramHandle(paidOrder.telegramUsername ?? '');
@@ -1807,6 +2055,62 @@ async function startServer() {
 
   app.use(express.json({ limit: '64kb' }));
 
+  // Handle malformed JSON safely without leaking stack traces
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (err instanceof SyntaxError && 'body' in (err as object)) {
+      res.status(400).json({ ok: false, error: 'Invalid JSON payload.' });
+      return;
+    }
+    next(err);
+  });
+
+  // Prototype-pollution & payload attack-pattern firewall on JSON /api requests
+  app.use('/api', (req, res, next) => {
+    if (req.path === '/webhooks/khqrpay' || req.path === '/telegram/webhook') {
+      next();
+      return;
+    }
+    if (req.body && typeof req.body === 'object') {
+      if (hasPrototypePollutionKey(req.body)) {
+        recordSecurityEventAndAlert(req.path, 'prototype_pollution', req);
+        res.status(400).json({ ok: false, error: 'Forbidden payload structure.' });
+        return;
+      }
+      // Inspect non-password string fields for XSS/SQLi/SSRF/command injection probes
+      const scanFields = (obj: unknown, depth = 0): string | null => {
+        if (depth > 4 || !obj || typeof obj !== 'object') return null;
+        if (Array.isArray(obj)) {
+          for (const item of obj.slice(0, 20)) {
+            const hit = scanFields(item, depth + 1);
+            if (hit) return hit;
+          }
+          return null;
+        }
+        for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+          if (/password|token|secret|signature|qrString/i.test(k)) continue;
+          if (typeof v === 'string') {
+            const hit = detectAttackPattern(v);
+            if (hit) return `${hit} (field: ${k})`;
+          } else if (v && typeof v === 'object') {
+            const hit = scanFields(v, depth + 1);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      };
+      const payloadHit = scanFields(req.body);
+      if (payloadHit) {
+        const reasonCode = payloadHit.split(' ')[0];
+        recordSecurityEventAndAlert(req.path, reasonCode, req, {
+          detail: payloadHit,
+        });
+        res.status(400).json({ ok: false, error: 'Suspicious input blocked by security shield.' });
+        return;
+      }
+    }
+    next();
+  });
+
   app.post('/api/verify-account', async (req, res) => {
     if (isScopedRateLimited('verify_account', req, 25, 60 * 1000)) {
       res.status(429).json({
@@ -1823,10 +2127,14 @@ async function startServer() {
         productId?: string;
         playerId?: string;
         serverId?: string;
+        artworkVariant?: string;
+        productTitle?: string;
       };
-      const productId = String(body.productId ?? '').trim().toLowerCase();
-      const playerId = String(body.playerId ?? '').trim();
-      const serverId = String(body.serverId ?? '').trim();
+      const productId = String(body.productId ?? '').trim().toLowerCase().slice(0, 120);
+      const playerId = String(body.playerId ?? '').trim().slice(0, 200);
+      const serverId = String(body.serverId ?? '').trim().slice(0, 60);
+      const artworkVariant = String(body.artworkVariant ?? '').trim().toLowerCase().slice(0, 40);
+      const productTitle = String(body.productTitle ?? '').trim().slice(0, 140);
 
       if (!playerId) {
         res.status(400).json({
@@ -1850,7 +2158,11 @@ async function startServer() {
         return;
       }
 
-      if (productId === 'roblox') {
+      if (
+        productId === 'roblox' ||
+        artworkVariant === 'roblox' ||
+        /\b(roblox|robux)\b/i.test(`${productId} ${productTitle}`)
+      ) {
         res.json(await verifyRoblox(playerId));
         return;
       }
@@ -1972,7 +2284,7 @@ async function startServer() {
     // 1. Silent honeypot trap for automated bots
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (hasHoneypotTrap(body)) {
-      securityEventLog.record('/api/telegram/notify-order', 'honeypot_triggered', ip);
+      recordSecurityEventAndAlert('/api/telegram/notify-order', 'honeypot_triggered', req);
       res.status(400).json({ ok: false, sent: false, error: 'Invalid order submission' });
       return;
     }
@@ -1983,7 +2295,7 @@ async function startServer() {
       windowMs: 60 * 1000,
     });
     if (!globalCheck.allowed) {
-      securityEventLog.record('/api/telegram/notify-order', 'global_burst_cap', ip);
+      recordSecurityEventAndAlert('/api/telegram/notify-order', 'global_burst_cap', req);
       res.setHeader('Retry-After', String(globalCheck.retryAfterSec));
       res.status(429).json({ ok: false, sent: false, error: 'System busy. Please wait a moment.' });
       return;
@@ -1997,10 +2309,10 @@ async function startServer() {
       banDurationMs: 15 * 60 * 1000,
     });
     if (!ipCheck.allowed) {
-      securityEventLog.record(
+      recordSecurityEventAndAlert(
         '/api/telegram/notify-order',
         ipCheck.banned ? 'ip_temp_banned' : 'rate_limited_ip',
-        ip,
+        req,
       );
       res.setHeader('Retry-After', String(ipCheck.retryAfterSec));
       res.status(429).json({
@@ -2047,7 +2359,9 @@ async function startServer() {
       }
 
       if (containsSpamUrl(productTitle) || containsSpamUrl(packageLabel) || containsSpamUrl(buyerName ?? '')) {
-        securityEventLog.record('/api/telegram/notify-order', 'spam_url_blocked', ip);
+        recordSecurityEventAndAlert('/api/telegram/notify-order', 'spam_url_blocked', req, {
+          actor: tgHandle ? `@${tgHandle}` : undefined,
+        });
         res.status(400).json({ ok: false, sent: false, error: 'Invalid order text' });
         return;
       }
@@ -2112,7 +2426,9 @@ async function startServer() {
             (o) => o.id === id && o.paymentMethod === 'wallet' && o.status === 'confirmed',
           );
           if (!matchedOrder) {
-            securityEventLog.record('/api/telegram/notify-order', 'unverified_wallet_tg', ip);
+            recordSecurityEventAndAlert('/api/telegram/notify-order', 'unverified_wallet_tg', req, {
+              actor: `@${tgAuth.username}`,
+            });
             res.status(403).json({
               ok: false,
               sent: false,
@@ -2126,7 +2442,9 @@ async function startServer() {
         } else {
           const fbAuth = await verifyFirebaseUserToken(req);
           if (!fbAuth.ok) {
-            securityEventLog.record('/api/telegram/notify-order', 'unauth_wallet_spoof', ip);
+            recordSecurityEventAndAlert('/api/telegram/notify-order', 'unauth_wallet_spoof', req, {
+              actor: tgHandle ? `@${tgHandle}` : undefined,
+            });
             res.status(401).json({
               ok: false,
               sent: false,
@@ -2155,7 +2473,10 @@ async function startServer() {
         if (khqrCfg.configured) {
           const paidRecord = khqrStore.getOrderByReference(id);
           if (!paidRecord || paidRecord.status !== 'paid') {
-            securityEventLog.record('/api/telegram/notify-order', 'unpaid_khqr_blocked', ip);
+            recordSecurityEventAndAlert('/api/telegram/notify-order', 'unpaid_khqr_blocked', req, {
+              actor: tgHandle ? `@${tgHandle}` : undefined,
+              detail: `Ref: ${id}`,
+            });
             res.status(402).json({
               ok: false,
               sent: false,
@@ -2175,7 +2496,7 @@ async function startServer() {
             banDurationMs: 20 * 60 * 1000,
           });
           if (!manualCheck.allowed) {
-            securityEventLog.record('/api/telegram/notify-order', 'manual_mode_flood', ip);
+            recordSecurityEventAndAlert('/api/telegram/notify-order', 'manual_mode_flood', req);
             res.status(429).json({
               ok: false,
               sent: false,
@@ -2446,7 +2767,7 @@ async function startServer() {
     const ip = getClientIp(req);
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (hasHoneypotTrap(body)) {
-      securityEventLog.record('/api/reviews', 'honeypot_triggered', ip);
+      recordSecurityEventAndAlert('/api/reviews', 'honeypot_triggered', req);
       res.status(400).json({ ok: false, messageKm: 'សំណើមិនត្រឹមត្រូវ។', messageEn: 'Invalid submission.' });
       return;
     }
@@ -2674,6 +2995,9 @@ async function startServer() {
           return;
         }
         if (!verifyPasswordScrypt(password, existingAccount.passwordSalt, existingAccount.passwordHash)) {
+          recordSecurityEventAndAlert('/api/auth/telegram/send-otp', 'auth_wrong_password', req, {
+            actor: `@${normalized}`,
+          });
           res.status(401).json({
             ok: false,
             messageKm: 'លេខសម្ងាត់មិនត្រឹមត្រូវទេ។ សូមពិនិត្យម្តងទៀត។',
@@ -2828,6 +3152,9 @@ async function startServer() {
 
     if (pending.attempts >= 5) {
       tgPendingOtps.delete(normalized);
+      recordSecurityEventAndAlert('/api/auth/telegram/verify', 'otp_brute_force', req, {
+        actor: `@${normalized}`,
+      });
       res.status(429).json({
         ok: false,
         messageKm: 'បញ្ចូលកូដខុសច្រើនដងពេក។ សូមផ្ញើកូដថ្មី។',
@@ -2839,6 +3166,10 @@ async function startServer() {
     const expectedHash = hashOtpCode(normalized, code);
     if (!safeEqualHex(expectedHash, pending.codeHash)) {
       pending.attempts += 1;
+      recordSecurityEventAndAlert('/api/auth/telegram/verify', 'auth_wrong_otp', req, {
+        actor: `@${normalized}`,
+        detail: `Attempt ${pending.attempts}/5`,
+      });
       res.status(401).json({
         ok: false,
         messageKm: `កូដផ្ទៀងផ្ទាត់មិនត្រឹមត្រូវទេ (នៅសល់ ${Math.max(0, 5 - pending.attempts)} ដង)។`,
@@ -3170,6 +3501,13 @@ async function startServer() {
     account.updatedAtIso = new Date().toISOString();
     tgAccounts.set(normalized, account);
     saveTelegramAuthStore();
+    void dispatchTelegramForWalletDeposit({
+      referenceId: tx.id,
+      amountUsd: creditUsd,
+      telegramUsername: `@${normalized}`,
+      buyerName: account.displayName,
+      sourceLabel: `បញ្ចូលដោយ Admin (${authCheck.email})`,
+    }).catch(() => {});
     res.json({ ok: true, username: `@${normalized}`, walletBalanceUsd: nextBalance, transaction: tx });
   });
 
@@ -3203,7 +3541,9 @@ async function startServer() {
     }
     const incoming = (req.body?.order ?? {}) as Partial<StoredUserOrder>;
     if (hasHoneypotTrap((req.body ?? {}) as Record<string, unknown>)) {
-      securityEventLog.record('/api/telegram/order', 'honeypot_triggered', ip);
+      recordSecurityEventAndAlert('/api/telegram/order', 'honeypot_triggered', req, {
+        actor: `@${authCheck.username}`,
+      });
       res.status(400).json({ ok: false, error: 'Invalid order submission' });
       return;
     }
@@ -3268,7 +3608,10 @@ async function startServer() {
     if (paymentMethod !== 'wallet' && khqrCfg.configured) {
       const khqrOrd = khqrStore.getOrderByReference(orderId);
       if (!khqrOrd || khqrOrd.status !== 'paid') {
-        securityEventLog.record('/api/telegram/order', 'unpaid_khqr_order', ip);
+        recordSecurityEventAndAlert('/api/telegram/order', 'unpaid_khqr_order', req, {
+          actor: `@${authCheck.username}`,
+          detail: `Ref: ${orderId}`,
+        });
         res.status(402).json({ ok: false, error: 'Verified KHQR payment is required before recording this order.' });
         return;
       }
@@ -3357,6 +3700,7 @@ async function startServer() {
     try {
       const incomingSecret = String(req.headers['x-telegram-bot-api-secret-token'] ?? '');
       if (!incomingSecret || !safeEqualText(incomingSecret, WEBHOOK_SECRET)) {
+        recordSecurityEventAndAlert('/api/telegram/webhook', 'invalid_webhook_secret', req);
         res.status(401).json({ ok: false });
         return;
       }
@@ -3550,7 +3894,7 @@ async function startServer() {
     const ip = getClientIp(req);
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (hasHoneypotTrap(body)) {
-      securityEventLog.record('/api/khqrpay/create-payment', 'honeypot_triggered', ip);
+      recordSecurityEventAndAlert('/api/khqrpay/create-payment', 'honeypot_triggered', req);
       res.status(400).json({ ok: false, code: 'invalid_request', error: 'Invalid payment request.' });
       return;
     }
@@ -3561,7 +3905,7 @@ async function startServer() {
       windowMs: 60 * 1000,
     });
     if (!globalPayLimit.allowed) {
-      securityEventLog.record('/api/khqrpay/create-payment', 'global_burst_cap', ip);
+      recordSecurityEventAndAlert('/api/khqrpay/create-payment', 'global_burst_cap', req);
       res.setHeader('Retry-After', String(globalPayLimit.retryAfterSec));
       res.status(429).json({
         ok: false,
@@ -3680,8 +4024,14 @@ async function startServer() {
             : undefined,
           verifiedName: body.verifiedName ? sanitizeOrderText(body.verifiedName, 80) : undefined,
           buyerName: body.buyerName ? sanitizeOrderText(body.buyerName, 100) : undefined,
+          buyerEmail:
+            typeof body.buyerEmail === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.buyerEmail.trim())
+              ? sanitizeOrderText(body.buyerEmail.trim().toLowerCase(), 120)
+              : undefined,
+          orderKind: body.orderKind === 'wallet_deposit' ? 'wallet_deposit' : 'topup',
           quantity: safeQty,
           metadata: {
+            kind: body.orderKind === 'wallet_deposit' ? 'wallet_deposit' : 'topup',
             product: String(safeProduct ?? '').slice(0, 80),
             tg: String(body.telegramUsername ?? '').slice(0, 40),
           },
@@ -3818,6 +4168,8 @@ async function startServer() {
         telegramWebhookSecretConfigured: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim()),
         khqrWebhookSecretConfigured: khqrCfg.webhookSecretConfigured,
         telegramBotConfigured: tgCfg.configured,
+        realtimeTelegramSecurityAlertsActive: tgCfg.configured,
+        payloadFirewallActive: true,
         activeTempBans: securityLimiter.activeBanCount(),
       },
       blocked: securityEventLog.snapshot(),

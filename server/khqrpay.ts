@@ -60,6 +60,8 @@ export interface KhqrOrderRecord {
   telegramUsername?: string;
   verifiedName?: string;
   buyerName?: string;
+  buyerEmail?: string;
+  orderKind?: 'wallet_deposit' | 'topup';
   quantity?: number;
   fulfillmentQueued?: boolean;
   createdAtIso: string;
@@ -207,6 +209,8 @@ export interface CreateOrderPaymentInput {
   telegramUsername?: string;
   verifiedName?: string;
   buyerName?: string;
+  buyerEmail?: string;
+  orderKind?: 'wallet_deposit' | 'topup';
   quantity?: number;
 }
 
@@ -320,6 +324,8 @@ export async function createOrderKhqrPayment(
     telegramUsername: input.telegramUsername,
     verifiedName: input.verifiedName,
     buyerName: input.buyerName,
+    buyerEmail: input.buyerEmail,
+    orderKind: input.orderKind,
     quantity: input.quantity ?? 1,
     fulfillmentQueued: false,
     createdAtIso: nowIso,

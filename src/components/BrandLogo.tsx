@@ -226,9 +226,28 @@ export const VerifiedBadge: React.FC<{
  */
 export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' }) => (
   <span
-    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#F59E0B] via-[#EC4899] to-[#8B5CF6] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_2px_10px_-2px_rgba(236,72,153,0.55)] ${className}`}
+    data-testid="owner-badge"
+    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#9333EA] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_3px_10px_-3px_rgba(217,119,6,0.58)] ring-1 ring-white/40 ${className}`}
   >
-    <VerifiedBadge className="h-3.5 w-3.5" tone="blue" title="Verified Owner" />
+    <svg
+      viewBox="0 0 24 24"
+      className="h-3.5 w-3.5 shrink-0"
+      role="img"
+      aria-label="Verified Owner"
+    >
+      <path
+        fill="#FFFFFF"
+        d="M12 1.6l2.2 1.85 2.86-.24 1.07 2.67 2.58 1.24-.35 2.85 1.64 2.35-1.64 2.35.35 2.85-2.58 1.24-1.07 2.67-2.86-.24L12 22.4l-2.2-1.85-2.86.24-1.07-2.67-2.58-1.24.35-2.85L2 12l1.64-2.35-.35-2.85 2.58-1.24L6.94 2.89l2.86.24L12 1.6z"
+      />
+      <path
+        d="M8.3 12.2l2.45 2.55 5.15-5.3"
+        fill="none"
+        stroke="#D97706"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
     <span>OWNER</span>
   </span>
 );

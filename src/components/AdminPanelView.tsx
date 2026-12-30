@@ -12,6 +12,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Megaphone,
   Package,
   Pencil,
   Plus,
@@ -37,6 +38,7 @@ import {
   DEFAULT_PROMO_CODES,
   formatUsd,
   getIceBorderTier,
+  isRobloxProduct,
   type BillingMode,
   type OrderRecord,
   type OrderStatus,
@@ -71,6 +73,7 @@ interface AdminPanelViewProps {
   onDeleteProduct: (product: ProductItem) => Promise<void>;
   onSaveSiteConfig: (next: SiteConfig) => Promise<boolean>;
   onResetDefaults: () => Promise<void>;
+  onOpenAnnouncements?: () => void;
 }
 
 interface TelegramStatusInfo {
@@ -143,27 +146,75 @@ interface KhqrStatusInfo {
 
 type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'integrations';
 
-/** Compress an uploaded image file to a compact JPEG data URL suitable for Firestore docs (<150KB). */
-function compressImageFile(file: File, maxWidth: number, quality = 0.72): Promise<string> {
+interface CompressImageOptions {
+  maxWidth: number;
+  quality?: number;
+  maxBytes: number;
+}
+
+/**
+ * Optimize an uploaded image to a sharp HD WebP (or original bytes when already compact),
+ * keeping high-quality canvas smoothing and fitting safely within Firestore size caps.
+ */
+function compressImageFile(file: File, options: CompressImageOptions): Promise<string> {
+  const { maxWidth, quality = 0.9, maxBytes } = options;
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
+      const originalDataUrl = String(reader.result);
       const img = new Image();
       img.onload = () => {
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
+        const safeOriginalType =
+          file.type === 'image/webp' || file.type === 'image/png' || file.type === 'image/jpeg';
+        if (safeOriginalType && img.width <= maxWidth && originalDataUrl.length <= maxBytes) {
+          resolve(originalDataUrl);
           return;
         }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
+
+        const scaleBase = img.width > maxWidth ? maxWidth / img.width : 1;
+        const testCanvas = document.createElement('canvas');
+        const supportsWebp = testCanvas.toDataURL('image/webp').startsWith('data:image/webp');
+        const outputMime = supportsWebp ? 'image/webp' : 'image/jpeg';
+
+        const renderAt = (targetW: number, q: number): string => {
+          const ratio = targetW / Math.max(1, img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(targetW));
+          canvas.height = Math.max(1, Math.round(img.height * ratio));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return originalDataUrl;
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          if (outputMime === 'image/jpeg') {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL(outputMime, q);
+        };
+
+        const qualitySteps = Array.from(
+          new Set([quality, 0.86, 0.82, 0.78, 0.72, 0.65].filter((q) => q <= quality)),
+        );
+        let targetWidth = Math.max(1, Math.round(img.width * scaleBase));
+        let best = originalDataUrl;
+
+        for (let pass = 0; pass < 4; pass += 1) {
+          for (const q of qualitySteps) {
+            const candidate = renderAt(targetWidth, q);
+            best = candidate;
+            if (candidate.length <= maxBytes) {
+              resolve(candidate);
+              return;
+            }
+          }
+          targetWidth = Math.max(360, Math.round(targetWidth * 0.85));
+        }
+
+        resolve(best);
       };
       img.onerror = () => reject(new Error('Image load failed'));
-      img.src = String(reader.result);
+      img.src = originalDataUrl;
     };
     reader.onerror = () => reject(new Error('File read failed'));
     reader.readAsDataURL(file);
@@ -207,6 +258,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onDeleteProduct,
   onSaveSiteConfig,
   onResetDefaults,
+  onOpenAnnouncements,
 }) => {
   const isKm = t.nav.home === 'ទំព័រដើម';
   const [tab, setTab] = useState<AdminTab>('products');
@@ -600,7 +652,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     if (!file || !editing) return;
     setUploadingId('product');
     try {
-      const dataUrl = await compressImageFile(file, 420, 0.72);
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 1080,
+        quality: 0.9,
+        maxBytes: 310000,
+      });
       setEditing((prev) => (prev ? { ...prev, imageUrl: dataUrl } : prev));
     } finally {
       setUploadingId(null);
@@ -616,7 +672,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     if (!file) return;
     setUploadingId(bannerId);
     try {
-      const dataUrl = await compressImageFile(file, 860, 0.7);
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 1440,
+        quality: 0.88,
+        maxBytes: 185000,
+      });
       setDraftSite((prev) => ({
         ...prev,
         heroBanners: prev.heroBanners.map((b) =>
@@ -692,7 +752,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     try {
       const transparentDataUrl = await processPackageIconUpload(file, {
         removeBg: true,
-        maxSize: 144,
+        maxSize: 256,
         tolerance: 40,
       });
       if (transparentDataUrl.length > 115000) {
@@ -814,6 +874,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <span>{label}</span>
               </button>
             ))}
+            {onOpenAnnouncements && (
+              <button
+                type="button"
+                onClick={onOpenAnnouncements}
+                className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold whitespace-nowrap text-[#7D1844] transition-all hover:border-[#E59CB9] hover:bg-white"
+              >
+                <Megaphone className="h-4 w-4 shrink-0 text-[#D81B68]" />
+                <span>{isKm ? 'ផ្សព្វផ្សាយ' : 'News'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -933,12 +1003,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </label>
                   <select
                     value={editing.artworkVariant}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextVariant = e.target.value as ProductItem['artworkVariant'];
+                      if (nextVariant === 'roblox') {
+                        const isDefaultLabel =
+                          !editing.playerIdLabel.trim() ||
+                          editing.playerIdLabel.trim() === 'Player ID';
+                        const isDefaultPlaceholder =
+                          !editing.playerIdPlaceholder.trim() ||
+                          editing.playerIdPlaceholder.trim() === '123456789';
+                        setEditing({
+                          ...editing,
+                          artworkVariant: nextVariant,
+                          needsServerId: false,
+                          playerIdLabel: isDefaultLabel ? 'Roblox Username' : editing.playerIdLabel,
+                          playerIdPlaceholder: isDefaultPlaceholder
+                            ? 'ឧ. Builderman'
+                            : editing.playerIdPlaceholder,
+                        });
+                        return;
+                      }
                       setEditing({
                         ...editing,
-                        artworkVariant: e.target.value as ProductItem['artworkVariant'],
-                      })
-                    }
+                        artworkVariant: nextVariant,
+                      });
+                    }}
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
                   >
                     <option value="moba">{isKm ? 'ហ្គេម MOBA / ប្រយុទ្ធ' : 'MOBA / Arena'}</option>
@@ -1072,6 +1161,47 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <span>{isKm ? 'ត្រូវការ Server / Zone ID' : 'Requires Server / Zone ID'}</span>
                   </label>
                 </div>
+
+                {isRobloxProduct(editing) ? (
+                  <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-3.5 py-2.5 text-xs text-[#166534]">
+                    <div className="flex items-center gap-2 font-bold">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#16A34A]" />
+                      <span>
+                        {isKm
+                          ? 'បើកការផ្ទៀងផ្ទាត់ឈ្មោះ Roblox Username ស្វ័យប្រវត្តិ (Live + រូប Avatar)'
+                          : 'Live Roblox Username verification enabled (Display Name + Avatar)'}
+                      </span>
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-[#15803D]">
+                      {editing.playerIdLabel || 'Roblox Username'}
+                    </span>
+                  </div>
+                ) : (
+                  editing.category === 'games' && (
+                    <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F3D0E0] bg-[#FFF8FB] px-3.5 py-2 text-[11px] text-[#6E455C]">
+                      <span>
+                        {isKm
+                          ? 'ប្រសិនបើទំនិញនេះជា Roblox សូមជ្រើសស្ទីលរូបភាព "Roblox" ដើម្បីបើកការផ្ទៀងផ្ទាត់ Username ស្វ័យប្រវត្តិ។'
+                          : 'For Roblox items, choose Artwork Style "Roblox" to enable live username verification.'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditing({
+                            ...editing,
+                            artworkVariant: 'roblox',
+                            needsServerId: false,
+                            playerIdLabel: 'Roblox Username',
+                            playerIdPlaceholder: 'ឧ. Builderman',
+                          })
+                        }
+                        className="btn-hd-secondary cursor-pointer rounded-xl px-3 py-1 text-[11px] font-bold text-[#7D1844]"
+                      >
+                        {isKm ? 'បើក Roblox Verify' : 'Enable Roblox Verify'}
+                      </button>
+                    </div>
+                  )
+                )}
 
                 {(editing.category === 'pro_apps' ||
                   editing.billingMode === 'monthly' ||
@@ -1478,6 +1608,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 {isKm ? 'បន្ថែមផ្ទាំងថ្មី' : 'Add Banner'}
               </button>
             </div>
+
+            {draftSite.heroBanners.reduce((sum, b) => sum + (b.imageUrl?.length ?? 0), 0) > 820000 && (
+              <div className="mb-4 flex items-center gap-2 rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-2.5 text-xs font-semibold text-[#92400E]">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-[#D97706]" />
+                <span>
+                  {isKm
+                    ? 'ទំហំរូបភាពបដាសរុបជិតពេញដែនកំណត់រក្សាទុក (1MB)។ បើរក្សាទុកមិនជាប់ សូមលុបបដាចាស់ៗខ្លះ។'
+                    : 'Total banner image size is nearing the 1MB save limit. Remove unused banners if saving fails.'}
+                </span>
+              </div>
+            )}
 
             <div className="space-y-4">
               {draftSite.heroBanners.map((b) => (

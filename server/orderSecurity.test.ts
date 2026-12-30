@@ -2,13 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   containsSpamUrl,
+  detectAttackPattern,
   DuplicateOrderGuard,
   hasHoneypotTrap,
+  hasPrototypePollutionKey,
   isAllowedSameOriginRequest,
   isSuspiciousReviewContent,
+  isWalletDepositDraft,
+  sanitizeClientIp,
   sanitizeOrderText,
   SecurityEventLog,
   SlidingWindowLimiter,
+  TelegramSecurityAlertCooldown,
   trimEntriesPreservingProtected,
   validateOrderPricing,
 } from './orderSecurity.ts';
@@ -197,3 +202,52 @@ test('SecurityEventLog hashes IP and caps event history', () => {
   assert.equal(snap.recentEvents.length, 3);
   assert.ok(!JSON.stringify(snap).includes('203.0.113.10'));
 });
+
+test('sanitizeClientIp strips IPv6-mapped prefix and control characters', () => {
+  assert.equal(sanitizeClientIp('::ffff:203.0.113.42'), '203.0.113.42');
+  assert.equal(sanitizeClientIp('  198.51.100.5\n\t '), '198.51.100.5');
+  assert.equal(sanitizeClientIp(''), 'unknown');
+});
+
+test('hasPrototypePollutionKey detects dangerous keys and deep nesting', () => {
+  const polluted = JSON.parse('{"__proto__":{"isAdmin":true}}') as unknown;
+  assert.equal(hasPrototypePollutionKey(polluted), true);
+  assert.equal(hasPrototypePollutionKey({ safe: { nested: { constructor: {} } } }), true);
+  assert.equal(hasPrototypePollutionKey({ name: 'Sakura', amount: 10 }), false);
+});
+
+test('detectAttackPattern catches high-confidence probes without false positives', () => {
+  assert.equal(detectAttackPattern('/.env', { checkScannerPath: true }), 'scanner_probe');
+  assert.equal(detectAttackPattern('/wp-admin/index.php', { checkScannerPath: true }), 'scanner_probe');
+  assert.equal(detectAttackPattern('/api/orders?id=../../etc/passwd'), 'path_traversal');
+  assert.equal(detectAttackPattern('<script>alert(1)</script>'), 'xss_probe');
+  assert.equal(detectAttackPattern("' UNION SELECT * FROM users --"), 'sql_injection');
+  assert.equal(detectAttackPattern('http://169.254.169.254/latest/meta-data/'), 'ssrf_probe');
+  assert.equal(detectAttackPattern('Dara Sok · សួស្តី'), null);
+  assert.equal(detectAttackPattern('swen93562@gmail.com'), null);
+  assert.equal(detectAttackPattern('Mobile Legends: Bang Bang (86 Diamonds)'), null);
+});
+
+test('isWalletDepositDraft strictly separates wallet deposits from game Top-Up orders', () => {
+  assert.equal(isWalletDepositDraft({ orderKind: 'wallet_deposit' }), true);
+  assert.equal(isWalletDepositDraft({ referenceId: 'WAL-173555555-123' }), true);
+  assert.equal(isWalletDepositDraft({ productTitle: 'Sakura Wallet Deposit' }), true);
+  assert.equal(
+    isWalletDepositDraft({ referenceId: 'SK-1234', orderKind: 'topup', productTitle: 'Mobile Legends' }),
+    false,
+  );
+});
+
+test('TelegramSecurityAlertCooldown prevents alert floods while allowing distinct incidents', () => {
+  const cd = new TelegramSecurityAlertCooldown();
+  assert.equal(cd.shouldSend('xss_probe|/api/reviews|1.2.3.4', { cooldownMs: 60_000, maxPerMinute: 3 }, 1000), true);
+  // Same alert within cooldown is suppressed
+  assert.equal(cd.shouldSend('xss_probe|/api/reviews|1.2.3.4', { cooldownMs: 60_000, maxPerMinute: 3 }, 5000), false);
+  // Different IP gets through up to per-minute cap
+  assert.equal(cd.shouldSend('xss_probe|/api/reviews|5.6.7.8', { cooldownMs: 60_000, maxPerMinute: 3 }, 6000), true);
+  assert.equal(cd.shouldSend('sql_injection|/api/test|9.9.9.9', { cooldownMs: 60_000, maxPerMinute: 3 }, 7000), true);
+  assert.equal(cd.shouldSend('scanner_probe|/.env|8.8.8.8', { cooldownMs: 60_000, maxPerMinute: 3 }, 8000), false);
+  // After cooldown expires, same alert can fire again
+  assert.equal(cd.shouldSend('xss_probe|/api/reviews|1.2.3.4', { cooldownMs: 60_000, maxPerMinute: 3 }, 70_000), true);
+});
+

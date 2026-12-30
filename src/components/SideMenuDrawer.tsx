@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ChevronRight, HelpCircle, LogIn, LogOut, Monitor, Moon, ShieldCheck, Sun, Wallet, X } from 'lucide-react';
+import { ChevronRight, HelpCircle, LogIn, LogOut, Megaphone, Monitor, Moon, ShieldCheck, Sun, Wallet, X } from 'lucide-react';
 import { formatUsd, type UserProfileData } from '../utils/storeLogic';
 import type { ThemeMode } from '../utils/platformAnalytics';
 import { SakuraLogoMark } from './BrandLogo';
@@ -39,6 +39,7 @@ interface SideMenuDrawerProps {
   onOpenHistory: () => void;
   onQuickReorder?: () => void;
   onOpenTelegramMarket: () => void;
+  onOpenAnnouncements: () => void;
   onScrollToSection: (id: string) => void;
 }
 
@@ -64,6 +65,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   onOpenHistory,
   onQuickReorder,
   onOpenTelegramMarket,
+  onOpenAnnouncements,
   onScrollToSection,
 }) => {
   useEffect(() => {
@@ -186,6 +188,21 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
               {isKm ? 'មុខងារពិសេស' : 'Quick Actions'}
             </div>
             <div className="space-y-0.5">
+              <button
+                type="button"
+                data-testid="drawer-announcements-btn"
+                onClick={() => runAction(onOpenAnnouncements)}
+                className={rowClass}
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F6] text-[#D81B68] dark:bg-[#2F1625] dark:text-[#FF85B8]">
+                    <Megaphone className="h-4 w-4" />
+                  </span>
+                  <span className="truncate">{isKm ? 'ផ្សព្វផ្សាយ & ព័ត៌មាន' : 'News & Announcements'}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#BDBDBD]" />
+              </button>
+
               <button
                 type="button"
                 data-testid="drawer-spin-btn"

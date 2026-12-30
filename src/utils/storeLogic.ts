@@ -211,6 +211,15 @@ export function isBoostProduct(
   return hay.includes('boost') || hay.includes('ប៊ូស') || hay.includes('បូស');
 }
 
+export function isRobloxProduct(
+  product: Pick<ProductItem, 'id' | 'slug' | 'title' | 'artworkVariant'>,
+): boolean {
+  if (product.id === 'roblox' || product.artworkVariant === 'roblox') {
+    return true;
+  }
+  return /\b(roblox|robux)\b/i.test(`${product.id} ${product.slug} ${product.title}`);
+}
+
 export function detectBoostPlatform(
   product: Pick<ProductItem, 'id' | 'slug' | 'title'>,
 ): BoostPlatform {

@@ -13,7 +13,7 @@ import {
 import { ChevronDown, ChevronUp, CloudCheck, LogIn, Send, Star, Trophy } from 'lucide-react';
 import { IconChatWrite, IconReviewBubble, IconTrophyCup } from './DuolingoIcons';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { OwnerBadge, VerifiedBadge } from './BrandLogo';
+import { OwnerBadge } from './BrandLogo';
 import { SafeAvatar } from './SafeAvatar';
 import { formatUsd } from '../utils/storeLogic';
 import {
@@ -576,10 +576,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                             {rev.author}
                           </span>
                           {rev.isOwner && (
-                            <>
-                              <VerifiedBadge className="h-3.5 w-3.5" tone="blue" title="Verified Owner" />
-                              <OwnerBadge className="px-1.5 py-0 text-[9px]" />
-                            </>
+                            <OwnerBadge className="px-1.5 py-0 text-[9px]" />
                           )}
                         </div>
                         <div className="flex shrink-0 items-center gap-0.5">

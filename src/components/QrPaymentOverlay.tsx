@@ -24,6 +24,8 @@ export interface KhqrOrderDraft {
   telegramUsername: string;
   verifiedName?: string;
   buyerName?: string;
+  buyerEmail?: string;
+  orderKind?: 'wallet_deposit' | 'topup';
   quantity: number;
 }
 

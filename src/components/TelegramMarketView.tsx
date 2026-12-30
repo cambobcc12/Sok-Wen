@@ -1720,7 +1720,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5">
                 {activeCustomGifts.map((gift) => {
                   const hydrated = liveBackdrops[gift.id];
                   const effectiveAnimUrl = hydrated?.fullAnimationUrl ?? gift.animationUrl;
@@ -1845,7 +1845,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
             )}
 
             {giftsLoading ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5">
                 {Array.from({ length: 10 }).map((_, idx) => (
                   <div
                     key={idx}
@@ -1882,7 +1882,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5">
                   {gifts.map((gift) => (
                     <article
                       key={gift.id}

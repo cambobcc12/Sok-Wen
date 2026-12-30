@@ -117,6 +117,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { SideMenuDrawer } from './components/SideMenuDrawer';
 import { MallHighlightStrip } from './components/MallHighlightStrip';
 import { FaqGuideSection } from './components/FaqGuideSection';
+import { AnnouncementsView } from './components/AnnouncementsView';
 import {
   countMallCategories,
   filterMallProducts,
@@ -146,7 +147,7 @@ const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
 const STORAGE_WISHLIST_KEY = 'sakura_wishlist_v1';
 const STORAGE_CLAIMED_COUPONS_KEY = 'sakura_claimed_coupons_v1';
 
-type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'telegram_market';
+type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'telegram_market' | 'announcements';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -513,7 +514,22 @@ export default function App() {
   });
   const t = COPY[locale];
 
-  const [view, setView] = useState<AppView>('store');
+  const [deepLinkPostId, setDeepLinkPostId] = useState<string | null>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('post')?.trim() ?? '';
+      return /^[a-zA-Z0-9_-]{6,64}$/.test(param) ? param : null;
+    } catch {
+      return null;
+    }
+  });
+  const [view, setView] = useState<AppView>(() => {
+    try {
+      const param = new URLSearchParams(window.location.search).get('post')?.trim() ?? '';
+      return /^[a-zA-Z0-9_-]{6,64}$/.test(param) ? 'announcements' : 'store';
+    } catch {
+      return 'store';
+    }
+  });
   const [sharedGiftId] = useState<string | null>(() => {
     try {
       const param = new URLSearchParams(window.location.search).get('gift')?.trim() ?? '';
@@ -2045,7 +2061,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenAnnouncements = (postId?: string | null) => {
+    setDeepLinkPostId(postId ?? null);
+    setView('announcements');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const goHome = () => {
+    setDeepLinkPostId(null);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('post')) {
+        url.searchParams.delete('post');
+        window.history.replaceState({}, '', url.toString());
+      }
+    } catch {
+      // ignore
+    }
     setView('store');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2114,6 +2146,18 @@ export default function App() {
             >
               {t.nav.catalog}
             </a>
+            <button
+              type="button"
+              data-testid="header-announcements-btn"
+              onClick={() => handleOpenAnnouncements(null)}
+              className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+                view === 'announcements'
+                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68] dark:text-[#FF85B8]'
+                  : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
+              }`}
+            >
+              {locale === 'km' ? 'ផ្សព្វផ្សាយ' : 'News'}
+            </button>
             <a
               href="#support"
               onClick={() => {
@@ -2189,7 +2233,7 @@ export default function App() {
                 {isAdmin && (
                   <VerifiedBadge
                     className="h-3.5 w-3.5 shrink-0"
-                    tone="blue"
+                    tone="gold"
                     title={locale === 'km' ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
                   />
                 )}
@@ -2224,6 +2268,19 @@ export default function App() {
 
       {/* Main Dynamic Full-Page Router */}
       <main>
+        {view === 'announcements' && (
+          <AnnouncementsView
+            isKm={locale === 'km'}
+            user={activeUser}
+            isAdmin={isAdmin}
+            initialPostId={deepLinkPostId}
+            onBack={goHome}
+            onOpenLogin={() => setAuthModalOpen(true)}
+            onToast={showToast}
+            onClearInitialPost={() => setDeepLinkPostId(null)}
+          />
+        )}
+
         {view === 'telegram_market' && (
           <TelegramMarketView
             isKm={locale === 'km'}
@@ -2307,6 +2364,7 @@ export default function App() {
             onDeleteProduct={handleDeleteProduct}
             onSaveSiteConfig={handleSaveSiteConfig}
             onResetDefaults={handleResetDefaults}
+            onOpenAnnouncements={() => handleOpenAnnouncements(null)}
           />
         )}
 
@@ -2354,7 +2412,7 @@ export default function App() {
             <section
               id="catalog"
               aria-labelledby="catalog-heading"
-              className="mx-auto max-w-[1360px] px-3 py-7 sm:px-6 sm:py-10"
+              className="mx-auto max-w-[1360px] px-2.5 py-4 sm:px-6 sm:py-10"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -2456,14 +2514,14 @@ export default function App() {
                 </button>
               </div>
 
-              {/* LootBar-style compact square product grid with soft shadows & corner discount badge */}
+              {/* Compact 3-column mobile grid; full spacious grid preserved on tablet/desktop */}
               {!catalogLoaded && products.length === 0 ? (
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {Array.from({ length: 6 }).map((_, idx) => (
                     <div
                       key={idx}
                       aria-hidden="true"
-                      className="h-56 animate-pulse rounded-2xl border border-[#EFEFEF] bg-zinc-100 dark:border-[#242430] dark:bg-[#1B1B24]"
+                      className="h-36 animate-pulse rounded-xl border border-[#EFEFEF] bg-zinc-100 sm:h-56 sm:rounded-2xl dark:border-[#242430] dark:bg-[#1B1B24]"
                     />
                   ))}
                 </div>
@@ -2489,7 +2547,7 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {displayedProducts.map((product) => {
                     const isOut = product.stockStatus === 'out_of_stock';
                     const minPrice = getStartingPrice(product);
@@ -2503,7 +2561,7 @@ export default function App() {
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-2xl`}
+                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-xl sm:rounded-2xl`}
                       >
                         <button
                           type="button"
@@ -2512,13 +2570,13 @@ export default function App() {
                             handleToggleWishlist(product.id, product.title);
                           }}
                           aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`absolute top-2 left-2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 ${
+                          className={`absolute top-1 left-1 z-10 flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 sm:top-2 sm:left-2 sm:h-7 sm:w-7 ${
                             isLiked
                               ? 'border-[#e11d48]/40 bg-white/95 text-[#e11d48]'
                               : 'border-black/10 bg-white/85 text-[#64748b] hover:text-[#e11d48]'
                           }`}
                         >
-                          <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
+                          <Heart className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
                         </button>
                         <button
                           type="button"
@@ -2530,7 +2588,7 @@ export default function App() {
                             <ProductArtwork product={product} muted={isOut} square />
                             {(product.discountPercent ?? 0) > 0 && (
                               <span
-                                className={`absolute top-0 right-0 rounded-bl-xl px-2.5 py-0.5 font-cute text-[11.5px] font-bold text-white shadow-sm ${
+                                className={`absolute top-0 right-0 rounded-bl-lg px-1.5 py-0.5 font-cute text-[9px] font-bold text-white shadow-sm sm:rounded-bl-xl sm:px-2.5 sm:py-0.5 sm:text-[11.5px] ${
                                   iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
                                 }`}
                               >
@@ -2539,18 +2597,18 @@ export default function App() {
                             )}
                           </div>
 
-                          <div className="flex flex-1 flex-col justify-between p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.45em] font-cute text-[13px] font-black leading-[1.32] text-[#222222] break-words sm:text-[13.5px] dark:text-zinc-100">
+                          <div className="flex flex-1 flex-col justify-between p-1.5 sm:p-2.5">
+                            <h3 className="line-clamp-2 min-h-[2.4em] font-cute text-[10.5px] font-black leading-[1.22] text-[#222222] break-words sm:min-h-[2.45em] sm:text-[13.5px] sm:leading-[1.32] dark:text-zinc-100">
                               {product.title}
                             </h3>
 
-                            <div className="mt-2 flex items-center justify-between gap-1 text-[11px]">
-                              <span className="inline-flex items-center gap-1 font-cute font-bold text-[#F59E0B]">
-                                <span aria-hidden="true">★</span>
-                                <span>5.0</span>
-                                <span className="text-[#CBD5E1] dark:text-zinc-600">|</span>
+                            <div className="mt-1 flex items-center justify-between gap-0.5 text-[9px] sm:mt-2 sm:gap-1 sm:text-[11px]">
+                              <span className="inline-flex min-w-0 items-center gap-0.5 font-cute font-bold text-[#F59E0B] sm:gap-1">
+                                <span aria-hidden="true" className="hidden sm:inline">★</span>
+                                <span className="hidden sm:inline">5.0</span>
+                                <span className="hidden text-[#CBD5E1] sm:inline dark:text-zinc-600">|</span>
                                 <span
-                                  className={`truncate font-cute text-[12.5px] font-black tabular-nums ${
+                                  className={`truncate font-cute text-[10.5px] font-black tabular-nums sm:text-[12.5px] ${
                                     isOut ? 'text-[#9B2C4A] dark:text-rose-400' : 'text-[#D81B68] dark:text-[#FF85B8]'
                                   }`}
                                 >
@@ -2560,7 +2618,7 @@ export default function App() {
 
 
                               <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold ${
+                                className={`inline-flex shrink-0 items-center gap-0.5 text-[8.5px] font-bold sm:text-[10px] ${
                                   isOut ? 'text-[#9B2C4A]' : 'text-[#46A302]'
                                 }`}
                               >
@@ -2571,13 +2629,25 @@ export default function App() {
                                     <Bell className="h-2.5 w-2.5" />
                                   )
                                 ) : null}
-                                <span className="truncate">
+                                <span className="hidden truncate sm:inline">
                                   {isOut
                                     ? isNotified
                                       ? t.catalog.notified
                                       : t.catalog.outOfStock
                                     : t.catalog.inStock}
                                 </span>
+                                <span
+                                  className={`inline-block h-1.5 w-1.5 rounded-full sm:hidden ${
+                                    isOut ? 'bg-[#E11D48]' : 'bg-[#22C55E]'
+                                  }`}
+                                  title={
+                                    isOut
+                                      ? isNotified
+                                        ? t.catalog.notified
+                                        : t.catalog.outOfStock
+                                      : t.catalog.inStock
+                                  }
+                                />
                               </span>
                             </div>
                           </div>
@@ -2794,6 +2864,7 @@ export default function App() {
           setView('telegram_market');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onOpenAnnouncements={() => handleOpenAnnouncements(null)}
         onScrollToSection={(id) => {
           if (view !== 'store') {
             setView('store');
@@ -2813,6 +2884,7 @@ export default function App() {
         isSignedIn={Boolean(activeUser)}
         isKm={locale === 'km'}
         onHome={goHome}
+        onOpenAnnouncements={() => handleOpenAnnouncements(null)}
         onOpenTracker={() => setTrackerOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenProfileOrLogin={() => {

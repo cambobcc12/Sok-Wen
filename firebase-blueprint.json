@@ -572,6 +572,156 @@
         "points",
         "createdAt"
       ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Public full-page store news/promo post authored exclusively by allowlisted admins, with AI-safe rich text, media, likes, comments, and shares",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "tag": {
+          "type": "string",
+          "enum": ["promo", "news", "update", "guide", "event"]
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "media": {
+          "type": "array",
+          "description": "Up to 6 image or video media objects"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["owner"]
+        },
+        "likeCount": {
+          "type": "number"
+        },
+        "commentCount": {
+          "type": "number"
+        },
+        "shareCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "body",
+        "tag",
+        "pinned",
+        "media",
+        "authorName",
+        "authorPhotoUrl",
+        "authorRole",
+        "likeCount",
+        "commentCount",
+        "shareCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AnnouncementLike": {
+      "title": "AnnouncementLike",
+      "description": "Per-user atomic heart/like marker for an announcement post",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "AnnouncementComment": {
+      "title": "AnnouncementComment",
+      "description": "Public comment on an announcement post with anti-spoofed isOwner badge",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorPhotoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isOwner": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "authorUid",
+        "authorName",
+        "authorPhotoUrl",
+        "isOwner",
+        "text",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -606,6 +756,18 @@
     "/communityPurchases/{orderId}": {
       "schema": { "$ref": "#/entities/CommunityPurchase" },
       "description": "Public non-PII purchase summaries powering Top Buyers leaderboard and points, atomically linked to users/{uid}/orders/{orderId}"
+    },
+    "/announcements/{postId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Public store announcements/news authored exclusively by allowlisted admins"
+    },
+    "/announcements/{postId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/AnnouncementLike" },
+      "description": "Per-user atomic like marker synced with parent post likeCount"
+    },
+    "/announcements/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/AnnouncementComment" },
+      "description": "Public comments on announcements with anti-spoofed isOwner flag"
     }
   }
 }

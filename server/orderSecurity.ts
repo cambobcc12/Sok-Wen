@@ -432,3 +432,139 @@ export function trimEntriesPreservingProtected<T>(
 
   return entries.filter(([k]) => keepKeys.has(k));
 }
+
+/**
+ * Strips IPv6-mapped IPv4 prefixes (e.g. ::ffff:1.2.3.4) and control characters from client IPs.
+ */
+export function sanitizeClientIp(raw: unknown): string {
+  const cleaned = String(raw ?? 'unknown')
+    .replace(/^::ffff:/i, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, 64);
+  return cleaned || 'unknown';
+}
+
+/**
+ * Detects dangerous prototype-pollution keys anywhere in an untrusted JSON payload.
+ * Also guards against excessively deep nesting (DoS via JSON recursion).
+ */
+export function hasPrototypePollutionKey(value: unknown, depth = 0): boolean {
+  if (depth > 8) return true;
+  if (!value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (hasPrototypePollutionKey(item, depth + 1)) return true;
+    }
+    return false;
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return true;
+    }
+    if (hasPrototypePollutionKey(obj[key], depth + 1)) return true;
+  }
+  return false;
+}
+
+/**
+ * Detects high-confidence cyber-attack probes (SQLi, XSS, path traversal, SSRF,
+ * scanner paths, and command injection) without false-positiving normal Khmer/English text.
+ */
+export function detectAttackPattern(rawInput: string, opts?: { checkScannerPath?: boolean }): string | null {
+  const raw = String(rawInput ?? '').slice(0, 4000);
+  if (!raw) return null;
+
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  const sample = `${raw}\n${decoded}`;
+
+  if (/\0|%00/.test(sample)) {
+    return 'null_byte_probe';
+  }
+  if (opts?.checkScannerPath) {
+    if (/(?:^|\/)(?:\.env|\.git|\.htaccess|\.htpasswd|wp-admin|wp-login\.php|phpmyadmin|xmlrpc\.php|actuator|cgi-bin|shell\.php|config\.php)(?:[/?#]|$)/i.test(sample)) {
+      return 'scanner_probe';
+    }
+  }
+  if (/(?:\.\.\/|\.\.\\|\/etc\/passwd|\/etc\/shadow|windows\\system32|boot\.ini)/i.test(sample)) {
+    return 'path_traversal';
+  }
+  if (/(?:169\.254\.169\.254|metadata\.google\.internal|file:\/\/\/|gopher:\/\/)/i.test(sample)) {
+    return 'ssrf_probe';
+  }
+  if (/(?:<\s*script\b|javascript\s*:|vbscript\s*:|\bon(?:error|load|click|mouseover|focus)\s*=|<\s*iframe\b|document\.cookie)/i.test(sample)) {
+    return 'xss_probe';
+  }
+  if (/(?:\bunion\s+(?:all\s+)?select\b|;\s*drop\s+table\b|;\s*delete\s+from\b|'\s*or\s+['"]?1['"]?\s*=\s*['"]?1\b|\bwaitfor\s+delay\b|\bsleep\s*\(\s*\d+\s*\)|\bxp_cmdshell\b)/i.test(sample)) {
+    return 'sql_injection';
+  }
+  if (/(?:;\s*(?:cat|ls|id|whoami|curl|wget|bash|sh|nc)\s+|`[^`]*(?:cat|id|whoami|curl|wget|sh)[^`]*`|\$\(\s*(?:cat|id|whoami|curl|wget|bash|sh)\b)/i.test(sample)) {
+    return 'cmd_injection';
+  }
+  return null;
+}
+
+/**
+ * Classifies whether a payment/order record is strictly a Sakura Wallet deposit
+ * (as opposed to a game/app/boost Top-Up purchase).
+ */
+export function isWalletDepositDraft(input: {
+  referenceId?: string | null;
+  orderKind?: string | null;
+  productTitle?: string | null;
+}): boolean {
+  if (input.orderKind === 'wallet_deposit') return true;
+  const ref = String(input.referenceId ?? '').trim().toUpperCase();
+  if (ref.startsWith('WAL-')) return true;
+  const title = String(input.productTitle ?? '').trim().toLowerCase();
+  if (title === 'sakura wallet deposit' || title === 'wallet deposit') return true;
+  return false;
+}
+
+/**
+ * Deduplicates and rate-limits outgoing Telegram admin security alerts so attackers
+ * cannot spam or exhaust Telegram Bot API quotas by triggering repeated blocks.
+ */
+export class TelegramSecurityAlertCooldown {
+  private readonly lastByKey = new Map<string, number>();
+  private readonly sentTimestamps: number[] = [];
+
+  shouldSend(
+    key: string,
+    opts?: { cooldownMs?: number; maxPerMinute?: number },
+    nowMs = Date.now(),
+  ): boolean {
+    const cooldownMs = opts?.cooldownMs ?? 90 * 1000;
+    const maxPerMinute = opts?.maxPerMinute ?? 12;
+
+    const cleanKey = key.slice(0, 180);
+    const prev = this.lastByKey.get(cleanKey);
+    if (prev && nowMs - prev < cooldownMs) {
+      return false;
+    }
+
+    while (this.sentTimestamps.length > 0 && nowMs - this.sentTimestamps[0] >= 60 * 1000) {
+      this.sentTimestamps.shift();
+    }
+    if (this.sentTimestamps.length >= maxPerMinute) {
+      return false;
+    }
+
+    this.lastByKey.set(cleanKey, nowMs);
+    this.sentTimestamps.push(nowMs);
+
+    if (this.lastByKey.size > 1000) {
+      for (const [k, ts] of this.lastByKey.entries()) {
+        if (nowMs - ts >= cooldownMs) this.lastByKey.delete(k);
+      }
+    }
+    return true;
+  }
+}
+
