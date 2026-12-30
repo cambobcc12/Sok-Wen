@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Fredoka", "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-sans: "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Fredoka", "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  --font-sans: "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans Khmer", ui-monospace, monospace;
 
   --color-sakura-canvas: #ffffff;
   --color-sakura-surface: #fff5f9;
@@ -24,7 +24,7 @@ html {
   text-size-adjust: 100%;
   background-color: #ffffff;
   color: #3c3c3c;
-  font-family: "Google Sans", "Noto Sans Khmer", system-ui, sans-serif;
+  font-family: "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
 }
 
 body {
@@ -1131,4 +1131,24 @@ html.dark .brand-shimmer-text,
   .brand-logo-glow {
     animation: brandLogoAura 3.4s ease-in-out infinite;
   }
+}
+
+/* Rich AI Content typography: clear regular (400) vs bold (700) Khmer contrast + native color emojis */
+.rich-ai-content {
+  font-family: "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  font-weight: 400;
+  font-synthesis-weight: auto;
+}
+
+.rich-ai-content strong,
+.rich-ai-content b {
+  font-weight: 700;
+}
+
+.rich-ai-content h1,
+.rich-ai-content h2,
+.rich-ai-content h3,
+.rich-ai-content h4 {
+  font-family: "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
+  font-weight: 700;
 }

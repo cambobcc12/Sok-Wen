@@ -18,21 +18,31 @@ import {
 } from 'firebase/firestore';
 import {
   ArrowLeft,
+  Bold,
   Check,
+  Columns2,
   ExternalLink,
   Eye,
+  Heading1,
+  Heading2,
   Heart,
   ImagePlus,
+  Italic,
   Link2,
+  List,
+  ListOrdered,
   Loader2,
   Megaphone,
   MessageCircle,
+  Minus,
   Pencil,
   Pin,
   Play,
   Plus,
+  Quote,
   Send,
   Share2,
+  Sparkles,
   Trash2,
   Video,
   X,
@@ -43,19 +53,24 @@ import {
   ANNOUNCEMENT_TAGS,
   formatAnnouncementTime,
   generateAnnouncementId,
-  generateCommentId,
   getTagMeta,
   isSafeImageUrl,
   parseSafeVideoEmbed,
-  type AnnouncementComment,
   type AnnouncementMedia,
   type AnnouncementPost,
   type AnnouncementTag,
 } from '../utils/announcements';
+import { formatCompactCount } from '../utils/communityPresets';
+import {
+  clipboardHtmlToMarkdown,
+  hasRichClipboardFormatting,
+  looksLikeMarkdown,
+} from '../utils/htmlToMarkdown';
 import type { UserProfileData } from '../utils/storeLogic';
 import { OwnerBadge } from './BrandLogo';
 import { SafeAvatar } from './SafeAvatar';
 import { RichAiContent } from './RichAiContent';
+import { CommentDrawer } from './CommentDrawer';
 
 interface AnnouncementsViewProps {
   isKm: boolean;
@@ -344,11 +359,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [likingId, setLikingId] = useState<string | null>(null);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
-  // Full-page reader comments state
-  const [comments, setComments] = useState<AnnouncementComment[]>([]);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [commentText, setCommentText] = useState('');
-  const [submittingComment, setSubmittingComment] = useState(false);
+  // TikTok-style comment drawer state (works from both feed cards & full-page reader)
+  const [commentDrawerPostId, setCommentDrawerPostId] = useState<string | null>(null);
 
   // Full-page Admin composer state
   const [composerOpen, setComposerOpen] = useState(initialComposerOpen && isAdmin);
@@ -363,7 +375,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [mediaCaptionInput, setMediaCaptionInput] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [savingPost, setSavingPost] = useState(false);
-  const [previewMode, setPreviewMode] = useState(false);
+  const [editorMode, setEditorMode] = useState<'split' | 'edit' | 'preview'>('split');
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [composerError, setComposerError] = useState<string | null>(null);
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -439,44 +452,11 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     [posts, activePostId],
   );
 
-  // Real-time comments for the single currently opened full-page post only
-  useEffect(() => {
-    if (!activePostId) {
-      setComments([]);
-      return;
-    }
-    setCommentsLoading(true);
-    const q = query(
-      collection(db, 'announcements', activePostId, 'comments'),
-      orderBy('createdAt', 'asc'),
-      limit(80),
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list: AnnouncementComment[] = snap.docs.map((d) => {
-          const data = d.data() as Record<string, unknown>;
-          return {
-            id: d.id,
-            postId: activePostId,
-            authorUid: String(data.authorUid ?? ''),
-            authorName: String(data.authorName ?? 'User'),
-            authorPhotoUrl: typeof data.authorPhotoUrl === 'string' ? data.authorPhotoUrl : '',
-            isOwner: Boolean(data.isOwner),
-            text: typeof data.text === 'string' ? data.text : '',
-            createdAtIso: docToIso(data.createdAt),
-          };
-        });
-        setComments(list);
-        setCommentsLoading(false);
-      },
-      (err) => {
-        setCommentsLoading(false);
-        handleFirestoreError(err, OperationType.LIST, `announcements/${activePostId}/comments`);
-      },
-    );
-    return () => unsub();
-  }, [activePostId]);
+  const commentDrawerPost = useMemo(
+    () =>
+      commentDrawerPostId ? posts.find((p) => p.id === commentDrawerPostId) ?? null : null,
+    [posts, commentDrawerPostId],
+  );
 
   const filteredPosts = useMemo(() => {
     if (tagFilter === 'all') return posts;
@@ -519,7 +499,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setImageUrlInput('');
     setVideoUrlInput('');
     setMediaCaptionInput('');
-    setPreviewMode(false);
+    setEditorMode('split');
+    setPasteNotice(null);
     setComposerError(null);
     setActivePostId(null);
     setComposerOpen(true);
@@ -536,7 +517,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     setImageUrlInput('');
     setVideoUrlInput('');
     setMediaCaptionInput('');
-    setPreviewMode(false);
+    setEditorMode('split');
+    setPasteNotice(null);
     setComposerError(null);
     setComposerOpen(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -604,59 +586,6 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       } catch {
         // non-blocking counter increment
       }
-    }
-  };
-
-  const handleSubmitComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activePost) return;
-    const uid = auth.currentUser?.uid;
-    if (!user || !uid) {
-      onToast(isKm ? 'សូមចូលគណនីដើម្បីបញ្ចេញមតិ។' : 'Please sign in to comment.');
-      onOpenLogin();
-      return;
-    }
-    const clean = commentText.trim().slice(0, ANNOUNCEMENT_LIMITS.MAX_COMMENT);
-    if (!clean) return;
-    setSubmittingComment(true);
-    try {
-      const commentId = generateCommentId();
-      const batch = writeBatch(db);
-      const commentRef = doc(db, 'announcements', activePost.id, 'comments', commentId);
-      const postRef = doc(db, 'announcements', activePost.id);
-      batch.set(commentRef, {
-        id: commentId,
-        postId: activePost.id,
-        authorUid: uid,
-        authorName: user.displayName.trim().slice(0, 80) || 'Member',
-        authorPhotoUrl: (user.photoUrl ?? '').trim().slice(0, ANNOUNCEMENT_LIMITS.MAX_AUTHOR_PHOTO),
-        isOwner: isAdmin,
-        text: clean,
-        createdAt: serverTimestamp(),
-      });
-      batch.update(postRef, { commentCount: increment(1) });
-      await batch.commit();
-      setCommentText('');
-      onToast(isKm ? 'បានផ្ញើមតិរួចរាល់!' : 'Comment posted!');
-    } catch (err) {
-      onToast(isKm ? 'មិនអាចផ្ញើមតិបានទេ។ សូមសាកម្តងទៀត។' : 'Could not post comment.');
-      console.error('Comment submit error:', err);
-    } finally {
-      setSubmittingComment(false);
-    }
-  };
-
-  const handleDeleteComment = async (comment: AnnouncementComment) => {
-    if (!activePost) return;
-    try {
-      const batch = writeBatch(db);
-      batch.delete(doc(db, 'announcements', activePost.id, 'comments', comment.id));
-      batch.update(doc(db, 'announcements', activePost.id), { commentCount: increment(-1) });
-      await batch.commit();
-      onToast(isKm ? 'បានលុបមតិ។' : 'Comment deleted.');
-    } catch (err) {
-      onToast(isKm ? 'មិនអាចលុបមតិបានទេ។' : 'Could not delete comment.');
-      console.error('Delete comment error:', err);
     }
   };
 
@@ -765,16 +694,98 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const handleInsertToken = (token: string) => {
     const el = bodyTextareaRef.current;
     if (!el) {
-      setDraftBody((prev) => prev + token);
+      setDraftBody((prev) => (prev + token).slice(0, ANNOUNCEMENT_LIMITS.MAX_BODY));
       return;
     }
     const start = el.selectionStart ?? draftBody.length;
     const end = el.selectionEnd ?? draftBody.length;
-    const next = draftBody.slice(0, start) + token + draftBody.slice(end);
+    const next = (draftBody.slice(0, start) + token + draftBody.slice(end)).slice(
+      0,
+      ANNOUNCEMENT_LIMITS.MAX_BODY,
+    );
     setDraftBody(next);
     window.requestAnimationFrame(() => {
       el.focus();
-      const pos = start + token.length;
+      const pos = Math.min(next.length, start + token.length);
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
+  const handleWrapFormat = (prefix: string, suffix = '', placeholder = '') => {
+    const el = bodyTextareaRef.current;
+    if (!el) {
+      setDraftBody((prev) => `${prev}${prefix}${placeholder}${suffix}`.slice(0, ANNOUNCEMENT_LIMITS.MAX_BODY));
+      return;
+    }
+    const start = el.selectionStart ?? draftBody.length;
+    const end = el.selectionEnd ?? draftBody.length;
+    const selected = draftBody.slice(start, end) || placeholder;
+    const inserted = `${prefix}${selected}${suffix}`;
+    const next = (draftBody.slice(0, start) + inserted + draftBody.slice(end)).slice(
+      0,
+      ANNOUNCEMENT_LIMITS.MAX_BODY,
+    );
+    setDraftBody(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      if (draftBody.slice(start, end)) {
+        const pos = Math.min(next.length, start + inserted.length);
+        el.setSelectionRange(pos, pos);
+      } else {
+        const selStart = start + prefix.length;
+        const selEnd = selStart + selected.length;
+        el.setSelectionRange(selStart, selEnd);
+      }
+    });
+  };
+
+  const handleSmartPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const html = e.clipboardData.getData('text/html');
+    const plain = e.clipboardData.getData('text/plain');
+    let converted = '';
+    let richConverted = false;
+
+    if (html && hasRichClipboardFormatting(html)) {
+      const md = clipboardHtmlToMarkdown(html);
+      if (md) {
+        converted = md;
+        richConverted = true;
+      }
+    }
+
+    if (!converted && plain) {
+      if (looksLikeMarkdown(plain)) {
+        // Keep raw AI Markdown verbatim so headings, bold, tables, emojis & LaTeX render cleanly
+        if (editorMode === 'edit') setEditorMode('split');
+        setPasteNotice(
+          isKm
+            ? 'បានទទួលទម្រង់ AI (ចំណងជើង អក្សរដិត សញ្ញា Emoji និងរូបមន្ត) — មើលលទ្ធផលពិតនៅផ្ទាំង Preview!'
+            : 'AI formatting detected — view the rendered post in the live Preview!',
+        );
+      }
+      return;
+    }
+
+    if (!richConverted || !converted) return;
+
+    e.preventDefault();
+    const el = e.currentTarget;
+    const start = el.selectionStart ?? draftBody.length;
+    const end = el.selectionEnd ?? draftBody.length;
+    const next = (draftBody.slice(0, start) + converted + draftBody.slice(end)).slice(
+      0,
+      ANNOUNCEMENT_LIMITS.MAX_BODY,
+    );
+    setDraftBody(next);
+    if (editorMode === 'edit') setEditorMode('split');
+    setPasteNotice(
+      isKm
+        ? 'បានបម្លែងទម្រង់ពី ChatGPT / AI ដោយរក្សាចំណងជើង អក្សរដិត Emoji និងតារាងរួចរាល់!'
+        : 'Rich formatting from AI converted cleanly (headings, bold, emojis & tables preserved)!',
+    );
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const pos = Math.min(next.length, start + converted.length);
       el.setSelectionRange(pos, pos);
     });
   };
@@ -879,7 +890,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     return (
       <section
         data-testid="announcement-composer"
-        className="mx-auto min-h-[75vh] w-full max-w-4xl px-3 py-5 sm:px-6 sm:py-8"
+        className={`mx-auto min-h-[75vh] w-full px-3 py-5 sm:px-6 sm:py-8 ${
+          editorMode === 'split' ? 'max-w-6xl' : 'max-w-4xl'
+        }`}
       >
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <button
@@ -891,16 +904,53 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <span>{isKm ? 'ត្រឡប់ទៅផ្ទាំងព័ត៌មាន' : 'Back to News'}</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label={isKm ? 'របៀបកែសម្រួល' : 'Editor mode'}
+            className="inline-flex items-center gap-1 rounded-2xl border border-[#EAC0D4] bg-[#FFF8FB] p-1 dark:border-[#303044] dark:bg-[#191924]"
+          >
             <button
               type="button"
-              onClick={() => setPreviewMode((v) => !v)}
-              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-bold ${
-                previewMode ? 'btn-hd-primary text-white' : 'btn-hd-secondary text-[#7D1844]'
+              role="tab"
+              aria-selected={editorMode === 'edit'}
+              onClick={() => setEditorMode('edit')}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
+                editorMode === 'edit'
+                  ? 'bg-[#D81B68] text-white'
+                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
               }`}
             >
-              <Eye className="h-4 w-4 shrink-0" />
-              <span>{previewMode ? (isKm ? 'កំពុងមើលសាក' : 'Previewing') : isKm ? 'មើលសាក (Preview)' : 'Preview'}</span>
+              <Pencil className="h-3.5 w-3.5 shrink-0" />
+              <span>{isKm ? 'កែអត្ថបទ' : 'Edit'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'split'}
+              onClick={() => setEditorMode('split')}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
+                editorMode === 'split'
+                  ? 'bg-[#D81B68] text-white'
+                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{isKm ? 'កែ + មើល' : 'Split'}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'preview'}
+              data-testid="composer-preview-tab"
+              onClick={() => setEditorMode('preview')}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
+                editorMode === 'preview'
+                  ? 'bg-[#D81B68] text-white'
+                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5 shrink-0" />
+              <span>{isKm ? 'មើលពិត' : 'Preview'}</span>
             </button>
           </div>
         </div>
@@ -989,9 +1039,92 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               </span>
             </div>
 
-            {/* Quick insert bar for colored emoji digits, icons & math formulas */}
-            {!previewMode && (
+            {/* Smart paste confirmation banner */}
+            {pasteNotice && (
+              <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-3.5 py-2 text-xs font-bold text-[#15803D] dark:border-emerald-600/40 dark:bg-emerald-950/35 dark:text-emerald-300">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>{pasteNotice}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPasteNotice(null)}
+                  aria-label="Dismiss"
+                  className="shrink-0 cursor-pointer rounded-lg p-0.5 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Formatting + quick insert bar */}
+            {editorMode !== 'preview' && (
               <div className="no-scrollbar mb-2 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#F2D2E0] bg-[#FFF8FB] p-1.5 dark:border-[#2C2C3E] dark:bg-[#1C1C28]">
+                <button
+                  type="button"
+                  title={isKm ? 'អក្សរដិត (Bold)' : 'Bold'}
+                  onClick={() => handleWrapFormat('**', '**', isKm ? 'អក្សរដិត' : 'bold')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Bold className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'អក្សរទ្រេត (Italic)' : 'Italic'}
+                  onClick={() => handleWrapFormat('*', '*', isKm ? 'អក្សរទ្រេត' : 'italic')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Italic className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'ចំណងជើងធំ (H1)' : 'Heading 1'}
+                  onClick={() => handleWrapFormat('\n# ', '', isKm ? 'ចំណងជើង' : 'Heading')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Heading1 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'ចំណងជើងរង (H2)' : 'Heading 2'}
+                  onClick={() => handleWrapFormat('\n## ', '', isKm ? 'ចំណងជើងរង' : 'Subheading')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Heading2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'បញ្ជីចំណុច' : 'Bullet list'}
+                  onClick={() => handleWrapFormat('\n- ', '', isKm ? 'ចំណុចទី ១' : 'Item')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'បញ្ជីលេខ' : 'Numbered list'}
+                  onClick={() => handleWrapFormat('\n1. ', '', isKm ? 'ជំហានទី ១' : 'Step')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <ListOrdered className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'សម្រង់សម្ដី' : 'Quote'}
+                  onClick={() => handleWrapFormat('\n> ', '', isKm ? 'ចំណាំ' : 'Note')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Quote className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title={isKm ? 'បន្ទាត់ខណ្ឌ' : 'Divider line'}
+                  onClick={() => handleInsertToken('\n\n---\n\n')}
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="mx-1 h-4 w-px shrink-0 bg-[#EAC0D4] dark:bg-[#34344A]" />
                 {QUICK_INSERT_TOKENS.map((tk) => (
                   <button
                     key={tk.label}
@@ -1006,36 +1139,71 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               </div>
             )}
 
-            {previewMode ? (
-              <div className="min-h-[240px] rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-4 sm:p-6 dark:border-[#323244] dark:bg-[#14141C]">
-                {draftBody.trim() ? (
-                  <RichAiContent content={draftBody} />
-                ) : (
-                  <p className="text-sm text-[#8E6A7D] dark:text-zinc-500">
-                    {isKm ? 'មិនទាន់មានអត្ថបទសម្រាប់មើលសាកទេ។' : 'Nothing to preview yet.'}
-                  </p>
-                )}
-                {draftMedia.length > 0 && (
-                  <div className="mt-4">
-                    <MediaRenderer media={draftMedia} fullPage />
+            <div className={editorMode === 'split' ? 'grid items-stretch gap-3 lg:grid-cols-2' : ''}>
+              {editorMode !== 'preview' && (
+                <div className="flex min-w-0 flex-col">
+                  {editorMode === 'split' && (
+                    <div className="mb-1 flex items-center justify-between px-1 text-[11px] font-bold text-[#7D566A] dark:text-zinc-400">
+                      <span>{isKm ? 'កន្លែង Paste / កែអត្ថបទ (Markdown / HTML)' : 'Write or Paste from AI'}</span>
+                      <span className="text-[10px] font-semibold opacity-80">
+                        {isKm ? 'សញ្ញា # និង ** បម្លែងស្វ័យប្រវត្តិ' : '# and ** auto-render'}
+                      </span>
+                    </div>
+                  )}
+                  <textarea
+                    ref={bodyTextareaRef}
+                    data-testid="composer-body-textarea"
+                    rows={editorMode === 'split' ? 14 : 11}
+                    maxLength={ANNOUNCEMENT_LIMITS.MAX_BODY}
+                    value={draftBody}
+                    onChange={(e) => setDraftBody(e.target.value)}
+                    onPaste={handleSmartPaste}
+                    placeholder={
+                      isKm
+                        ? 'Paste អត្ថបទពី ChatGPT / Gemini / Claude នៅទីនេះ...\n\n• ពេល Paste ផ្ទាល់ ប្រព័ន្ធនឹងរក្សាចំណងជើង អក្សរដិត Emoji បន្ទាត់ខណ្ឌ តារាង និងរូបមន្តគណិតវិទ្យាទាំងអស់។\n• សូមមើលទម្រង់ពិតដែលអតិថិជននឹងឃើញនៅប្រអប់ "មើលពិត (Preview)"!'
+                        : 'Paste directly from ChatGPT / Gemini / Claude here...\n\nHeadings, bold text, emojis, dividers, tables & math formulas are preserved automatically.'
+                    }
+                    className={`min-h-[280px] w-full flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-4 font-sans text-sm leading-relaxed text-[#2A1121] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-zinc-100 ${
+                      editorMode === 'split' ? 'max-h-[560px]' : ''
+                    }`}
+                  />
+                </div>
+              )}
+
+              {editorMode !== 'edit' && (
+                <div className="flex min-w-0 flex-col">
+                  {editorMode === 'split' && (
+                    <div className="mb-1 flex items-center justify-between px-1 text-[11px] font-bold text-[#15803D] dark:text-emerald-400">
+                      <span className="inline-flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>{isKm ? 'ទម្រង់ពិតដែលអតិថិជននឹងឃើញ' : 'Live Rendered Post'}</span>
+                      </span>
+                    </div>
+                  )}
+                  <div
+                    data-testid="composer-live-preview"
+                    className={`min-h-[280px] flex-1 rounded-2xl border border-[#EAC0D4] bg-white p-4 shadow-xs sm:p-6 dark:border-[#323244] dark:bg-[#14141C] ${
+                      editorMode === 'split' ? 'max-h-[560px] overflow-y-auto' : ''
+                    }`}
+                  >
+                    {draftBody.trim() ? (
+                      <RichAiContent content={draftBody} />
+                    ) : (
+                      <p className="text-sm text-[#8E6A7D] dark:text-zinc-500">
+                        {isKm
+                          ? 'ពេល Paste អត្ថបទពី ChatGPT / AI ចូល ទម្រង់ពិត (ចំណងជើង អក្សរដិត Emoji) នឹងបង្ហាញភ្លាមនៅទីនេះ!'
+                          : 'Paste from ChatGPT / AI to see headings, bold text, and emojis rendered live here.'}
+                      </p>
+                    )}
+                    {draftMedia.length > 0 && (
+                      <div className="mt-4">
+                        <MediaRenderer media={draftMedia} fullPage />
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            ) : (
-              <textarea
-                ref={bodyTextareaRef}
-                rows={10}
-                maxLength={ANNOUNCEMENT_LIMITS.MAX_BODY}
-                value={draftBody}
-                onChange={(e) => setDraftBody(e.target.value)}
-                placeholder={
-                  isKm
-                    ? 'Paste អត្ថបទពី ChatGPT / Gemini / Claude នៅទីនេះ...\n\nឧទាហរណ៍:\n1️⃣ សមីការដឺក្រេទី 2៖ \\[ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\]\n2️⃣ សញ្ញាគណិតវិទ្យា៖ ∑, √, π, ±, ≠, ≤, ≥, →, ⇒, ∞\n3️⃣ តម្លៃពិសេស $5.00 - $12.99 🔥'
-                    : 'Paste directly from AI here...\n\nExample:\n1️⃣ Formula: \\[ x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a} \\]\n2️⃣ Symbols: ∑, √, π, ±, ≠, ≤, ≥, →, ⇒, ∞\n3️⃣ Price: $5.00 - $12.99 🔥'
-                }
-                className="w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-4 font-sans text-sm leading-relaxed text-[#2A1121] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-zinc-100"
-              />
-            )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Media attachment section */}
@@ -1290,17 +1458,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             >
               <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />
               <span>{isKm ? 'ចូលចិត្ត' : 'Like'}</span>
-              <span className="tabular-nums">{activePost.likeCount}</span>
+              <span className="tabular-nums">{formatCompactCount(activePost.likeCount)}</span>
             </button>
 
-            <a
-              href="#post-comments"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFBFD] px-4 text-xs font-extrabold text-[#5C3147] transition-colors hover:border-[#C7D2FE] hover:text-[#1D4ED8] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
+            <button
+              type="button"
+              data-testid="reader-comment-btn"
+              onClick={() => setCommentDrawerPostId(activePost.id)}
+              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFBFD] px-4 text-xs font-extrabold text-[#5C3147] transition-colors hover:border-[#C7D2FE] hover:text-[#1D4ED8] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
             >
               <MessageCircle className="h-4 w-4" />
               <span>{isKm ? 'មតិ' : 'Comments'}</span>
-              <span className="tabular-nums">{comments.length || activePost.commentCount}</span>
-            </a>
+              <span className="tabular-nums">{formatCompactCount(activePost.commentCount)}</span>
+            </button>
 
             <button
               type="button"
@@ -1312,123 +1482,21 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             >
               <Share2 className="h-4 w-4" />
               <span>{isKm ? 'ចែករំលែក' : 'Share'}</span>
-              <span className="tabular-nums">{activePost.shareCount}</span>
+              <span className="tabular-nums">{formatCompactCount(activePost.shareCount)}</span>
             </button>
           </div>
         </article>
 
-        {/* Full-page Comments Section */}
-        <div
-          id="post-comments"
-          className="mt-6 rounded-[26px] border border-[#F3C4D8] bg-white p-4 shadow-sm sm:rounded-[30px] sm:p-7 dark:border-[#2B2B3C] dark:bg-[#15151E]"
-        >
-          <h2 className="font-display text-base font-black text-[#2A1121] sm:text-lg dark:text-white">
-            {isKm ? `មតិយោបល់ (${comments.length})` : `Comments (${comments.length})`}
-          </h2>
-
-          <form
-            onSubmit={(e) => {
-              void handleSubmitComment(e);
-            }}
-            className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-end"
-          >
-            <textarea
-              rows={2}
-              maxLength={ANNOUNCEMENT_LIMITS.MAX_COMMENT}
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder={
-                user
-                  ? isKm ? 'សរសេរមតិយោបល់របស់អ្នកនៅទីនេះ...' : 'Write your comment...'
-                  : isKm ? 'ចូលគណនីដើម្បីបញ្ចេញមតិ...' : 'Sign in to write a comment...'
-              }
-              onFocus={() => {
-                if (!user) onOpenLogin();
-              }}
-              className="min-h-[54px] flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 py-3 text-sm text-[#2A1121] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-white"
-            />
-            <button
-              type="submit"
-              disabled={submittingComment || !commentText.trim()}
-              className="btn-hd-primary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-xs font-extrabold text-white disabled:opacity-50"
-            >
-              {submittingComment ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              <span>{isKm ? 'ផ្ញើមតិ' : 'Send'}</span>
-            </button>
-          </form>
-
-          {commentsLoading ? (
-            <div className="mt-5 flex items-center justify-center py-6 text-xs text-[#8E6A7D]">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              <span>{isKm ? 'កំពុងទាញមតិ...' : 'Loading comments...'}</span>
-            </div>
-          ) : comments.length === 0 ? (
-            <p className="mt-5 rounded-2xl border border-dashed border-[#EAC0D4] py-8 text-center text-xs font-semibold text-[#8E6A7D] dark:border-[#2F2F42] dark:text-zinc-400">
-              {isKm ? 'មិនទាន់មានមតិនៅឡើយទេ។ សូមជាអ្នកបញ្ចេញមតិដំបូង!' : 'No comments yet. Be the first!'}
-            </p>
-          ) : (
-            <div className="mt-5 space-y-3">
-              {comments.map((cmt) => {
-                const canDelete = isAdmin || (auth.currentUser?.uid && cmt.authorUid === auth.currentUser.uid);
-                return (
-                  <div
-                    key={cmt.id}
-                    className={`rounded-2xl border p-3.5 sm:p-4 ${
-                      cmt.isOwner
-                        ? 'border-[#F59E0B]/55 bg-gradient-to-br from-[#FFFBEB] via-[#FFF0F6] to-[#F5F3FF] dark:border-[#F59E0B]/40 dark:from-[#261E10] dark:via-[#231422] dark:to-[#1A152C]'
-                        : 'border-[#F2DCE6] bg-[#FFFBFD] dark:border-[#282839] dark:bg-[#1B1B26]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <SafeAvatar
-                          src={cmt.authorPhotoUrl}
-                          alt={cmt.authorName}
-                          className={`h-8 w-8 shrink-0 rounded-full object-cover ${
-                            cmt.isOwner ? 'ring-2 ring-[#F59E0B]' : 'ring-1 ring-[#EAC0D4]'
-                          }`}
-                          fallback={
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-[#C9145C]">
-                              {cmt.authorName.slice(0, 1).toUpperCase()}
-                            </div>
-                          }
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-xs font-extrabold text-[#2A1121] dark:text-white">
-                              {cmt.authorName}
-                            </span>
-                            {cmt.isOwner && <OwnerBadge className="px-1.5 py-0 text-[9px]" />}
-                          </div>
-                          <span className="text-[10.5px] text-[#8E6A7D] dark:text-zinc-400">
-                            {formatAnnouncementTime(cmt.createdAtIso, isKm)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void handleDeleteComment(cmt);
-                          }}
-                          aria-label={isKm ? 'លុបមតិ' : 'Delete comment'}
-                          className="cursor-pointer rounded-lg p-1.5 text-[#9B1C1C] hover:bg-[#FEE2E2] dark:text-rose-400 dark:hover:bg-rose-950/50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    <p className="mt-2 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed text-[#35202C] dark:text-zinc-200">
-                      {cmt.text}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <CommentDrawer
+          post={commentDrawerPost}
+          open={Boolean(commentDrawerPost)}
+          isKm={isKm}
+          user={user}
+          isAdmin={isAdmin}
+          onClose={() => setCommentDrawerPostId(null)}
+          onOpenLogin={onOpenLogin}
+          onToast={onToast}
+        />
 
         {/* Full-screen image zoom viewer */}
         {zoomImageUrl && (
@@ -1624,8 +1692,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   </h2>
 
                   {post.body.trim() && (
-                    <div className="mt-2 line-clamp-5 overflow-hidden">
+                    <div className="relative mt-2.5 max-h-[210px] overflow-hidden">
                       <RichAiContent content={post.body} compact />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white via-white/80 to-transparent dark:from-[#15151E] dark:via-[#15151E]/80" />
                     </div>
                   )}
                 </div>
@@ -1651,16 +1720,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       }`}
                     >
                       <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
-                      <span className="tabular-nums">{post.likeCount}</span>
+                      <span className="tabular-nums">{formatCompactCount(post.likeCount)}</span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => openFullPost(post.id)}
+                      onClick={() => setCommentDrawerPostId(post.id)}
                       className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFBFD] px-3 text-xs font-extrabold text-[#5C3147] hover:text-[#1D4ED8] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
-                      <span className="tabular-nums">{post.commentCount}</span>
+                      <span className="tabular-nums">{formatCompactCount(post.commentCount)}</span>
                     </button>
 
                     <button
@@ -1671,7 +1740,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFBFD] px-3 text-xs font-extrabold text-[#5C3147] hover:text-[#0284C7] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
                     >
                       <Share2 className="h-3.5 w-3.5" />
-                      <span className="tabular-nums">{post.shareCount}</span>
+                      <span className="tabular-nums">{formatCompactCount(post.shareCount)}</span>
                     </button>
                   </div>
 
@@ -1688,6 +1757,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           })
         )}
       </div>
+
+      <CommentDrawer
+        post={commentDrawerPost}
+        open={Boolean(commentDrawerPost)}
+        isKm={isKm}
+        user={user}
+        isAdmin={isAdmin}
+        onClose={() => setCommentDrawerPostId(null)}
+        onOpenLogin={onOpenLogin}
+        onToast={onToast}
+      />
     </section>
   );
 };

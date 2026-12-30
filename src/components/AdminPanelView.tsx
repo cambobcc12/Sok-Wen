@@ -55,6 +55,7 @@ import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
 import { AdminBankLogosSection } from './AdminBankLogosSection';
 import { AdminAnalyticsCard } from './AdminAnalyticsCard';
+import { AdminEngagementTool } from './AdminEngagementTool';
 import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
 import { PackageArtIcon } from './PackageBadgeIcons';
 import { processPackageIconUpload } from '../utils/imageBgRemove';
@@ -74,6 +75,7 @@ interface AdminPanelViewProps {
   onSaveSiteConfig: (next: SiteConfig) => Promise<boolean>;
   onResetDefaults: () => Promise<void>;
   onOpenAnnouncements?: () => void;
+  onToast?: (message: string) => void;
 }
 
 interface TelegramStatusInfo {
@@ -144,7 +146,7 @@ interface KhqrStatusInfo {
   manualReviews: KhqrManualReview[];
 }
 
-type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'integrations';
+type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'news_boost' | 'integrations';
 
 interface CompressImageOptions {
   maxWidth: number;
@@ -259,6 +261,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onSaveSiteConfig,
   onResetDefaults,
   onOpenAnnouncements,
+  onToast,
 }) => {
   const isKm = t.nav.home === 'ទំព័រដើម';
   const [tab, setTab] = useState<AdminTab>('products');
@@ -857,6 +860,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 { id: 'promos', label: isKm ? `គូប៉ុងបញ្ចុះ (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
+                { id: 'news_boost', label: isKm ? 'ព័ត៌មាន & Boost' : 'News & Boost', Icon: Sparkles },
                 { id: 'integrations', label: isKm ? 'ភ្ជាប់ KHQR & Bot' : 'Integrations', Icon: KeyRound },
               ] as const
             ).map(({ id, label, Icon }) => (
@@ -2240,6 +2244,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             )}
           </div>
         </div>
+      )}
+      {tab === 'news_boost' && (
+        <AdminEngagementTool
+          isKm={isKm}
+          onToast={(msg) => onToast?.(msg)}
+          onOpenAnnouncements={onOpenAnnouncements}
+        />
       )}
       {/* TAB 4: INTEGRATIONS (KHQRPay & Telegram Bot — Secrets stay strictly server-side!) */}
       {tab === 'integrations' && (

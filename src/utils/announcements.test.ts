@@ -5,6 +5,7 @@ import {
   normalizeAiRichText,
   parseSafeVideoEmbed,
 } from './announcements.ts';
+import { formatCompactCount, generatePresetComments } from './communityPresets.ts';
 
 test('normalizeAiRichText preserves Khmer, emojis, Unicode math, and USD prices verbatim', () => {
   const raw =
@@ -56,3 +57,47 @@ test('isSafeImageUrl blocks SVG data URLs and javascript links', () => {
   assert.equal(isSafeImageUrl('data:image/svg+xml;base64,PHN2Zz4='), false);
   assert.equal(isSafeImageUrl('javascript:alert(1)'), false);
 });
+
+test('normalizeAiRichText fixes Khmer/punctuation bold boundaries, NBSP, dividers, and keeps hashtags intact', () => {
+  const sample =
+    '#\u00A0🌸 SAKURATOPUP\n' +
+    '##🛡️ PROTECT YOUR TELEGRAM ACCOUNT\n' +
+    '**សូមចងចាំ៖**ការហៅទូរសព្ទមិនអាចលួចបានទេ។\n' +
+    '**(OTP)**កុំចែករំលែក #promo\n' +
+    'Line above divider\n' +
+    '---';
+  const out = normalizeAiRichText(sample);
+  assert.match(out, /^# 🌸 SAKURATOPUP$/m);
+  assert.match(out, /^## 🛡️ PROTECT YOUR TELEGRAM ACCOUNT$/m);
+  assert.match(out, /\*\*សូមចងចាំ៖\*\* ការហៅទូរសព្ទ/);
+  assert.match(out, /\*\*\(OTP\)\*\* កុំចែករំលែក #promo/);
+  assert.match(out, /Line above divider\n\n---/);
+});
+
+test('generatePresetComments creates distinct personas, clamps quantity, and respects tones', () => {
+  const mixed = generatePresetComments('mixed', 6, 42);
+  assert.equal(mixed.length, 6);
+  const uniqueNames = new Set(mixed.map((d) => d.authorName));
+  assert.equal(uniqueNames.size, 6);
+  assert.ok(mixed.every((d) => d.authorPhotoUrl.startsWith('https://api.dicebear.com/')));
+  assert.ok(mixed.every((d) => d.text.length > 0 && d.likeCount >= 1));
+
+  const custom = generatePresetComments('custom', 2, 7);
+  assert.equal(custom.length, 2);
+  assert.ok(custom.every((d) => d.text === ''));
+
+  const clamped = generatePresetComments('praise', 99, 1);
+  assert.equal(clamped.length, 10);
+});
+
+test('formatCompactCount formats engagement counts cleanly like TikTok', () => {
+  assert.equal(formatCompactCount(0), '0');
+  assert.equal(formatCompactCount(-5), '0');
+  assert.equal(formatCompactCount(999), '999');
+  assert.equal(formatCompactCount(1000), '1K');
+  assert.equal(formatCompactCount(1250), '1.3K');
+  assert.equal(formatCompactCount(15400), '15.4K');
+  assert.equal(formatCompactCount(2500000), '2.5M');
+});
+
+

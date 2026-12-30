@@ -74,30 +74,35 @@ export const RichAiContent: React.FC<RichAiContentProps> = ({
         skipHtml
         components={{
           h1: ({ children }) => (
-            <h1 className="mt-4 mb-2 font-display text-xl font-black tracking-tight text-[#2A1121] sm:text-2xl dark:text-white">
+            <h1 className="mt-4 mb-2 text-xl font-bold leading-[1.35] tracking-tight text-[#140A10] first:mt-0 sm:text-2xl dark:text-white">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-4 mb-2 font-display text-lg font-extrabold tracking-tight text-[#2A1121] sm:text-xl dark:text-white">
+            <h2 className="mt-4 mb-2 text-lg font-bold leading-[1.38] tracking-tight text-[#140A10] first:mt-0 sm:text-xl dark:text-white">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-3 mb-1.5 font-display text-base font-extrabold text-[#3F172D] dark:text-pink-200">
+            <h3 className="mt-3.5 mb-1.5 text-[16px] font-bold leading-[1.4] text-[#26111D] first:mt-0 sm:text-[17px] dark:text-pink-100">
               {children}
             </h3>
           ),
+          h4: ({ children }) => (
+            <h4 className="mt-3 mb-1 text-[15px] font-bold leading-[1.45] text-[#351828] first:mt-0 dark:text-zinc-100">
+              {children}
+            </h4>
+          ),
           p: ({ children }) => (
-            <p className="my-2 whitespace-pre-wrap break-words">{children}</p>
+            <p className="my-2.5 whitespace-pre-wrap break-words first:mt-0 last:mb-0">{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="my-2 list-disc space-y-1 pl-5 marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
+            <ul className="my-2.5 list-disc space-y-1.5 pl-5 marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="my-2 list-decimal space-y-1 pl-5 marker:font-extrabold marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
+            <ol className="my-2.5 list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
               {children}
             </ol>
           ),
@@ -108,9 +113,15 @@ export const RichAiContent: React.FC<RichAiContentProps> = ({
             </blockquote>
           ),
           strong: ({ children }) => (
-            <strong className="font-extrabold text-[#1E0E17] dark:text-white">{children}</strong>
+            <strong className="font-bold text-[#140A10] dark:text-white">{children}</strong>
           ),
-          hr: () => <hr className="my-4 border-[#F2D2E0] dark:border-[#2E2E3F]" />,
+          em: ({ children }) => (
+            <em className="italic text-[#3A1E2E] dark:text-zinc-200">{children}</em>
+          ),
+          del: ({ children }) => (
+            <del className="line-through opacity-70">{children}</del>
+          ),
+          hr: () => <hr className="my-5 border-t border-[#EED0DE] dark:border-[#303044]" />,
           a: ({ href, children }) => {
             const safeHref = typeof href === 'string' && /^https?:\/\//i.test(href.trim()) ? href.trim() : undefined;
             if (!safeHref) return <span>{children}</span>;

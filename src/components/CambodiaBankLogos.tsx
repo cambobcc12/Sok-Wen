@@ -173,12 +173,15 @@ export const CambodiaBankStrip: React.FC<BankBadgeProps> = ({
     return null;
   }
 
+  const repeatCount = Math.max(1, Math.ceil(18 / visibleBanks.length));
+  const halfBanks = Array.from({ length: repeatCount }, () => visibleBanks).flat();
+
   const renderRow = (prefix: string, ariaHidden?: boolean) => (
     <div
       className="flex shrink-0 items-center gap-2.5 pr-2.5 sm:gap-3.5 sm:pr-3.5"
       aria-hidden={ariaHidden}
     >
-      {visibleBanks.map((bank, idx) => (
+      {halfBanks.map((bank, idx) => (
         <div key={`${prefix}-${bank.id}-${idx}`} className="shrink-0">
           <BankLogoBadge bank={bank} />
         </div>

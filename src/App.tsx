@@ -2365,6 +2365,7 @@ export default function App() {
             onSaveSiteConfig={handleSaveSiteConfig}
             onResetDefaults={handleResetDefaults}
             onOpenAnnouncements={() => handleOpenAnnouncements(null)}
+            onToast={showToast}
           />
         )}
 

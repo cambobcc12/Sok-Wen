@@ -296,10 +296,10 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               }`}
               fallback={
                 <div
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20 ${
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20 dark:bg-[#23192B] dark:text-[#FF85B8] ${
                     isAdmin
-                      ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB]'
-                      : 'border-2 border-white'
+                      ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB] dark:ring-offset-[#261E10]'
+                      : 'border-2 border-white dark:border-white/20'
                   }`}
                 >
                   {user.provider === 'telegram' ? (
@@ -351,7 +351,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 items-center gap-3 rounded-[20px] border border-white/80 bg-white/80 p-3.5 backdrop-blur-md sm:flex sm:flex-wrap sm:gap-4 sm:rounded-[24px] sm:px-6 sm:py-4">
+          <div className="grid grid-cols-2 items-center gap-3 rounded-[20px] border border-white/80 bg-white/80 p-3.5 backdrop-blur-md sm:flex sm:flex-wrap sm:gap-4 sm:rounded-[24px] sm:px-6 sm:py-4 dark:border-white/12 dark:bg-[#171422]/85">
             <img
               src={MASCOT_WALLET_URL}
               alt=""
@@ -359,22 +359,22 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               className="animate-mascot-bob hidden h-16 w-auto shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.18)] sm:block"
             />
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[#7B4D66]">
+              <div className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
                 {t.profile.availableBalance}
               </div>
               <div
                 data-testid="wallet-balance-display"
-                className="font-display text-2xl font-bold tabular-nums text-[#C9145C] sm:text-3xl"
+                className="font-display text-2xl font-bold tabular-nums text-[#C9145C] sm:text-3xl dark:text-[#FF7EB3]"
               >
                 {formatUsd(user.walletBalanceUsd)}
               </div>
             </div>
-            <div className="hidden h-10 w-px bg-[#F2C8DA] sm:block" aria-hidden="true" />
-            <div className="min-w-0 border-l border-[#F2C8DA] pl-3 sm:border-l-0 sm:pl-0">
-              <div className="text-[11px] font-semibold text-[#7B4D66]">
+            <div className="hidden h-10 w-px bg-[#F2C8DA] sm:block dark:bg-white/15" aria-hidden="true" />
+            <div className="min-w-0 border-l border-[#F2C8DA] pl-3 sm:border-l-0 sm:pl-0 dark:border-white/15">
+              <div className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
                 {t.profile.ordersCountLabel}
               </div>
-              <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121]">
+              <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
                 {orders.length}
               </div>
             </div>
@@ -573,16 +573,16 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       {/* DEPOSIT MENU */}
       {tab === 'deposit' && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 rounded-[28px] border border-[#F3C4D8] bg-white p-6 lg:col-span-7">
+          <div className="space-y-6 rounded-[28px] border border-[#F3C4D8] bg-white p-6 lg:col-span-7 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#2A1121]">
+              <h2 className="font-display text-xl font-bold text-[#2A1121] dark:text-zinc-100">
                 {t.profile.depositMenuTitle}
               </h2>
-              <p className="mt-1 text-sm text-[#6E455C]">{t.profile.depositMenuSub}</p>
+              <p className="mt-1 text-sm text-[#6E455C] dark:text-zinc-400">{t.profile.depositMenuSub}</p>
             </div>
 
             <div>
-              <div className="mb-2.5 text-xs font-bold text-[#5C3147]">
+              <div className="mb-2.5 text-xs font-bold text-[#5C3147] dark:text-zinc-200">
                 {t.profile.chooseAmount}
               </div>
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
@@ -598,8 +598,8 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       }}
                       className={`min-h-[48px] cursor-pointer rounded-2xl border font-display text-base font-bold tabular-nums transition-all ${
                         active
-                          ? 'border-[#D81B68] bg-gradient-to-b from-[#FFF0F6] to-[#FFE0ED] text-[#C9145C] shadow-sm'
-                          : 'border-[#F3CFE0] bg-[#FFFBFD] text-[#2A1121] hover:border-[#E48EB5]'
+                          ? 'border-[#D81B68] bg-gradient-to-b from-[#FFF0F6] to-[#FFE0ED] text-[#C9145C] shadow-sm dark:border-[#FF5B9E] dark:from-[#3B182C] dark:to-[#2D1422] dark:text-[#FF85B8]'
+                          : 'border-[#F3CFE0] bg-[#FFFBFD] text-[#2A1121] hover:border-[#E48EB5] dark:border-[#2E2E3E] dark:bg-[#1C1C28] dark:text-zinc-100 dark:hover:border-[#FF5B9E]/60'
                       }`}
                     >
                       ${amt}
@@ -610,7 +610,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               <div className="mt-3">
                 <label
                   htmlFor="custom-deposit-input"
-                  className="mb-1 block text-xs font-semibold text-[#5C3147]"
+                  className="mb-1 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
                 >
                   {t.profile.customAmount}
                 </label>
@@ -623,7 +623,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder="10.00"
-                  className="min-h-[46px] w-full max-w-xs rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-display text-sm font-semibold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20"
+                  className="min-h-[46px] w-full max-w-xs rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-display text-sm font-semibold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#303042] dark:bg-[#1C1C28] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-[#222232]"
                 />
               </div>
             </div>
@@ -690,13 +690,13 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.18)]"
               />
               <AbaKhqrCombinedLogo className="h-12 w-12" />
-              <div className="text-xs font-medium text-[#7B4D66]">
+              <div className="text-xs font-medium text-[#7B4D66] dark:text-zinc-400">
                 {t.profile.depositMenuTitle}
               </div>
-              <div className="font-display text-3xl font-bold tabular-nums text-[#C9145C]">
+              <div className="font-display text-3xl font-bold tabular-nums text-[#C9145C] dark:text-[#FF7EB3]">
                 {formatUsd(effectiveAmount)}
               </div>
-              <p className="max-w-[240px] text-xs leading-relaxed text-[#6E455C]">
+              <p className="max-w-[240px] text-xs leading-relaxed text-[#6E455C] dark:text-zinc-400">
                 {t.topup.scanPrompt}
               </p>
             </div>
@@ -746,12 +746,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       {tab === 'overview' && (
         <>
           {/* Grouped Quick Services Hub — Lucky Spin, Track Order, Gift Cards, TG Gift, Orders, Reorder */}
-          <div className="mb-6 rounded-[24px] border border-[#E5E5E5] bg-white p-4 sm:p-5">
+          <div className="mt-6 mb-6 rounded-[24px] border border-[#E5E5E5] bg-white p-4 sm:p-5 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base">
+              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base dark:text-zinc-100">
                 {isKm ? 'មជ្ឈមណ្ឌលមុខងារ & សេវាកម្ម' : 'Quick Actions & Services'}
               </h2>
-              <span className="text-[11px] font-medium text-[#7A7A7A]">
+              <span className="text-[11px] font-medium text-[#7A7A7A] dark:text-zinc-400">
                 {isKm ? 'ប្រមូលផ្តុំនៅទីនេះទាំងអស់' : 'All in one place'}
               </span>
             </div>
@@ -760,7 +760,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSpin}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-3 text-center text-xs font-extrabold text-[#0C4A6E] transition-colors hover:bg-[#E0F2FE]"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-3 text-center text-xs font-extrabold text-[#0C4A6E] transition-colors hover:bg-[#E0F2FE] dark:border-sky-500/30 dark:bg-sky-950/35 dark:text-sky-200 dark:hover:bg-sky-950/55"
                 >
                   <IconLuckyWheel className="h-7 w-7" />
                   <span>{isKm ? 'កង់សំណាង' : 'Lucky Spin'}</span>
@@ -770,7 +770,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenTracker}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-3 text-center text-xs font-extrabold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-3 text-center text-xs font-extrabold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] dark:border-rose-500/30 dark:bg-rose-950/35 dark:text-rose-200 dark:hover:bg-rose-950/55"
                 >
                   <IconTrackParcel className="h-7 w-7" />
                   <span>{isKm ? 'តាមដាន Order' : 'Track Order'}</span>
@@ -780,7 +780,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenHistory}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FBCFE8] bg-[#FFF0F6] px-3 py-3 text-center text-xs font-extrabold text-[#9D174D] transition-colors hover:bg-[#FCE4EC]"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FBCFE8] bg-[#FFF0F6] px-3 py-3 text-center text-xs font-extrabold text-[#9D174D] transition-colors hover:bg-[#FCE4EC] dark:border-pink-500/30 dark:bg-pink-950/35 dark:text-pink-200 dark:hover:bg-pink-950/55"
                 >
                   <IconBagCute className="h-7 w-7" />
                   <span>
@@ -794,7 +794,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenTelegramMarket}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-3 text-center text-xs font-extrabold text-[#5B21B6] transition-colors hover:bg-[#EDE9FE]"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-3 text-center text-xs font-extrabold text-[#5B21B6] transition-colors hover:bg-[#EDE9FE] dark:border-violet-500/30 dark:bg-violet-950/35 dark:text-violet-200 dark:hover:bg-violet-950/55"
                 >
                   <IconTelegramSpark className="h-7 w-7" />
                   <span>TG Gift & NFT</span>
@@ -804,7 +804,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onReorder(orders[0])}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FDE68A] bg-[#FEFCE8] px-3 py-3 text-center text-xs font-extrabold text-[#854D0E] transition-colors hover:bg-[#FEF9C3]"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FDE68A] bg-[#FEFCE8] px-3 py-3 text-center text-xs font-extrabold text-[#854D0E] transition-colors hover:bg-[#FEF9C3] dark:border-amber-500/30 dark:bg-amber-950/35 dark:text-amber-200 dark:hover:bg-amber-950/55"
                 >
                   <IconReorderBadge className="h-7 w-7" />
                   <span>{isKm ? 'ទិញឡើងវិញ' : 'Reorder'}</span>
@@ -824,12 +824,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             onToast={onToast}
           />
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6">
-            <h2 className="font-display text-lg font-bold text-[#2A1121]">
+          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+            <h2 className="font-display text-lg font-bold text-[#2A1121] dark:text-zinc-100">
               {t.profile.transactionsTitle}
             </h2>
             {transactions.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
+              <div className="mt-4 rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
                 {t.profile.noTransactions}
               </div>
             ) : (
@@ -839,14 +839,14 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   return (
                     <div
                       key={tx.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isDeposit
-                              ? 'bg-[#E6F8F1] text-[#0D7A56]'
-                              : 'bg-[#FFF0F6] text-[#C9145C]'
+                              ? 'bg-[#E6F8F1] text-[#0D7A56] dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'bg-[#FFF0F6] text-[#C9145C] dark:bg-pink-950/60 dark:text-pink-300'
                           }`}
                         >
                           {isDeposit ? (
@@ -856,16 +856,16 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-[#2A1121]">
+                          <div className="truncate text-sm font-semibold text-[#2A1121] dark:text-zinc-100">
                             {tx.description}
                           </div>
-                          <div className="text-[11px] text-[#7B4D66]">{tx.createdAt}</div>
+                          <div className="text-[11px] text-[#7B4D66] dark:text-zinc-400">{tx.createdAt}</div>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <div
                           className={`font-display text-sm font-bold tabular-nums ${
-                            isDeposit ? 'text-[#0D7A56]' : 'text-[#C9145C]'
+                            isDeposit ? 'text-[#0D7A56] dark:text-emerald-300' : 'text-[#C9145C] dark:text-pink-300'
                           }`}
                         >
                           {isDeposit ? '+' : '-'}
@@ -879,13 +879,13 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             )}
           </div>
 
-          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6">
-            <h2 className="font-display text-lg font-bold text-[#2A1121]">
+          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+            <h2 className="font-display text-lg font-bold text-[#2A1121] dark:text-zinc-100">
               {t.profile.recentOrdersTitle}
             </h2>
             {orders.length === 0 ? (
-              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C]">
-                <ShoppingBag className="mb-2 h-5 w-5 text-[#C9145C]" />
+              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
+                <ShoppingBag className="mb-2 h-5 w-5 text-[#C9145C] dark:text-pink-400" />
                 {t.profile.noOrders}
               </div>
             ) : (
@@ -893,29 +893,29 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 {orders.slice(0, 6).map((order) => (
                   <div
                     key={`${order.id}-${order.createdAt}`}
-                    className="space-y-2.5 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5"
+                    className="space-y-2.5 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-[#C9145C]">
+                          <span className="font-mono text-[11px] font-bold text-[#C9145C] dark:text-pink-300">
                             {order.id}
                           </span>
                           {order.telegramUsername && (
-                            <span className="font-mono text-[11px] font-semibold text-[#0284C7]">
+                            <span className="font-mono text-[11px] font-semibold text-[#0284C7] dark:text-sky-300">
                               {order.telegramUsername}
                             </span>
                           )}
                         </div>
-                        <div className="truncate text-sm font-semibold text-[#2A1121]">
+                        <div className="truncate text-sm font-semibold text-[#2A1121] dark:text-zinc-100">
                           {order.productTitle}
                         </div>
-                        <div className="text-[11px] text-[#7B4D66]">
+                        <div className="text-[11px] text-[#7B4D66] dark:text-zinc-400">
                           {order.packageLabel} × {order.quantity}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="font-display text-sm font-bold tabular-nums text-[#2A1121]">
+                        <div className="font-display text-sm font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
                           {formatUsd(order.totalUsd)}
                         </div>
                         <PaymentLogo

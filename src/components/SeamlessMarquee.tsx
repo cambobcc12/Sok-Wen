@@ -77,10 +77,10 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
   return (
     <section
       aria-label="ទំនិញរត់បន្តបន្ទាប់"
-      className="mt-4 w-full border-y border-[#E5E5E5] bg-white py-2 transition-colors duration-200 sm:mt-5 dark:border-[#242430] dark:bg-[#14141C]"
+      className="mx-auto mt-4 max-w-[1360px] px-4 sm:mt-5 sm:px-6"
     >
       <div
-        className="marquee-viewport relative mx-auto max-w-[1360px] overflow-hidden"
+        className="marquee-viewport relative overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white py-2 shadow-[0_2px_10px_-6px_rgba(15,23,42,0.08)] transition-colors duration-200 dark:border-[#242430] dark:bg-[#14141C]"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onPointerDown={() => setIsPaused(true)}
@@ -96,11 +96,11 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
         {/* Crisp edge fade for both light & dark modes */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-white to-transparent sm:w-16 dark:from-[#14141C]"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-white to-transparent sm:w-14 dark:from-[#14141C]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white to-transparent sm:w-16 dark:from-[#14141C]"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white to-transparent sm:w-14 dark:from-[#14141C]"
         />
 
         <div

@@ -702,6 +702,21 @@
         "isOwner": {
           "type": "boolean"
         },
+        "isSample": {
+          "type": "boolean"
+        },
+        "parentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "replyToName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "likeCount": {
+          "type": "number"
+        },
         "text": {
           "type": "string",
           "minLength": 1,
@@ -722,6 +737,23 @@
         "text",
         "createdAt"
       ]
+    },
+    "AnnouncementCommentLike": {
+      "title": "AnnouncementCommentLike",
+      "description": "Per-user atomic heart/like marker for a comment",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "createdAt"]
     }
   },
   "firestore": {
@@ -767,7 +799,11 @@
     },
     "/announcements/{postId}/comments/{commentId}": {
       "schema": { "$ref": "#/entities/AnnouncementComment" },
-      "description": "Public comments on announcements with anti-spoofed isOwner flag"
+      "description": "Public comments and threaded replies on announcements with heart counts"
+    },
+    "/announcements/{postId}/comments/{commentId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/AnnouncementCommentLike" },
+      "description": "Per-user atomic like marker synced with parent comment likeCount"
     }
   }
 }

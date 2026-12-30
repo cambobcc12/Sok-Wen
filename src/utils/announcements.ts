@@ -30,6 +30,10 @@ export interface AnnouncementComment {
   authorName: string;
   authorPhotoUrl: string;
   isOwner: boolean;
+  isSample?: boolean;
+  parentId?: string;
+  replyToName?: string;
+  likeCount?: number;
   text: string;
   createdAtIso: string;
 }
@@ -191,7 +195,7 @@ export function parseSafeVideoEmbed(raw: string): SafeVideoInfo | null {
  */
 export function normalizeAiRichText(raw: string): string {
   if (!raw) return '';
-  // Normalize CRLF -> LF only; preserve all characters and whitespace faithfully
+  // Normalize CRLF -> LF only; preserve all characters faithfully
   const unified = raw.replace(/\r\n?/g, '\n');
 
   // Split by fenced code blocks (```...```) so code samples remain untouched verbatim
@@ -200,8 +204,14 @@ export function normalizeAiRichText(raw: string): string {
     .map((segment, idx) => {
       if (idx % 2 === 1) return segment;
 
+      // Clean NBSP (\u00A0 from ChatGPT/Docs) & soft-hyphens/BOM, while keeping
+      // Khmer ZWSP (\u200B), Emoji ZWJ (\u200D), and Emoji VS16 (\uFE0F) intact.
+      let out = segment
+        .replace(/\u00A0/g, ' ')
+        .replace(/\uFEFF|\u00AD/g, '');
+
       // Convert block LaTeX \[ ... \] -> \n$$\n...\n$$\n
-      let out = segment.replace(/\\\[([\s\S]*?)\\\]/g, (_match, expr: string) => {
+      out = out.replace(/\\\[([\s\S]*?)\\\]/g, (_match, expr: string) => {
         const clean = expr.trim();
         return clean ? `\n$$\n${clean}\n$$\n` : '';
       });
@@ -211,6 +221,25 @@ export function normalizeAiRichText(raw: string): string {
         const clean = expr.trim();
         return clean ? `$$${clean}$$` : '';
       });
+
+      // Prevent a standalone `---` divider right after a paragraph from turning that
+      // paragraph into an accidental Setext H2 heading.
+      out = out.replace(/([^\n])\n([ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*(?=\n|$))/g, '$1\n\n$2');
+
+      // Fix CommonMark closing `**` bold edge case in Khmer/punctuation:
+      // e.g. `**សូមចងចាំ៖**ការហៅ` -> `**សូមចងចាំ៖** ការហៅ`
+      //      `**(OTP)**កុំចែករំលែក` -> `**(OTP)** កុំចែករំលែក`
+      out = out.replace(
+        /\*\*([^\n*]+?[\u17D4-\u17D6\u17D9\u17DA:!?.,;)\]"”’}])\*\*(?=[^\s*.,;:!?)\]"”’}\u17D4-\u17D6])/g,
+        '**$1** ',
+      );
+
+      // Fix missing space after start-of-line multi-hash headings (`##Title` -> `## Title`)
+      // without touching `#hashtag`, `#1`, or hex colors.
+      out = out.replace(
+        /(^[ \t]*#{2,6})([^\s#\n])/gm,
+        '$1 $2',
+      );
 
       return out;
     })

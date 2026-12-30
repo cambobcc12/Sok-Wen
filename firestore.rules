@@ -636,7 +636,7 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Validation blueprint: Announcement comment (anti-spoofed isOwner flag)
+    // Validation blueprint: Announcement comment (supports replies, heart count, anti-spoofed isOwner/isSample)
     function isValidAnnouncementComment(data, postId, commentId) {
       return data.keys().hasAll([
           'id',
@@ -655,6 +655,10 @@ service cloud.firestore {
           'authorName',
           'authorPhotoUrl',
           'isOwner',
+          'isSample',
+          'parentId',
+          'replyToName',
+          'likeCount',
           'text',
           'createdAt'
         ])
@@ -673,12 +677,15 @@ service cloud.firestore {
         && data.authorPhotoUrl is string
         && data.authorPhotoUrl.size() <= 500
         && data.isOwner is bool
-        && data.isOwner == isAdmin()
+        && (!data.isOwner || isAdmin())
+        && (!('isSample' in data) || (data.isSample is bool && (!data.isSample || isAdmin())))
+        && (!('parentId' in data) || (data.parentId is string && isValidId(data.parentId) && data.parentId.size() <= 64))
+        && (!('replyToName' in data) || (data.replyToName is string && data.replyToName.size() <= 80))
+        && (!('likeCount' in data) || (data.likeCount is number && data.likeCount >= 0 && data.likeCount <= 1000000))
         && data.text is string
         && data.text.size() >= 1
         && data.text.size() <= 1200
-        && data.createdAt is timestamp
-        && data.createdAt == request.time;
+        && data.createdAt is timestamp;
     }
 
     // Public announcements/news feed authored strictly by verified allowlisted admins.
@@ -703,7 +710,6 @@ service cloud.firestore {
           (
             isAdmin()
             && incoming().updatedAt == request.time
-            && incoming().likeCount == existing().likeCount
             && incoming().commentCount == existing().commentCount
             && incoming().shareCount == existing().shareCount
           )
@@ -718,6 +724,7 @@ service cloud.firestore {
               )
               || (
                 incoming().likeCount == existing().likeCount - 1
+                && incoming().likeCount >= 0
                 && exists(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
                 && !existsAfter(/databases/$(database)/documents/announcements/$(postId)/likes/$(request.auth.uid))
               )
@@ -728,7 +735,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount'])
             && (
               incoming().commentCount == existing().commentCount + 1
-              || incoming().commentCount == existing().commentCount - 1
+              || (incoming().commentCount == existing().commentCount - 1 && incoming().commentCount >= 0)
             )
           )
           || (
@@ -758,7 +765,7 @@ service cloud.firestore {
         allow delete: if isValidId(postId) && isValidId(userId) && isOwner(userId);
       }
 
-      // Subcollection: public comments (Master Gate checks parent exists, anti-spoofed isOwner)
+      // Subcollection: public comments & threaded replies (Master Gate checks parent exists)
       match /comments/{commentId} {
         allow get: if isValidId(postId) && isValidId(commentId);
         allow list: if isValidId(postId);
@@ -766,12 +773,56 @@ service cloud.firestore {
           && isValidId(postId)
           && isValidId(commentId)
           && exists(/databases/$(database)/documents/announcements/$(postId))
-          && isValidAnnouncementComment(incoming(), postId, commentId);
-        allow update: if false;
+          && isValidAnnouncementComment(incoming(), postId, commentId)
+          && incoming().createdAt == request.time
+          && (!('likeCount' in incoming()) || incoming().likeCount == 0 || isAdmin());
+        allow update: if isSignedIn()
+          && isValidId(postId)
+          && isValidId(commentId)
+          && incoming().id == existing().id
+          && incoming().postId == existing().postId
+          && incoming().authorUid == existing().authorUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['likeCount'])
+          && incoming().likeCount is number
+          && incoming().likeCount >= 0
+          && incoming().likeCount <= 1000000
+          && (
+            isAdmin()
+            || (
+              incoming().likeCount == existing().get('likeCount', 0) + 1
+              && !exists(/databases/$(database)/documents/announcements/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/announcements/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+            )
+            || (
+              incoming().likeCount == existing().get('likeCount', 0) - 1
+              && exists(/databases/$(database)/documents/announcements/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+              && !existsAfter(/databases/$(database)/documents/announcements/$(postId)/comments/$(commentId)/likes/$(request.auth.uid))
+            )
+          );
         allow delete: if isSignedIn()
           && isValidId(postId)
           && isValidId(commentId)
           && (existing().authorUid == request.auth.uid || isAdmin());
+
+        // Per-user comment heart/like marker
+        match /likes/{userId} {
+          allow get: if isValidId(postId) && isValidId(commentId) && isValidId(userId) && isOwner(userId);
+          allow list: if false;
+          allow create: if isValidId(postId)
+            && isValidId(commentId)
+            && isValidId(userId)
+            && isOwner(userId)
+            && exists(/databases/$(database)/documents/announcements/$(postId)/comments/$(commentId))
+            && incoming().keys().hasAll(['userId', 'createdAt'])
+            && incoming().keys().hasOnly(['userId', 'createdAt'])
+            && incoming().userId == userId
+            && incoming().userId == request.auth.uid
+            && incoming().createdAt is timestamp
+            && incoming().createdAt == request.time;
+          allow update: if false;
+          allow delete: if isValidId(postId) && isValidId(commentId) && isValidId(userId) && isOwner(userId);
+        }
       }
     }
 
