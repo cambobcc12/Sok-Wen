@@ -149,8 +149,11 @@ function walkNodeToMarkdown(node: Node, listDepth = 0, inPre = false): string {
   if (/^H[1-6]$/.test(tag)) {
     const level = Math.min(6, Math.max(1, Number(tag[1])));
     const inner = childContent().replace(/\n+/g, ' ').trim();
-    // Strip redundant bold wrappers around an entire heading
-    const cleanHeading = inner.replace(/^\*\*([\s\S]+)\*\*$/, '$1').trim();
+    // Strip redundant bold wrappers and any accidental literal hash prefixes inside a heading
+    const cleanHeading = inner
+      .replace(/^\*\*([\s\S]+)\*\*$/, '$1')
+      .replace(/^[ \t\u200B\u200E\u200F\u2060]*#{1,6}[ \t\u200B\u200E\u200F\u2060]*/, '')
+      .trim();
     return cleanHeading ? `\n\n${'#'.repeat(level)} ${cleanHeading}\n\n` : '';
   }
 

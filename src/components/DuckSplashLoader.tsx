@@ -1,4 +1,5 @@
 import React from 'react';
+import { SakuraWordmark } from './BrandLogo';
 
 interface DuckSplashLoaderProps {
   visible: boolean;
@@ -31,9 +32,7 @@ export const DuckSplashLoader: React.FC<DuckSplashLoaderProps> = ({ visible, isK
 
       {/* Clean brand title + plain Khmer loading text */}
       <div className="relative z-10 mt-3 flex flex-col items-center text-center">
-        <div className="hd-wordmark font-display text-2xl font-bold tracking-tight sm:text-[26px]">
-          Sakura TopUp
-        </div>
+        <SakuraWordmark className="text-2xl sm:text-[28px]" />
         <p className="mt-1.5 text-sm font-bold text-[#0C4A6E]">
           {isKm ? 'កំពុងដំណើរការ...' : 'Loading...'}
         </p>

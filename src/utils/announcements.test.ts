@@ -5,7 +5,13 @@ import {
   normalizeAiRichText,
   parseSafeVideoEmbed,
 } from './announcements.ts';
-import { formatCompactCount, generatePresetComments } from './communityPresets.ts';
+import {
+  AVATAR_STYLES,
+  buildVariedAvatarUrl,
+  computeNaturalCommentLikes,
+  formatCompactCount,
+  generatePresetComments,
+} from './communityPresets.ts';
 
 test('normalizeAiRichText preserves Khmer, emojis, Unicode math, and USD prices verbatim', () => {
   const raw =
@@ -100,4 +106,61 @@ test('formatCompactCount formats engagement counts cleanly like TikTok', () => {
   assert.equal(formatCompactCount(2500000), '2.5M');
 });
 
+test('normalizeAiRichText fixes escaped, indented, ZWSP-prefixed, fullwidth, bold-wrapped headings and dangling **', () => {
+  const input = [
+    '\\## 🧰 9. HOW TO STAY SAFE ONLINE',
+    '\u200B### វិធីការពារខ្លួនឱ្យមានសុវត្ថិភាពនៅលើអ៊ីនធឺណិត',
+    '    ## Indented Heading',
+    '＃＃ Fullwidth Heading',
+    '**## Bold Wrapped Heading**',
+    'SAKURATOPUP — Together, Let’s Build a Safer Digital World!**',
+    '',
+    'Be Smart. Be Alert. Be Safe.**',
+    '',
+    'Valid **bold text** stays intact.',
+    '',
+    '```md',
+    '\\## keep raw inside code block',
+    'dangling**',
+    '```',
+  ].join('\n');
+
+  const out = normalizeAiRichText(input);
+  assert.match(out, /^## 🧰 9\. HOW TO STAY SAFE ONLINE$/m);
+  assert.match(out, /^### វិធីការពារខ្លួនឱ្យមានសុវត្ថិភាពនៅលើអ៊ីនធឺណិត$/m);
+  assert.match(out, /^## Indented Heading$/m);
+  assert.match(out, /^## Fullwidth Heading$/m);
+  assert.match(out, /^## Bold Wrapped Heading$/m);
+  // Consecutive headings are separated by blank lines so CommonMark parses every heading cleanly
+  assert.match(out, /## 🧰 9\. HOW TO STAY SAFE ONLINE\n\n### វិធីការពារខ្លួនឱ្យមានសុវត្ថិភាពនៅលើអ៊ីនធឺណិត/);
+  // Dangling trailing ** markers stripped
+  assert.match(out, /^SAKURATOPUP — Together, Let’s Build a Safer Digital World!$/m);
+  assert.match(out, /^Be Smart\. Be Alert\. Be Safe\.$/m);
+  // Valid balanced bold preserved
+  assert.match(out, /Valid \*\*bold text\*\* stays intact\./);
+  // Code blocks untouched
+  assert.match(out, /```md\n\\## keep raw inside code block\ndangling\*\*\n```/);
+});
+
+test('buildVariedAvatarUrl rotates across multiple DiceBear styles and generates unique URLs for 400 comments', () => {
+  const urls = Array.from({ length: 400 }, (_, i) => buildVariedAvatarUrl(`User ${i}`, i, 12345));
+  assert.equal(new Set(urls).size, 400);
+  const usedStyles = new Set(
+    urls.map((u) => {
+      const m = u.match(/dicebear\.com\/9\.x\/([^/]+)\/svg/);
+      return m?.[1] ?? '';
+    }),
+  );
+  assert.equal(usedStyles.size, AVATAR_STYLES.length);
+  assert.ok(urls.every((u) => u.startsWith('https://api.dicebear.com/9.x/')));
+});
+
+test('computeNaturalCommentLikes produces power-law distribution with higher top comments', () => {
+  const top = computeNaturalCommentLikes(0, 200, 'funny', 0.8);
+  const mid = computeNaturalCommentLikes(25, 200, 'personal', 0.5);
+  const tail = computeNaturalCommentLikes(150, 200, 'question', 0.1);
+  assert.ok(top > mid);
+  assert.ok(mid > tail);
+  assert.ok(tail >= 0);
+});
 

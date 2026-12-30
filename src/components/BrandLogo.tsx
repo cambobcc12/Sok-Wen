@@ -14,13 +14,34 @@ export const SITE_LOGO_URL = '/assets/aistudio/sakura_logo_transparent.png';
 export const SakuraLogoMark: React.FC<BrandLogoProps> = ({ size = 38, className = '' }) => (
   <img
     src={SITE_LOGO_URL}
-    alt="Sakura TopUp logo"
+    alt="SakuraTopup logo"
     width={size}
     height={size}
     loading="eager"
     decoding="async"
     className={`shrink-0 object-contain object-bottom select-none ${className}`}
   />
+);
+
+/**
+ * Brand wordmark matching the requested visual style:
+ * `Sakura` in deep royal navy (#0B1A6E on light, crisp white #F8FAFC on dark)
+ * + `Topup` in vibrant magenta-pink (#F41585 on light, #FF2A95 on dark).
+ */
+export const SakuraWordmark: React.FC<{
+  className?: string;
+  onDark?: boolean;
+}> = ({ className = '', onDark = false }) => (
+  <span
+    className={`inline-flex items-baseline font-display font-black tracking-[-0.03em] whitespace-nowrap select-none ${className}`}
+  >
+    <span className={onDark ? 'text-[#F8FAFC]' : 'text-[#0B1A6E] dark:text-[#F8FAFC]'}>
+      Sakura
+    </span>
+    <span className={onDark ? 'text-[#FF2A95]' : 'text-[#F41585] dark:text-[#FF2A95]'}>
+      Topup
+    </span>
+  </span>
 );
 
 /**

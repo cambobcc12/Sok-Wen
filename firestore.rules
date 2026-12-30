@@ -733,9 +733,13 @@ service cloud.firestore {
           || (
             isSignedIn()
             && incoming().diff(existing()).affectedKeys().hasOnly(['commentCount'])
+            && incoming().commentCount is number
+            && incoming().commentCount >= 0
+            && incoming().commentCount <= 1000000
             && (
               incoming().commentCount == existing().commentCount + 1
               || (incoming().commentCount == existing().commentCount - 1 && incoming().commentCount >= 0)
+              || isAdmin()
             )
           )
           || (

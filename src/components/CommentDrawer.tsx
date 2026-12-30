@@ -64,6 +64,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
   onToast,
 }) => {
   const [comments, setComments] = useState<AnnouncementComment[]>([]);
+  const [displayLimit, setDisplayLimit] = useState(200);
   const [loading, setLoading] = useState(false);
   const [sortMode, setSortMode] = useState<'top' | 'new'>('top');
   const [likedIds, setLikedIds] = useState<Record<string, boolean>>({});
@@ -98,14 +99,15 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     if (!open || !post?.id) {
       setComments([]);
       setReplyTarget(null);
+      setDisplayLimit(200);
       return;
     }
     const postId = post.id;
     setLoading(true);
     const q = query(
       collection(db, 'announcements', postId, 'comments'),
-      orderBy('createdAt', 'asc'),
-      limit(150),
+      orderBy('createdAt', 'desc'),
+      limit(displayLimit),
     );
     const unsub = onSnapshot(
       q,
@@ -139,7 +141,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
       },
     );
     return () => unsub();
-  }, [open, post?.id]);
+  }, [open, post?.id, displayLimit]);
 
   // Sync per-comment like markers for the signed-in user (one-time get per comment)
   useEffect(() => {
@@ -290,7 +292,9 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     try {
       const batch = writeBatch(db);
       batch.delete(doc(db, 'announcements', post.id, 'comments', comment.id));
-      batch.update(doc(db, 'announcements', post.id), { commentCount: increment(-1) });
+      if (post.commentCount > 0) {
+        batch.update(doc(db, 'announcements', post.id), { commentCount: increment(-1) });
+      }
       await batch.commit();
       onToast(isKm ? 'បានលុបមតិ។' : 'Comment deleted.');
     } catch (err) {
@@ -311,7 +315,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
 
   if (!open || !post) return null;
 
-  const totalDisplayed = comments.length || post.commentCount;
+  const totalDisplayed = Math.max(comments.length, post.commentCount);
 
   const renderCommentRow = (cmt: AnnouncementComment, isReply = false, rootId = cmt.id) => {
     const liked = Boolean(likedIds[cmt.id]);
@@ -551,6 +555,17 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                   </div>
                 );
               })}
+              {comments.length >= displayLimit && displayLimit < 800 && (
+                <div className="py-4 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setDisplayLimit((prev) => Math.min(800, prev + 200))}
+                    className="cursor-pointer rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 py-2 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFF0F6] dark:border-[#303044] dark:bg-[#1E1E2B] dark:text-[#FF85B8]"
+                  >
+                    {isKm ? 'មើលមតិបន្ថែម (+200)' : 'Load more comments (+200)'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

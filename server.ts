@@ -48,6 +48,11 @@ import {
   trimEntriesPreservingProtected,
   validateOrderPricing,
 } from './server/orderSecurity.ts';
+import {
+  generateContextualComments,
+  type AiCommentLanguage,
+  type AiCommentVibe,
+} from './server/aiComments.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2051,6 +2056,99 @@ async function startServer() {
         });
       },
     }),
+  );
+
+  // Protected Admin AI comment generator (route-scoped 1mb limit for inline post images, placed before global 64kb json parser)
+  app.post(
+    '/api/admin/generate-comments',
+    express.json({ limit: '1mb' }),
+    async (req, res) => {
+      if (isScopedRateLimited('admin_ai_comments', req, 40, 60 * 1000)) {
+        res.status(429).json({ ok: false, error: 'Too many AI generation requests. Please wait a moment.' });
+        return;
+      }
+      const authCheck = await verifyAdminRequest(req);
+      if (!authCheck.ok) {
+        res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+        return;
+      }
+
+      const rawBody = (req.body ?? {}) as Record<string, unknown>;
+      if (hasPrototypePollutionKey(rawBody)) {
+        res.status(400).json({ ok: false, error: 'Invalid request payload.' });
+        return;
+      }
+
+      const title = typeof rawBody.title === 'string' ? rawBody.title.trim().slice(0, 180) : '';
+      const bodyText = typeof rawBody.body === 'string' ? rawBody.body.trim().slice(0, 4500) : '';
+      const tag = typeof rawBody.tag === 'string' ? rawBody.tag.trim().slice(0, 32) : 'news';
+      const hasVideo = Boolean(rawBody.hasVideo);
+      const imageDataUrl =
+        typeof rawBody.imageDataUrl === 'string' && rawBody.imageDataUrl.length <= 500000
+          ? rawBody.imageDataUrl
+          : undefined;
+      const mediaCaptions = Array.isArray(rawBody.mediaCaptions)
+        ? rawBody.mediaCaptions.filter((c): c is string => typeof c === 'string').slice(0, 6)
+        : [];
+      const avoidTexts = Array.isArray(rawBody.avoidTexts)
+        ? rawBody.avoidTexts.filter((c): c is string => typeof c === 'string').slice(-90)
+        : [];
+      const count = Math.max(1, Math.min(35, Math.floor(Number(rawBody.count) || 15)));
+      const batchIndex = Math.max(1, Math.floor(Number(rawBody.batchIndex) || 1));
+
+      const rawVibe = String(rawBody.vibe ?? 'funny_personal');
+      const vibe: AiCommentVibe =
+        rawVibe === 'funny_personal' ||
+        rawVibe === 'mixed' ||
+        rawVibe === 'praise' ||
+        rawVibe === 'questions'
+          ? rawVibe
+          : 'funny_personal';
+
+      const rawLang = String(rawBody.language ?? 'bilingual');
+      const language: AiCommentLanguage =
+        rawLang === 'bilingual' || rawLang === 'km' || rawLang === 'en' ? rawLang : 'bilingual';
+
+      if (!title && !bodyText && !imageDataUrl && mediaCaptions.length === 0) {
+        res.status(400).json({ ok: false, error: 'Post content is empty. Please choose a post with text or media.' });
+        return;
+      }
+
+      try {
+        const result = await generateContextualComments({
+          title,
+          body: bodyText,
+          tag,
+          mediaCaptions,
+          hasVideo,
+          imageDataUrl,
+          count,
+          vibe,
+          language,
+          avoidTexts,
+          batchIndex,
+        });
+        res.json({ ok: true, comments: result.comments, usedImage: result.usedImage });
+      } catch (err: unknown) {
+        const status =
+          err && typeof err === 'object' && 'status' in err && typeof (err as { status?: number }).status === 'number'
+            ? (err as { status: number }).status
+            : 502;
+        const message = err instanceof Error ? err.message : 'Failed to generate AI comments.';
+        console.error('AI comment generation failed:', err);
+        res.status(status >= 400 && status < 600 ? status : 502).json({
+          ok: false,
+          error:
+            status === 403 || status === 400
+              ? 'Gemini API key error — please check GEMINI_API_KEY in Settings > Secrets.'
+              : status === 429
+                ? 'AI rate limit reached — please wait a few seconds and try again.'
+                : status === 503
+                  ? message
+                  : `AI generation error: ${message}`,
+        });
+      }
+    },
   );
 
   app.use(express.json({ limit: '64kb' }));

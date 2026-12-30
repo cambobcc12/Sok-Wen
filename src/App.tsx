@@ -83,6 +83,7 @@ import {
   FlagUK,
   KhqrRealLogo,
   SakuraLogoMark,
+  SakuraWordmark,
   TelegramLogoSvg,
   VerifiedBadge,
 } from './components/BrandLogo';
@@ -2106,9 +2107,7 @@ export default function App() {
             className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
           >
             <SakuraLogoMark size={30} className="brand-logo-glow shrink-0 sm:h-9 sm:w-9" />
-            <span className="brand-shimmer-text shrink-0 overflow-visible py-1 pr-1 font-display text-[15px] font-black tracking-tight whitespace-nowrap sm:text-xl">
-              Sakura TopUp
-            </span>
+            <SakuraWordmark className="shrink-0 py-1 pr-0.5 text-[16px] sm:text-[21px]" />
           </button>
 
 

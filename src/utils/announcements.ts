@@ -204,10 +204,10 @@ export function normalizeAiRichText(raw: string): string {
     .map((segment, idx) => {
       if (idx % 2 === 1) return segment;
 
-      // Clean NBSP (\u00A0 from ChatGPT/Docs) & soft-hyphens/BOM, while keeping
-      // Khmer ZWSP (\u200B), Emoji ZWJ (\u200D), and Emoji VS16 (\uFE0F) intact.
+      // Clean NBSP (\u00A0 from ChatGPT/Docs), exotic Unicode spaces & soft-hyphens/BOM,
+      // while keeping mid-word Khmer ZWSP (\u200B), Emoji ZWJ (\u200D), and Emoji VS16 (\uFE0F) intact.
       let out = segment
-        .replace(/\u00A0/g, ' ')
+        .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
         .replace(/\uFEFF|\u00AD/g, '');
 
       // Convert block LaTeX \[ ... \] -> \n$$\n...\n$$\n
@@ -222,6 +222,107 @@ export function normalizeAiRichText(raw: string): string {
         return clean ? `$$${clean}$$` : '';
       });
 
+      // Normalize lines: unescape/unwrap ATX headings (`\##`, `    ###`, ZWSP-prefixed, fullwidth `＃＃`,
+      // or `**## Heading**`) and isolate them with blank lines so consecutive headings always parse as H1-H6.
+      const lines = out.split('\n').map((rawLine) => {
+        // Strip leading invisible directional/ZWSP chars & escaped backslashes before hashes
+        let line = rawLine.replace(
+          /^([ \t]*)[\u200B\u200E\u200F\u2060]+(?=(?:\\?[#＃]){1,6})/,
+          '$1',
+        );
+        // Fullwidth leading hashes -> ASCII `#`
+        line = line.replace(/^([ \t]*)([＃]{1,6})/, (_m, indent: string, hashes: string) => {
+          return `${indent}${'#'.repeat(hashes.length)}`;
+        });
+        // Unwrap accidental whole-heading bold wrapper: `**## Title**` -> `## Title`
+        line = line.replace(
+          /^[ \t]*\*{2}[ \t]*(#{1,6}(?:[ \t]+|(?=[^\s#\n]))[^\n]*?)[ \t]*\*{2}[ \t]*$/,
+          '$1',
+        );
+        // Unescape leading `\##` / `\#\#` / `\# ` at start of line
+        line = line.replace(
+          /^([ \t]*)(?:\\#){1,6}(?=[ \t]|[^\s#\n])/,
+          (_m, indent: string) => {
+            const count = (rawLine.match(/\\#/g) ?? []).length;
+            return `${indent}${'#'.repeat(Math.min(6, Math.max(1, count)))}`;
+          },
+        );
+        line = line.replace(/^([ \t]*)\\(#{1,6})(?=[ \t]|[^\s#\n])/, '$1$2');
+
+        // Match standalone ATX heading lines (1 hash requires whitespace so `#hashtag` stays intact;
+        // 2-6 hashes allow optional whitespace like `##Title` -> `## Title`)
+        const headingMatch = line.match(
+          /^[ \t]*(#{2,6})[ \t\u200B\u200E\u200F\u2060]*([^\s#\n].*?)[ \t]*$/,
+        ) ?? line.match(
+          /^[ \t]*(#)[ \t\u200B\u200E\u200F\u2060]+([^\s#\n].*?)[ \t]*$/,
+        );
+        if (headingMatch) {
+          const hashes = headingMatch[1];
+          // Remove any accidental duplicated hash prefix (`## ## Title`) or stray closing hashes
+          let titleText = headingMatch[2]
+            .replace(/^#{1,6}[ \t]+/, '')
+            .replace(/[ \t]+#{1,6}[ \t]*$/, '')
+            .trim();
+          // Strip stray unbalanced `**` inside heading line
+          const starMatches = titleText.match(/\*\*/g) ?? [];
+          if (starMatches.length % 2 === 1) {
+            if (/\*\*$/.test(titleText)) {
+              titleText = titleText.replace(/\*\*$/, '').trim();
+            } else if (/^\*\*/.test(titleText)) {
+              titleText = titleText.replace(/^\*\*/, '').trim();
+            }
+          }
+          // Strip redundant outer `**...**` on an entire heading line
+          titleText = titleText.replace(/^\*\*([\s\S]+?)\*\*$/, '$1').trim();
+          return titleText ? `${hashes} ${titleText}` : rawLine;
+        }
+        return rawLine;
+      });
+
+      out = lines.join('\n');
+
+      // Remove stray unmatched `**` markers on paragraphs with an odd count of `**`
+      // (e.g., `Be Smart. Be Alert. Be Safe.**` copied from AI rich text), while skipping inline code.
+      out = out
+        .split(/\n{2,}/)
+        .map((para) => {
+          const strippedCode = para.replace(/`[^`\n]*`/g, '');
+          const totalStars = (strippedCode.match(/(?<!\*)\*\*(?!\*)/g) ?? []).length;
+          if (totalStars % 2 === 0) return para;
+
+          const pLines = para.split('\n');
+          let fixed = false;
+          for (let i = pLines.length - 1; i >= 0; i -= 1) {
+            const codeMasked = pLines[i].replace(/`[^`\n]*`/g, '');
+            const lineStars = (codeMasked.match(/(?<!\*)\*\*(?!\*)/g) ?? []).length;
+            if (lineStars % 2 === 1) {
+              if (/(?<!\*)\*\*[ \t]*$/.test(pLines[i])) {
+                pLines[i] = pLines[i].replace(/(?<!\*)\*\*[ \t]*$/, '');
+                fixed = true;
+                break;
+              }
+              if (/^([ \t]*(?:[-*+]\s+|\d+\.\s+|>\s+)?)(?<!\*)\*\*(?!\*)/.test(pLines[i])) {
+                pLines[i] = pLines[i].replace(
+                  /^([ \t]*(?:[-*+]\s+|\d+\.\s+|>\s+)?)(?<!\*)\*\*(?!\*)/,
+                  '$1',
+                );
+                fixed = true;
+                break;
+              }
+            }
+          }
+          if (!fixed) {
+            return para;
+          }
+          return pLines.join('\n');
+        })
+        .join('\n\n');
+
+      // Ensure blank lines around standalone ATX heading lines so consecutive headings
+      // (`## 🧰 9...\n### វិធី...`) and headings next to body lines ALWAYS render as H1-H6.
+      out = out.replace(/([^\n])\n(#{1,6} [^\n]+)/g, '$1\n\n$2');
+      out = out.replace(/(#{1,6} [^\n]+)\n([^\n])/g, '$1\n\n$2');
+
       // Prevent a standalone `---` divider right after a paragraph from turning that
       // paragraph into an accidental Setext H2 heading.
       out = out.replace(/([^\n])\n([ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*(?=\n|$))/g, '$1\n\n$2');
@@ -234,12 +335,8 @@ export function normalizeAiRichText(raw: string): string {
         '**$1** ',
       );
 
-      // Fix missing space after start-of-line multi-hash headings (`##Title` -> `## Title`)
-      // without touching `#hashtag`, `#1`, or hex colors.
-      out = out.replace(
-        /(^[ \t]*#{2,6})([^\s#\n])/gm,
-        '$1 $2',
-      );
+      // Avoid runaway 3+ blank lines introduced during heading separation
+      out = out.replace(/\n{3,}/g, '\n\n');
 
       return out;
     })

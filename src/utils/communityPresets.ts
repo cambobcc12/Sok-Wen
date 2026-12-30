@@ -214,3 +214,67 @@ export function formatCompactCount(n: number | undefined): string {
   }
   return `${(safe / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
 }
+
+export const AVATAR_STYLES = [
+  'adventurer',
+  'avataaars',
+  'lorelei',
+  'micah',
+  'notionists',
+  'personas',
+  'big-smile',
+  'adventurer-neutral',
+] as const;
+
+const AVATAR_BG_COLORS = [
+  'ffd5dc',
+  'c0aede',
+  'ffdfbf',
+  'd1d4f9',
+  'b6e3f4',
+  'f8e1a7',
+  'd9f99d',
+  'fecdd3',
+  'bae6fd',
+  'e9d5ff',
+] as const;
+
+/**
+ * Produces a unique, safe HTTPS DiceBear SVG avatar URL rotating across 8 visual styles
+ * and 10 pastel backgrounds so large comment threads (50-400 comments) never look cloned.
+ */
+export function buildVariedAvatarUrl(name: string, index: number, salt: number = Date.now()): string {
+  const style = AVATAR_STYLES[Math.abs(index + salt) % AVATAR_STYLES.length];
+  const bg = AVATAR_BG_COLORS[Math.abs(index * 3 + salt) % AVATAR_BG_COLORS.length];
+  const cleanName = name.replace(/[^a-zA-Z0-9\u1780-\u17FF]/g, '').slice(0, 20) || 'user';
+  const seed = encodeURIComponent(`${cleanName}_${index}_${salt % 9973}`);
+  return `https://api.dicebear.com/9.x/${style}/svg?seed=${seed}&backgroundColor=${bg}`;
+}
+
+/**
+ * Generates realistic TikTok/Facebook-style power-law heart counts across a batch of comments:
+ * a few top comments get high reactions, mid comments get moderate likes, and most stay modest.
+ */
+export function computeNaturalCommentLikes(
+  index: number,
+  total: number,
+  tone: 'funny' | 'personal' | 'praise' | 'question' | 'custom',
+  randomValue: number = Math.random(),
+): number {
+  const r = Math.max(0, Math.min(0.9999, randomValue));
+  const boost = tone === 'funny' ? 1.35 : tone === 'praise' ? 1.15 : tone === 'personal' ? 1.05 : 0.85;
+  const topCutoff = Math.max(1, Math.floor(total * 0.06));
+  const midCutoff = Math.max(3, Math.floor(total * 0.25));
+
+  if (index < topCutoff) {
+    return Math.round((85 + r * 340) * boost);
+  }
+  if (index < midCutoff) {
+    return Math.round((16 + r * 64) * boost);
+  }
+  if (r < 0.22) {
+    return Math.round(r * 10);
+  }
+  return Math.round((1 + r * 18) * boost);
+}
+

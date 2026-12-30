@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Clock, Monitor, Moon, QrCode, Sun, X } from 'lucide-react';
 import { CambodiaBankStrip } from './CambodiaBankLogos';
-import { SakuraLogoMark } from './BrandLogo';
+import { SakuraLogoMark, SakuraWordmark } from './BrandLogo';
 import type { BankLogoItem } from '../utils/storeLogic';
 import type { ThemeMode } from '../utils/platformAnalytics';
 
@@ -312,7 +312,7 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
               <SakuraLogoMark size={24} className="brand-logo-glow shrink-0" />
-              <span className="brand-shimmer-text-on-dark font-display text-sm font-extrabold">Sakura TopUp</span>
+              <SakuraWordmark onDark className="text-[15px]" />
             </div>
             <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span data-testid="footer-safety-text" className="text-[11px] leading-snug text-zinc-500">

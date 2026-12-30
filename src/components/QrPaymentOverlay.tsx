@@ -10,7 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { MASCOT_ROCKET_URL } from '../data/catalog';
-import { CuteQrPreview, SakuraLogoMark } from './BrandLogo';
+import { CuteQrPreview, SakuraLogoMark, SakuraWordmark } from './BrandLogo';
 import { FluidRippleCanvas } from './FluidRippleCanvas';
 
 export interface KhqrOrderDraft {
@@ -270,9 +270,7 @@ export const QrPaymentOverlay: React.FC<QrPaymentOverlayProps> = ({
 
         <div className="flex items-center gap-2">
           <SakuraLogoMark size={30} />
-          <span className="hd-wordmark hidden font-display text-lg font-bold sm:inline">
-            Sakura TopUp
-          </span>
+          <SakuraWordmark className="hidden text-lg sm:inline-flex" />
         </div>
       </div>
 

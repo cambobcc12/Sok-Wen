@@ -292,7 +292,9 @@ const MediaRenderer: React.FC<{
                   onZoomImage(item.url);
                 }
               }}
-              className={`block w-full overflow-hidden ${onZoomImage ? 'cursor-zoom-in' : 'cursor-pointer'}`}
+              className={`flex w-full items-center justify-center overflow-hidden bg-[#FAF7F9] dark:bg-[#12121A] ${
+                onZoomImage ? 'cursor-zoom-in' : 'cursor-pointer'
+              }`}
             >
               <img
                 src={item.url}
@@ -301,10 +303,10 @@ const MediaRenderer: React.FC<{
                 referrerPolicy="no-referrer"
                 className={
                   fullPage
-                    ? 'max-h-[680px] w-full object-contain bg-[#FAF7F9] dark:bg-[#12121A]'
+                    ? 'max-h-[760px] w-full bg-[#FAF7F9] object-contain dark:bg-[#12121A]'
                     : media.length === 1
-                      ? 'max-h-[420px] w-full object-cover'
-                      : 'aspect-[4/3] w-full object-cover'
+                      ? 'max-h-[480px] w-full bg-[#FAF7F9] object-contain dark:bg-[#12121A]'
+                      : 'max-h-[280px] w-full bg-[#FAF7F9] object-contain dark:bg-[#12121A]'
                 }
               />
             </button>
@@ -1419,6 +1421,17 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             </span>
           </div>
 
+          {/* Full media gallery / playable video (placed on top when opened to read) */}
+          {activePost.media.length > 0 && (
+            <div className="mt-5">
+              <MediaRenderer
+                media={activePost.media}
+                fullPage
+                onZoomImage={(url) => setZoomImageUrl(url)}
+              />
+            </div>
+          )}
+
           {/* Full title */}
           <h1 className="mt-5 font-display text-xl font-black leading-[1.35] tracking-tight text-[#2A1121] sm:text-3xl dark:text-white">
             {activePost.title}
@@ -1426,19 +1439,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
           {/* Full rich AI-safe body */}
           {activePost.body.trim() && (
-            <div className="mt-5">
+            <div className="mt-4">
               <RichAiContent content={activePost.body} />
-            </div>
-          )}
-
-          {/* Full media gallery / playable video */}
-          {activePost.media.length > 0 && (
-            <div className="mt-6">
-              <MediaRenderer
-                media={activePost.media}
-                fullPage
-                onZoomImage={(url) => setZoomImageUrl(url)}
-              />
             </div>
           )}
 
