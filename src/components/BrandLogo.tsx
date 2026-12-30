@@ -234,21 +234,44 @@ export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' })
 );
 
 /**
- * Realistic leather wallet icon (zero emoji, zero avatar, zero PAY text).
+ * Clean royal-blue rounded-square wallet icon badge with crisp white vector wallet mark.
+ * Matches the user's Wallet Balance reference design.
  */
-export const RealWalletLogo: React.FC<{ className?: string }> = ({ className = 'h-9' }) => (
+export const RealWalletLogo: React.FC<{ className?: string }> = ({ className = 'h-11 w-11' }) => (
   <span
-    className={`relative inline-flex aspect-square shrink-0 items-center justify-center ${className}`}
+    className={`relative inline-flex aspect-square shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#0A5BFF] to-[#0044CC] shadow-[0_3px_10px_-3px_rgba(0,68,204,0.45)] ring-1 ring-black/5 dark:ring-white/15 ${className}`}
     role="img"
-    aria-label="Sakura Wallet"
+    aria-label="Wallet Balance"
   >
-    <img
-      src={WALLET_ICON_URL}
-      alt="Sakura Wallet"
-      loading="eager"
-      decoding="async"
-      className="h-full w-full object-contain drop-shadow-[0_3px_6px_rgba(120,24,62,0.22)] select-none"
-    />
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className="h-[58%] w-[58%]"
+      aria-hidden="true"
+    >
+      <path
+        d="M19 7V5.6A1.6 1.6 0 0 0 17.4 4H6.2A2.2 2.2 0 0 0 4 6.2v11.6A2.2 2.2 0 0 0 6.2 20h12.2A1.6 1.6 0 0 0 20 18.4v-1.6"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4 6.6A1.6 1.6 0 0 0 5.6 8.2H18.4A1.6 1.6 0 0 1 20 9.8v7a1.6 1.6 0 0 1-1.6 1.6"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M15.8 11.4H20v3.8h-4.2a1.9 1.9 0 0 1 0-3.8Z"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16.2" cy="13.3" r="0.9" fill="#FFFFFF" />
+    </svg>
   </span>
 );
 

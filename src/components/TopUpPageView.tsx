@@ -1714,8 +1714,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             <div
               className={`rounded-2xl border p-4 transition-all ${
                 paymentMethod === 'wallet'
-                  ? 'border-[#D81B68] bg-gradient-to-r from-[#FFF0F6] to-[#FFE1EE] dark:border-[#ff4d94] dark:from-[#2d1624] dark:to-[#22121d]'
-                  : 'border-[#E6EBF2] bg-white hover:border-[#E48EB5] dark:border-white/10 dark:bg-[#191922] dark:hover:border-pink-500/45'
+                  ? 'border-[#1D63ED] bg-[#F0F6FF] shadow-[0_6px_18px_-12px_rgba(29,99,237,0.45)] dark:border-[#3B82F6] dark:bg-[#142038]'
+                  : 'border-[#E6EBF2] bg-white hover:border-[#93C5FD] dark:border-white/10 dark:bg-[#191922] dark:hover:border-blue-500/45'
               }`}
             >
               <button
@@ -1726,7 +1726,13 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 <div className="flex min-w-0 items-center gap-3.5">
                   <RealWalletLogo className="h-11 w-11" />
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-extrabold text-[#2A1121] dark:text-zinc-100">
+                    <div
+                      className={`truncate text-sm font-extrabold ${
+                        paymentMethod === 'wallet'
+                          ? 'text-[#1D63ED] dark:text-[#60A5FA]'
+                          : 'text-[#1D4ED8] dark:text-[#93C5FD]'
+                      }`}
+                    >
                       {t.topup.walletOptionName}
                     </div>
                     <div className="text-xs text-[#64748B] dark:text-zinc-400">
@@ -1739,7 +1745,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     paymentMethod === 'wallet' && user
-                      ? 'border-[#D81B68] bg-[#D81B68] text-white'
+                      ? 'border-[#1D63ED] bg-[#1D63ED] text-white'
                       : 'border-[#CBD5E1] bg-white dark:border-zinc-600 dark:bg-[#14141b]'
                   }`}
                 >
