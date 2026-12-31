@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import {
   onAuthStateChanged,
+  signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import {
@@ -49,6 +50,7 @@ import { isAuthorizedAdminEmail } from './config/admins';
 import {
   auth,
   db,
+  googleProvider,
   handleFirestoreError,
   OperationType,
 } from './lib/firebase';
@@ -593,6 +595,7 @@ export default function App() {
     safeReadJson<UserProfileData | null>(STORAGE_TG_USER_KEY, null),
   );
   const [telegramSessionToken, setTelegramSessionToken] = useState<string | null>(null);
+  const [memberCookieReady, setMemberCookieReady] = useState<boolean>(false);
   const activeUser = firebaseUser ?? telegramUser;
 
   const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
@@ -874,6 +877,97 @@ export default function App() {
     void loadCloudCatalog();
     return () => {
       active = false;
+    };
+  }, []);
+
+  // Restore member session seamlessly via HttpOnly cookie (prevents re-login loop after reload/navigation)
+  useEffect(() => {
+    let cancelled = false;
+    const restoreSession = async () => {
+      try {
+        const res = await fetch('/api/auth/session', {
+          method: 'GET',
+          credentials: 'include',
+        });
+        if (cancelled || !res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          authenticated?: boolean;
+          user?: {
+            uid?: string;
+            provider?: 'email' | 'phone' | 'telegram';
+            displayName?: string;
+            handle?: string;
+            photoUrl?: string;
+            walletBalanceUsd?: number;
+            verifiedRole?: 'admin' | 'verified' | null;
+          };
+          transactions?: WalletTransaction[];
+          orders?: OrderRecord[];
+        };
+        if (cancelled || !data.ok) return;
+        if (!data.authenticated || !data.user) {
+          setMemberCookieReady(false);
+          setTelegramSessionToken(null);
+          setTelegramUser(null);
+          return;
+        }
+        setMemberCookieReady(true);
+        const restoredProfile: UserProfileData = {
+          uid: data.user.uid || data.user.handle || 'member',
+          displayName: data.user.displayName || 'Sakura Member',
+          email: data.user.handle || '',
+          photoUrl: data.user.photoUrl || '',
+          provider: data.user.provider || 'telegram',
+          walletBalanceUsd:
+            typeof data.user.walletBalanceUsd === 'number' && Number.isFinite(data.user.walletBalanceUsd)
+              ? Math.max(0, data.user.walletBalanceUsd)
+              : 0,
+          verifiedRole: data.user.verifiedRole ?? null,
+        };
+        setTelegramUser(restoredProfile);
+        if (Array.isArray(data.transactions)) setLocalTx(data.transactions);
+        if (Array.isArray(data.orders)) setLocalOrders(data.orders);
+      } catch {
+        // Keep existing cached view on transient network hiccup
+      }
+    };
+    void restoreSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Anonymous live visitor heartbeat for Admin website stats (no PII)
+  useEffect(() => {
+    const KEY = 'sakura_visitor_id_v1';
+    let visitorId = '';
+    try {
+      visitorId = window.sessionStorage.getItem(KEY) || '';
+      if (!visitorId || visitorId.length < 8) {
+        visitorId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID().replace(/-/g, '')
+            : `v${Date.now()}${Math.random().toString(36).slice(2, 12)}`;
+        window.sessionStorage.setItem(KEY, visitorId);
+      }
+    } catch {
+      visitorId = `v${Date.now()}${Math.random().toString(36).slice(2, 12)}`;
+    }
+
+    const ping = (isNewPageView: boolean) => {
+      if (document.visibilityState === 'hidden' && !isNewPageView) return;
+      void fetch('/api/analytics/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visitorId, isNewPageView }),
+      }).catch(() => {});
+    };
+
+    ping(true);
+    const interval = window.setInterval(() => ping(false), 90_000);
+    return () => {
+      window.clearInterval(interval);
     };
   }, []);
 
@@ -1253,6 +1347,7 @@ export default function App() {
       handle,
       photoUrl,
       sessionToken,
+      verifiedRole,
       restored,
     } = payload;
     const prefix = provider === 'email' ? 'em' : provider === 'phone' ? 'ph' : 'tg';
@@ -1278,8 +1373,10 @@ export default function App() {
       photoUrl: safePhoto,
       provider,
       walletBalanceUsd: restoredBalance,
+      verifiedRole: verifiedRole ?? null,
     };
     setTelegramSessionToken(sessionToken ?? null);
+    setMemberCookieReady(true);
     setTelegramUser(profile);
     if (Array.isArray(restored?.transactions)) {
       setLocalTx(restored.transactions);
@@ -1290,12 +1387,29 @@ export default function App() {
     showToast(t.toasts.loginSuccess(displayName));
   };
 
+  // Dedicated Google verification ONLY for authorized store admins
+  const handleAdminGoogleLogin = async () => {
+    const cred = await signInWithPopup(auth, googleProvider);
+    const email = cred.user.email?.trim().toLowerCase() || '';
+    if (!cred.user.emailVerified || !isAuthorizedAdminEmail(email)) {
+      await firebaseSignOut(auth);
+      throw new Error('Unauthorized admin email');
+    }
+    showToast(
+      locale === 'km'
+        ? `ស្វាគមន៍ Admin (${cred.user.displayName || email})!`
+        : `Welcome back, Admin!`,
+    );
+  };
+
   const handleSignOut = async () => {
     if (firebaseUser) {
       await firebaseSignOut(auth);
     }
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
     setTelegramUser(null);
     setTelegramSessionToken(null);
+    setMemberCookieReady(false);
     setLocalOrders([]);
     setLocalTx([]);
     setView('store');
@@ -1328,21 +1442,26 @@ export default function App() {
     }
 
     if (telegramUser) {
-      if (!telegramSessionToken) {
-        throw new Error(
-          locale === 'km'
-            ? 'សូមចូលគណនី Telegram ម្តងទៀតដើម្បីកែប្រែប្រូហ្វាល។'
-            : 'Please sign in with Telegram again to update your profile.',
-        );
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (telegramSessionToken) {
+        headers.Authorization = `Bearer ${telegramSessionToken}`;
       }
       const res = await fetch('/api/telegram/profile', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${telegramSessionToken}`,
-        },
+        credentials: 'include',
+        headers,
         body: JSON.stringify({ displayName: cleanName, photoUrl: cleanPhoto }),
       });
+      if (res.status === 401) {
+        setTelegramSessionToken(null);
+        setMemberCookieReady(false);
+        setAuthModalOpen(true);
+        throw new Error(
+          locale === 'km'
+            ? 'សម័យប្រើប្រាស់ផុតកំណត់ — សូមចូលគណនីម្តងទៀត។'
+            : 'Session expired — please sign in again.',
+        );
+      }
       const data = (await res.json()) as {
         ok?: boolean;
         displayName?: string;
@@ -1424,22 +1543,15 @@ export default function App() {
         return false;
       }
     } else if (telegramUser) {
-      if (!telegramSessionToken) {
-        setAuthModalOpen(true);
-        showToast(
-          locale === 'km'
-            ? 'សូមចូលគណនី Telegram ម្តងទៀត (លេខសម្ងាត់ + OTP) ដើម្បីរក្សាទុកទឹកប្រាក់ដោយសុវត្ថិភាព។'
-            : 'Please sign in to Telegram again (password + OTP) to save deposits securely.',
-        );
-        return false;
-      }
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (telegramSessionToken) {
+          headers.Authorization = `Bearer ${telegramSessionToken}`;
+        }
         const res = await fetch('/api/telegram/deposit', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${telegramSessionToken}`,
-          },
+          credentials: 'include',
+          headers,
           body: JSON.stringify({
             id: txId,
             amountUsd,
@@ -1451,10 +1563,11 @@ export default function App() {
         });
         if (res.status === 401) {
           setTelegramSessionToken(null);
+          setMemberCookieReady(false);
           setAuthModalOpen(true);
           showToast(
             locale === 'km'
-              ? 'សម័យប្រើប្រាស់ផុតកំណត់ — សូមចូល Telegram ម្តងទៀត។'
+              ? 'សម័យប្រើប្រាស់ផុតកំណត់ — សូមចូលគណនីម្តងទៀត។'
               : 'Session expired — please sign in again.',
           );
           return false;
@@ -1516,14 +1629,16 @@ export default function App() {
     const freshIds = orderIds.filter((id) => !existingSet.has(id));
     if (freshIds.length === 0 || amountUsd <= 0) return;
 
-    if (telegramUser && telegramSessionToken) {
+    if (telegramUser && (telegramSessionToken || memberCookieReady)) {
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (telegramSessionToken) {
+          headers.Authorization = `Bearer ${telegramSessionToken}`;
+        }
         const res = await fetch('/api/telegram/claim-cashback', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${telegramSessionToken}`,
-          },
+          credentials: 'include',
+          headers,
         });
         const data = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
@@ -1602,6 +1717,7 @@ export default function App() {
       }
       const resp = await fetch('/api/telegram/notify-order', {
         method: 'POST',
+        credentials: 'include',
         headers,
         body: JSON.stringify({
           id: order.id,
@@ -1918,15 +2034,17 @@ export default function App() {
       return;
     }
 
-    // Telegram server-persisted flow (or local guest flow when signed out)
-    if (telegramUser && telegramSessionToken) {
+    // Member server-persisted flow (works with Bearer OR HttpOnly cookie)
+    if (telegramUser && (telegramSessionToken || memberCookieReady)) {
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (telegramSessionToken) {
+          headers.Authorization = `Bearer ${telegramSessionToken}`;
+        }
         const res = await fetch('/api/telegram/order', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${telegramSessionToken}`,
-          },
+          credentials: 'include',
+          headers,
           body: JSON.stringify({ order }),
         });
         if (res.ok) {
@@ -2492,6 +2610,7 @@ export default function App() {
             siteConfig={siteConfig}
             orders={orders}
             adminEmail={firebaseUser.email}
+            adminWalletBalanceUsd={firebaseUser.walletBalanceUsd}
             saving={savingAdmin}
             t={t}
             onBack={() => setView('profile')}
@@ -2501,6 +2620,49 @@ export default function App() {
             onSaveSiteConfig={handleSaveSiteConfig}
             onResetDefaults={handleResetDefaults}
             onOpenAnnouncements={() => handleOpenAnnouncements(null)}
+            onAdminSetOwnWallet={async (amountUsd: number, mode: 'add' | 'set') => {
+              const clampedInput = Math.min(10000, Math.max(0, Math.round(amountUsd * 100) / 100));
+              const nextBalance =
+                mode === 'set'
+                  ? clampedInput
+                  : Math.min(10000, Math.round((firebaseUser.walletBalanceUsd + clampedInput) * 100) / 100);
+              const delta = Math.round((nextBalance - firebaseUser.walletBalanceUsd) * 100) / 100;
+              const txId = `ADM-TEST-${Date.now()}`;
+              const batch = writeBatch(db);
+              batch.update(doc(db, 'users', firebaseUser.uid), {
+                walletBalanceUsd: nextBalance,
+                updatedAt: serverTimestamp(),
+              });
+              batch.set(doc(db, 'users', firebaseUser.uid, 'walletTransactions', txId), {
+                id: txId,
+                ownerId: firebaseUser.uid,
+                type: delta >= 0 ? 'deposit' : 'purchase',
+                method: 'wallet',
+                amountUsd: Math.abs(delta),
+                description:
+                  mode === 'set'
+                    ? `[Admin Test] Set balance to $${nextBalance.toFixed(2)}`
+                    : `[Admin Test] Added $${clampedInput.toFixed(2)} test credit`,
+                createdAt: serverTimestamp(),
+              });
+              await batch.commit();
+              setFirebaseUser({ ...firebaseUser, walletBalanceUsd: nextBalance });
+              setCloudTx((prev) => [
+                {
+                  id: txId,
+                  type: delta >= 0 ? 'deposit' : 'purchase',
+                  method: 'wallet',
+                  amountUsd: Math.abs(delta),
+                  description:
+                    mode === 'set'
+                      ? `[Admin Test] Set balance to $${nextBalance.toFixed(2)}`
+                      : `[Admin Test] Added $${clampedInput.toFixed(2)} test credit`,
+                  createdAt: new Date().toLocaleString(locale === 'km' ? 'km-KH' : 'en-US'),
+                },
+                ...prev,
+              ]);
+              return nextBalance;
+            }}
             onToast={showToast}
           />
         )}
@@ -2955,6 +3117,7 @@ export default function App() {
         t={t}
         onClose={() => setAuthModalOpen(false)}
         onMemberLogin={handleMemberLogin}
+        onAdminGoogleLogin={handleAdminGoogleLogin}
       />
 
       {/* Order History Drawer */}

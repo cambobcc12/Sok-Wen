@@ -967,6 +967,7 @@ interface TelegramAuthAccount {
   passwordSalt: string;
   passwordHash: string;
   walletBalanceUsd?: number;
+  verifiedRole?: 'admin' | 'verified' | null;
   transactions?: StoredWalletTx[];
   orders?: StoredUserOrder[];
   claimedCashbackOrderIds?: string[];
@@ -1136,12 +1137,68 @@ function createSignedTelegramSessionToken(username: string): string {
   return `${payload}.${sig}`;
 }
 
+const SESSION_COOKIE_NAME = 'sakura_session';
+
+function readSessionCookie(req: express.Request): string | null {
+  const rawCookie = String(req.headers.cookie ?? '');
+  if (!rawCookie) return null;
+  const parts = rawCookie.split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === SESSION_COOKIE_NAME) {
+      const val = part.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val) || null;
+      } catch {
+        return val || null;
+      }
+    }
+  }
+  return null;
+}
+
+function isHttpsRequest(req: express.Request): boolean {
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]?.trim().toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+function setSessionCookie(req: express.Request, res: express.Response, token: string): void {
+  const maxAgeSec = 60 * 60 * 24 * 7;
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAgeSec}`,
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure');
+  }
+  res.append('Set-Cookie', attrs.join('; '));
+}
+
+function clearSessionCookie(req: express.Request, res: express.Response): void {
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('Secure');
+  }
+  res.append('Set-Cookie', attrs.join('; '));
+}
+
 function verifyTelegramSessionToken(req: express.Request): { ok: true; username: string } | { ok: false; status: number; error: string } {
   const authHeader = String(req.headers.authorization ?? '');
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  const token = match?.[1]?.trim();
+  const token = match?.[1]?.trim() || readSessionCookie(req);
   if (!token) {
-    return { ok: false, status: 401, error: 'Missing Authorization Bearer token' };
+    return { ok: false, status: 401, error: 'Missing Authorization token or session cookie' };
   }
   const parts = token.split('.');
   if (parts.length !== 2) {
@@ -1170,6 +1227,85 @@ function verifyTelegramSessionToken(req: express.Request): { ok: true; username:
   } catch {
     return { ok: false, status: 401, error: 'Invalid session token' };
   }
+}
+
+// ── Live Website Visitor Stats (anonymous, persisted to DATA_DIR/visitor-stats.json) ──
+const VISITOR_STATS_FILE = path.resolve(DATA_DIR, 'visitor-stats.json');
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+const activeVisitors = new Map<string, number>();
+
+interface PersistedVisitorStats {
+  totalVisits: number;
+  todayKey: string;
+  todayVisitorIds: string[];
+}
+
+function getCambodiaDayKey(): string {
+  const shifted = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
+}
+
+let visitorStatsState: { totalVisits: number; todayKey: string; todaySet: Set<string> } = {
+  totalVisits: 0,
+  todayKey: getCambodiaDayKey(),
+  todaySet: new Set<string>(),
+};
+
+function loadVisitorStats(): void {
+  try {
+    if (!fs.existsSync(VISITOR_STATS_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(VISITOR_STATS_FILE, 'utf8')) as Partial<PersistedVisitorStats>;
+    const currentDay = getCambodiaDayKey();
+    const totalVisits =
+      typeof raw.totalVisits === 'number' && Number.isFinite(raw.totalVisits) && raw.totalVisits >= 0
+        ? Math.floor(raw.totalVisits)
+        : 0;
+    const sameDay = raw.todayKey === currentDay;
+    const todaySet = new Set<string>(
+      sameDay && Array.isArray(raw.todayVisitorIds)
+        ? raw.todayVisitorIds.filter((x): x is string => typeof x === 'string' && x.length <= 64).slice(0, 5000)
+        : [],
+    );
+    visitorStatsState = { totalVisits, todayKey: currentDay, todaySet };
+  } catch {
+    // keep default empty stats
+  }
+}
+
+function saveVisitorStats(): void {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const payload: PersistedVisitorStats = {
+      totalVisits: visitorStatsState.totalVisits,
+      todayKey: visitorStatsState.todayKey,
+      todayVisitorIds: Array.from(visitorStatsState.todaySet).slice(-5000),
+    };
+    const tmp = `${VISITOR_STATS_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmp, VISITOR_STATS_FILE);
+  } catch {
+    // ignore disk errors
+  }
+}
+
+loadVisitorStats();
+
+function rollVisitorDayIfNeeded(): void {
+  const day = getCambodiaDayKey();
+  if (visitorStatsState.todayKey !== day) {
+    visitorStatsState.todayKey = day;
+    visitorStatsState.todaySet.clear();
+  }
+}
+
+function pruneActiveVisitors(): number {
+  const cutoff = Date.now() - ONLINE_WINDOW_MS;
+  for (const [id, ts] of activeVisitors.entries()) {
+    if (ts < cutoff) activeVisitors.delete(id);
+  }
+  return activeVisitors.size;
 }
 
 function roundUsdServer(amount: number): number {
@@ -3320,34 +3456,64 @@ async function startServer() {
     }
 
     const token = createSignedTelegramSessionToken(normalized);
+    setSessionCookie(req, res, token);
     const hydrated = hydrateTelegramAccountState(account);
     res.json({
       ok: true,
       token,
       user: {
         uid: `tg_${normalized}`,
+        provider: 'telegram',
         displayName: account.displayName,
         handle: `@${normalized}`,
         photoUrl: account.photoUrl,
         walletBalanceUsd: hydrated.walletBalanceUsd,
+        verifiedRole: account.verifiedRole ?? null,
       },
       transactions: hydrated.transactions,
       orders: hydrated.orders,
     });
   });
 
-  // Protected Telegram user endpoints: restore wallet, persist deposits & orders across logouts/refreshes
-  app.get('/api/telegram/me', (req, res) => {
-    const authCheck = verifyTelegramSessionToken(req);
-    if (!authCheck.ok) {
-      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+  // Clear HttpOnly member session cookie on sign out
+  app.post('/api/auth/logout', (req, res) => {
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
+  // Anonymous website visitor heartbeat (zero PII)
+  app.post('/api/analytics/visit', (req, res) => {
+    if (isScopedRateLimited('analytics_visit', req, 45, 5 * 60 * 1000)) {
+      res.status(429).json({ ok: false });
       return;
     }
-    const account = tgAccounts.get(authCheck.username);
-    if (!account) {
-      res.status(404).json({ ok: false, error: 'Account not found' });
+    const rawVisitorId = String(req.body?.visitorId ?? '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawVisitorId)) {
+      res.status(400).json({ ok: false });
       return;
     }
+    const isNewPageView = Boolean(req.body?.isNewPageView);
+    rollVisitorDayIfNeeded();
+    const wasSeenToday = visitorStatsState.todaySet.has(rawVisitorId);
+    activeVisitors.set(rawVisitorId, Date.now());
+    pruneActiveVisitors();
+
+    let shouldPersist = false;
+    if (!wasSeenToday) {
+      visitorStatsState.todaySet.add(rawVisitorId);
+      shouldPersist = true;
+    }
+    if (isNewPageView || !wasSeenToday) {
+      visitorStatsState.totalVisits += 1;
+      shouldPersist = true;
+    }
+    if (shouldPersist) {
+      saveVisitorStats();
+    }
+    res.json({ ok: true });
+  });
+
+  const buildMemberSessionPayload = (account: TelegramAuthAccount) => {
     const hydrated = hydrateTelegramAccountState(account);
     const detectedProvider =
       account.provider ??
@@ -3362,8 +3528,11 @@ async function startServer() {
         : detectedProvider === 'phone'
           ? account.phoneE164 || account.username.replace(/^phone:/, '')
           : `@${account.username}`;
-    res.json({
-      ok: true,
+    const adminMatch =
+      detectedProvider === 'email' && ADMIN_ALLOWLIST.has(cleanHandle.trim().toLowerCase());
+    const verifiedRole: 'admin' | 'verified' | null =
+      account.verifiedRole ?? (adminMatch ? 'admin' : null);
+    return {
       user: {
         uid:
           detectedProvider === 'telegram'
@@ -3374,9 +3543,49 @@ async function startServer() {
         handle: cleanHandle,
         photoUrl: account.photoUrl,
         walletBalanceUsd: hydrated.walletBalanceUsd,
+        carrier: account.carrier,
+        verifiedRole,
+        isAdminEmail: adminMatch,
       },
       transactions: hydrated.transactions,
       orders: hydrated.orders,
+    };
+  };
+
+  // Silent session probe on page load (returns 200 with authenticated: false for guests so console stays clean)
+  app.get('/api/auth/session', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.json({ ok: true, authenticated: false });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.json({ ok: true, authenticated: false });
+      return;
+    }
+    res.json({
+      ok: true,
+      authenticated: true,
+      ...buildMemberSessionPayload(account),
+    });
+  });
+
+  // Protected member session endpoint: restores account, balance, badges, transactions & orders via Bearer or HttpOnly cookie
+  app.get('/api/telegram/me', (req, res) => {
+    const authCheck = verifyTelegramSessionToken(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const account = tgAccounts.get(authCheck.username);
+    if (!account) {
+      res.status(404).json({ ok: false, error: 'Account not found' });
+      return;
+    }
+    res.json({
+      ok: true,
+      ...buildMemberSessionPayload(account),
     });
   });
 
@@ -3391,6 +3600,9 @@ async function startServer() {
     hashOtpCode,
     safeEqualHex,
     createSessionToken: createSignedTelegramSessionToken,
+    setSessionCookie,
+    clearSessionCookie,
+    isAdminEmail: (email: string) => ADMIN_ALLOWLIST.has(email.trim().toLowerCase()),
     verifySessionToken: verifyTelegramSessionToken,
     isScopedRateLimited,
     hydrateAccountState: (acc) =>
@@ -3673,6 +3885,252 @@ async function startServer() {
       sourceLabel: `បញ្ចូលដោយ Admin (${authCheck.email})`,
     }).catch(() => {});
     res.json({ ok: true, username: `@${normalized}`, walletBalanceUsd: nextBalance, transaction: tx });
+  });
+
+  // Helper to serialize member account safely for Admin panel (never returns password hashes/salts)
+  const formatAdminMember = (account: TelegramAuthAccount) => {
+    const provider: 'email' | 'phone' | 'telegram' =
+      account.provider ??
+      (account.username.startsWith('email:')
+        ? 'email'
+        : account.username.startsWith('phone:')
+          ? 'phone'
+          : 'telegram');
+    const handle =
+      provider === 'email'
+        ? account.email || account.username.replace(/^email:/, '')
+        : provider === 'phone'
+          ? account.phoneE164 || account.username.replace(/^phone:/, '')
+          : `@${account.username}`;
+    const adminMatch = provider === 'email' && ADMIN_ALLOWLIST.has(handle.trim().toLowerCase());
+    return {
+      key: account.username,
+      uid: provider === 'telegram' ? `tg_${account.username}` : account.username,
+      provider,
+      displayName: account.displayName,
+      handle,
+      photoUrl: account.photoUrl || '',
+      carrier: account.carrier || '',
+      walletBalanceUsd: roundUsdServer(
+        typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+          ? Math.max(0, account.walletBalanceUsd)
+          : 0,
+      ),
+      verifiedRole: account.verifiedRole ?? (adminMatch ? 'admin' : null),
+      isAdminEmail: adminMatch,
+      ordersCount: Array.isArray(account.orders) ? account.orders.length : 0,
+      createdAtIso: account.createdAtIso,
+      updatedAtIso: account.updatedAtIso,
+    };
+  };
+
+  const resolveAdminTargetAccounts = (rawTarget: string): TelegramAuthAccount[] => {
+    const cleaned = rawTarget.trim().toLowerCase();
+    if (!cleaned) return [];
+    const direct = tgAccounts.get(cleaned);
+    if (direct) return [direct];
+
+    const strippedHandle = cleaned.replace(/^@+/, '');
+    const tgDirect = tgAccounts.get(strippedHandle);
+    if (tgDirect) return [tgDirect];
+
+    const emailKey = `email:${cleaned}`;
+    if (tgAccounts.has(emailKey)) return [tgAccounts.get(emailKey)!];
+
+    const phoneDigits = cleaned.replace(/[^\d+]/g, '');
+    if (phoneDigits.length >= 8) {
+      const normalizedKh = phoneDigits.startsWith('+855')
+        ? phoneDigits
+        : phoneDigits.startsWith('855')
+          ? `+${phoneDigits}`
+          : phoneDigits.startsWith('0')
+            ? `+855${phoneDigits.slice(1)}`
+            : `+855${phoneDigits}`;
+      const phKey = `phone:${normalizedKh}`;
+      if (tgAccounts.has(phKey)) return [tgAccounts.get(phKey)!];
+    }
+
+    // Exact case-insensitive display name match
+    const matches: TelegramAuthAccount[] = [];
+    for (const acc of tgAccounts.values()) {
+      const nameLower = (acc.displayName || '').trim().toLowerCase();
+      const emailLower = (acc.email || '').trim().toLowerCase();
+      const phoneLower = (acc.phoneE164 || '').trim().toLowerCase();
+      if (
+        nameLower === cleaned ||
+        emailLower === cleaned ||
+        phoneLower === cleaned ||
+        acc.username.toLowerCase() === strippedHandle
+      ) {
+        matches.push(acc);
+      }
+    }
+    return matches;
+  };
+
+  // Protected Admin Stats (live online visitors, daily uniques, total views, member & badge counts)
+  app.get('/api/admin/stats', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    rollVisitorDayIfNeeded();
+    const onlineNow = pruneActiveVisitors();
+    let verifiedCount = 0;
+    let adminBadgeCount = 0;
+    for (const acc of tgAccounts.values()) {
+      const handle = acc.email || acc.username.replace(/^email:/, '');
+      const role = acc.verifiedRole ?? (acc.provider === 'email' && ADMIN_ALLOWLIST.has(handle.toLowerCase()) ? 'admin' : null);
+      if (role === 'admin') {
+        adminBadgeCount += 1;
+        verifiedCount += 1;
+      } else if (role === 'verified') {
+        verifiedCount += 1;
+      }
+    }
+    res.json({
+      ok: true,
+      onlineNow,
+      todayVisitors: visitorStatsState.todaySet.size,
+      totalVisits: visitorStatsState.totalVisits,
+      totalMembers: tgAccounts.size,
+      verifiedCount,
+      adminBadgeCount,
+    });
+  });
+
+  // Protected Admin Members List / Search
+  app.get('/api/admin/members', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const q = String(req.query?.q ?? '').trim().toLowerCase().slice(0, 100);
+    const items = Array.from(tgAccounts.values())
+      .map(formatAdminMember)
+      .filter((m) => {
+        if (!q) return true;
+        return (
+          m.displayName.toLowerCase().includes(q) ||
+          m.handle.toLowerCase().includes(q) ||
+          m.key.toLowerCase().includes(q) ||
+          m.provider.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        const rank = (r: 'admin' | 'verified' | null) => (r === 'admin' ? 2 : r === 'verified' ? 1 : 0);
+        const diff = rank(b.verifiedRole) - rank(a.verifiedRole);
+        if (diff !== 0) return diff;
+        return String(b.createdAtIso || '').localeCompare(String(a.createdAtIso || ''));
+      })
+      .slice(0, 200);
+    res.json({ ok: true, members: items });
+  });
+
+  // Protected Admin Account Verification (assign/remove real Admin or Verified badge)
+  app.post('/api/admin/members/verify', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const target = String(req.body?.target ?? '').trim().slice(0, 120);
+    const rawRole = req.body?.role;
+    const role: 'admin' | 'verified' | null =
+      rawRole === 'admin' ? 'admin' : rawRole === 'verified' ? 'verified' : null;
+    if (!target) {
+      res.status(400).json({ ok: false, error: 'Please enter a member name, email, phone, or @username.' });
+      return;
+    }
+    const matches = resolveAdminTargetAccounts(target);
+    if (matches.length === 0) {
+      res.status(404).json({ ok: false, error: 'Member not found. Ask them to sign in first or check the exact name/email/phone/@username.' });
+      return;
+    }
+    if (matches.length > 1) {
+      res.status(409).json({ ok: false, error: 'Multiple accounts share that name. Please select the account from the list or use email/phone/@username.' });
+      return;
+    }
+    const account = matches[0];
+    account.verifiedRole = role;
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+    res.json({ ok: true, member: formatAdminMember(account) });
+  });
+
+  // Protected Admin Test Wallet Credit (up to $10,000 for testing or setting balance)
+  app.post('/api/admin/members/test-credit', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const target = String(req.body?.target ?? '').trim().slice(0, 120);
+    const amountRaw = Number(req.body?.amountUsd);
+    const mode: 'add' | 'set' = req.body?.mode === 'set' ? 'set' : 'add';
+    const noteRaw = String(req.body?.note ?? '').trim().slice(0, 120);
+
+    if (!target || !Number.isFinite(amountRaw)) {
+      res.status(400).json({ ok: false, error: 'Invalid member target or amount.' });
+      return;
+    }
+    if (mode === 'set' && (amountRaw < 0 || amountRaw > 10000)) {
+      res.status(400).json({ ok: false, error: 'Test wallet balance must be between $0 and $10,000.' });
+      return;
+    }
+    if (mode === 'add' && (amountRaw <= 0 || amountRaw > 10000)) {
+      res.status(400).json({ ok: false, error: 'Add amount must be between $0.01 and $10,000.' });
+      return;
+    }
+
+    const matches = resolveAdminTargetAccounts(target);
+    if (matches.length === 0) {
+      res.status(404).json({ ok: false, error: 'Member not found. Use an existing member account from the list below.' });
+      return;
+    }
+    if (matches.length > 1) {
+      res.status(409).json({ ok: false, error: 'Multiple accounts match that name. Use email/phone/@username or click the member card.' });
+      return;
+    }
+
+    const account = matches[0];
+    const currentBal =
+      typeof account.walletBalanceUsd === 'number' && Number.isFinite(account.walletBalanceUsd)
+        ? Math.max(0, account.walletBalanceUsd)
+        : 0;
+    const roundedAmt = roundUsdServer(amountRaw);
+    const nextBalance =
+      mode === 'set'
+        ? Math.min(10000, Math.max(0, roundedAmt))
+        : Math.min(100000, roundUsdServer(currentBal + roundedAmt));
+    const delta = roundUsdServer(nextBalance - currentBal);
+    const txDesc =
+      noteRaw ||
+      (mode === 'set'
+        ? `[Admin Test] Set balance to $${nextBalance.toFixed(2)}`
+        : `[Admin Test] Added $${roundedAmt.toFixed(2)} test credit`);
+    const tx: StoredWalletTx = {
+      id: `TEST-${Date.now()}`,
+      type: delta >= 0 ? 'deposit' : 'purchase',
+      method: 'wallet',
+      amountUsd: Math.abs(delta),
+      description: txDesc,
+      createdAt: new Date().toISOString(),
+    };
+    account.walletBalanceUsd = nextBalance;
+    account.transactions = [tx, ...(account.transactions ?? [])].slice(0, 60);
+    account.updatedAtIso = new Date().toISOString();
+    tgAccounts.set(account.username, account);
+    saveTelegramAuthStore();
+    res.json({
+      ok: true,
+      member: formatAdminMember(account),
+      walletBalanceUsd: nextBalance,
+      transaction: tx,
+    });
   });
 
   app.post('/api/telegram/order', (req, res) => {

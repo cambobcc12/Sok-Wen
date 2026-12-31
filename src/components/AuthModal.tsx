@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import {
-  COUNTRY_DIAL_CODES,
   detectCambodiaCarrier,
   isValidEmailAddress,
   normalizeEmailInput,
@@ -28,7 +27,14 @@ import {
   validatePasswordPair,
   type AuthAccountKind,
 } from '../utils/authHelpers';
-import { SakuraLogoMark, TelegramLogoSvg } from './BrandLogo';
+import {
+  FlagCambodia,
+  GoogleLogoSvg,
+  OwnerBadge,
+  SakuraLogoMark,
+  TelegramLogoSvg,
+  VerifiedBadge,
+} from './BrandLogo';
 import { SafeAvatar } from './SafeAvatar';
 
 export interface MemberLoginPayload {
@@ -39,6 +45,7 @@ export interface MemberLoginPayload {
   photoUrl?: string;
   sessionToken?: string;
   carrier?: string;
+  verifiedRole?: 'admin' | 'verified' | null;
   restored?: {
     walletBalanceUsd?: number;
     transactions?: Array<{
@@ -58,6 +65,7 @@ interface AuthModalProps {
   t: Translations;
   onClose: () => void;
   onMemberLogin: (payload: MemberLoginPayload) => Promise<void>;
+  onAdminGoogleLogin?: () => Promise<void>;
 }
 
 interface CheckTgResult {
@@ -80,6 +88,8 @@ interface AuthApiUser {
   walletBalanceUsd?: number;
   profileCompleted?: boolean;
   carrier?: string;
+  verifiedRole?: 'admin' | 'verified' | null;
+  isAdminEmail?: boolean;
 }
 
 interface PendingSession {
@@ -148,6 +158,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   t,
   onClose,
   onMemberLogin,
+  onAdminGoogleLogin,
 }) => {
   const [tab, setTab] = useState<AuthAccountKind>('email');
   const [setupMode, setSetupMode] = useState(false);
@@ -157,6 +168,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [emailStep, setEmailStep] = useState<EmailStep>('email');
   const [email, setEmail] = useState('');
   const [emailExists, setEmailExists] = useState(false);
+  const [emailIsAdmin, setEmailIsAdmin] = useState(false);
+  const [adminGoogleLoading, setAdminGoogleLoading] = useState(false);
   const [emailResetConfigured, setEmailResetConfigured] = useState(true);
   const [emailPassword, setEmailPassword] = useState('');
   const [emailConfirmPassword, setEmailConfirmPassword] = useState('');
@@ -164,9 +177,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [emailNewPassword, setEmailNewPassword] = useState('');
   const [emailNewConfirm, setEmailNewConfirm] = useState('');
 
-  // Phone states
+  // Phone states (strictly Cambodia +855)
   const [phoneStep, setPhoneStep] = useState<PhoneStep>('phone');
-  const [dialCode, setDialCode] = useState('+855');
+  const dialCode = '+855';
   const [phoneInput, setPhoneInput] = useState('');
   const [phoneChannel, setPhoneChannel] = useState<'sms' | 'telegram'>('sms');
   const [phoneTgUsername, setPhoneTgUsername] = useState('');
@@ -213,6 +226,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setEmailStep('email');
     setEmail('');
     setEmailExists(false);
+    setEmailIsAdmin(false);
+    setAdminGoogleLoading(false);
     setEmailPassword('');
     setEmailConfirmPassword('');
     setEmailResetCode('');
@@ -220,7 +235,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setEmailNewConfirm('');
 
     setPhoneStep('phone');
-    setDialCode('+855');
     setPhoneInput('');
     setPhoneChannel('sms');
     setPhoneTgUsername('');
@@ -372,6 +386,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       photoUrl: session.user.photoUrl,
       sessionToken: session.token,
       carrier: session.user.carrier,
+      verifiedRole: session.user.verifiedRole ?? null,
       restored: {
         walletBalanceUsd: session.user.walletBalanceUsd,
         transactions: session.transactions,
@@ -420,6 +435,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         ok?: boolean;
         email?: string;
         exists?: boolean;
+        isAdminEmail?: boolean;
         emailResetConfigured?: boolean;
         messageKm?: string;
         messageEn?: string;
@@ -429,6 +445,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
       setEmail(data.email || clean);
+      setEmailIsAdmin(Boolean(data.isAdminEmail));
       if (typeof data.emailResetConfigured === 'boolean') {
         setEmailResetConfigured(data.emailResetConfigured);
       }
@@ -437,11 +454,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (data.exists) {
         setEmailExists(true);
         setInfoMsg(
-          isKm
-            ? 'Gmail នេះធ្លាប់បានចុះឈ្មោះពីមុនមកហើយ។ សូមបញ្ចូលលេខសម្ងាត់ចាស់របស់អ្នក ឬចុច "ភ្លេចលេខសម្ងាត់?"។'
-            : 'This email is already registered. Enter your password or tap "Forgot password?".',
+          data.isAdminEmail
+            ? isKm
+              ? 'ស្វាគមន៍ម្ចាស់វេបសាយ (Admin)! អ្នកអាចផ្ទៀងផ្ទាត់ Admin ដោយ Google ឬចូលដោយលេខសម្ងាត់ខាងក្រោម។'
+              : 'Welcome back, Admin! Verify with Google below or sign in with your password.'
+            : isKm
+              ? 'Gmail នេះធ្លាប់បានចុះឈ្មោះពីមុនមកហើយ។ សូមបញ្ចូលលេខសម្ងាត់ចាស់របស់អ្នក ឬចុច "ភ្លេចលេខសម្ងាត់?"។'
+              : 'This email is already registered. Enter your password or tap "Forgot password?".',
         );
         setEmailStep('login');
+      } else if (data.isAdminEmail) {
+        setEmailExists(false);
+        setInfoMsg(
+          isKm
+            ? 'គណនី Gmail នេះជាគណនី Admin ផ្លូវការ! សូមចុច "ផ្ទៀងផ្ទាត់ Admin ដោយ Google" ដើម្បីចូលផ្ទាំងគ្រប់គ្រងភ្លាមៗ។'
+            : 'Recognized Admin Gmail! Tap "Verify Admin with Google" below to open the Admin Panel.',
+        );
+        setEmailStep('register');
       } else {
         setEmailExists(false);
         setInfoMsg(
@@ -470,6 +499,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/email/register', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
@@ -526,6 +556,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/email/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password: emailPassword }),
       });
@@ -613,6 +644,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/email/forgot-reset', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email,
@@ -766,6 +798,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/phone/verify', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dialCode, phone: phoneInput, code: digits }),
       });
@@ -923,6 +956,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/telegram/verify', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: checkedAccount.username, code: digits }),
       });
@@ -968,6 +1002,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const dataUrl = await compressImageToDataUrl(file);
       const res = await fetch('/api/auth/avatar', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${pendingSession.token}`,
@@ -1000,6 +1035,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await fetch('/api/auth/complete-profile', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${pendingSession.token}`,
@@ -1311,7 +1347,58 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {emailStep === 'register' && (
                   <form onSubmit={handleEmailRegister} className="space-y-3.5">
-                    {infoMsg && (
+                    {emailIsAdmin && (
+                      <div
+                        data-testid="auth-admin-recognized-card"
+                        className="space-y-2.5 rounded-2xl border border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-white to-[#FFF0F6] p-3.5 dark:border-[#F59E0B]/40 dark:from-[#261E10] dark:via-[#171A26] dark:to-[#281523]"
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <VerifiedBadge tone="gold" className="h-4.5 w-4.5" title="Verified Admin" />
+                          <OwnerBadge />
+                          <span className="text-xs font-extrabold text-[#92400E] dark:text-amber-200">
+                            {isKm ? 'គណនី Admin ផ្លូវការ' : 'Official Admin Account'}
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] font-medium leading-relaxed text-[#78350F] dark:text-amber-100/90">
+                          {isKm
+                            ? 'Gmail នេះត្រូវបានស្គាល់ជាម្ចាស់វេបសាយរួចហើយ។ ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់ Admin ដោយ Google ភ្លាមៗ!'
+                            : 'This email is already authorized as a store owner. Verify with Google below to access the Admin Panel.'}
+                        </p>
+                        {onAdminGoogleLogin && (
+                          <button
+                            type="button"
+                            data-testid="auth-admin-google-btn"
+                            disabled={adminGoogleLoading || loading}
+                            onClick={async () => {
+                              setAdminGoogleLoading(true);
+                              setErrorMsg(null);
+                              try {
+                                await onAdminGoogleLogin();
+                                onClose();
+                              } catch {
+                                setErrorMsg(
+                                  isKm
+                                    ? 'ការផ្ទៀងផ្ទាត់ Google ត្រូវបានបោះបង់ ឬមានបញ្ហា។ សូមសាកម្តងទៀត។'
+                                    : 'Google verification was cancelled or failed. Please try again.',
+                                );
+                              } finally {
+                                setAdminGoogleLoading(false);
+                              }
+                            }}
+                            className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/70 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#FFFBEB] disabled:opacity-60 dark:border-[#F59E0B]/50 dark:bg-[#1E2334] dark:text-white dark:hover:bg-[#2A261A]"
+                          >
+                            {adminGoogleLoading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <GoogleLogoSvg className="h-4 w-4" />
+                            )}
+                            <span>{isKm ? 'ផ្ទៀងផ្ទាត់ Admin ដោយ Google' : 'Verify Admin with Google'}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {!emailIsAdmin && infoMsg && (
                       <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2.5 text-xs font-semibold text-[#1E40AF] dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200">
                         {infoMsg}
                       </div>
@@ -1385,7 +1472,53 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 {emailStep === 'login' && (
                   <form onSubmit={handleEmailLogin} className="space-y-3.5">
-                    {emailExists && infoMsg && (
+                    {emailIsAdmin && (
+                      <div
+                        data-testid="auth-admin-recognized-card"
+                        className="space-y-2.5 rounded-2xl border border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-white to-[#FFF0F6] p-3.5 dark:border-[#F59E0B]/40 dark:from-[#261E10] dark:via-[#171A26] dark:to-[#281523]"
+                      >
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <VerifiedBadge tone="gold" className="h-4.5 w-4.5" title="Verified Admin" />
+                          <OwnerBadge />
+                          <span className="text-xs font-extrabold text-[#92400E] dark:text-amber-200">
+                            {isKm ? 'គណនី Admin ផ្លូវការ' : 'Official Admin Account'}
+                          </span>
+                        </div>
+                        {onAdminGoogleLogin && (
+                          <button
+                            type="button"
+                            data-testid="auth-admin-google-btn"
+                            disabled={adminGoogleLoading || loading}
+                            onClick={async () => {
+                              setAdminGoogleLoading(true);
+                              setErrorMsg(null);
+                              try {
+                                await onAdminGoogleLogin();
+                                onClose();
+                              } catch {
+                                setErrorMsg(
+                                  isKm
+                                    ? 'ការផ្ទៀងផ្ទាត់ Google ត្រូវបានបោះបង់ ឬមានបញ្ហា។ សូមសាកម្តងទៀត។'
+                                    : 'Google verification was cancelled or failed. Please try again.',
+                                );
+                              } finally {
+                                setAdminGoogleLoading(false);
+                              }
+                            }}
+                            className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/70 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#FFFBEB] disabled:opacity-60 dark:border-[#F59E0B]/50 dark:bg-[#1E2334] dark:text-white"
+                          >
+                            {adminGoogleLoading ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <GoogleLogoSvg className="h-4 w-4" />
+                            )}
+                            <span>{isKm ? 'ផ្ទៀងផ្ទាត់ Admin ដោយ Google' : 'Verify Admin with Google'}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {emailExists && infoMsg && !emailIsAdmin && (
                       <div
                         data-testid="auth-email-exists-notice"
                         className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2.5 text-xs font-semibold leading-relaxed text-[#1E40AF] dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
@@ -1561,7 +1694,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
                         <label htmlFor="auth-phone-input" className="text-xs font-bold text-slate-700 dark:text-zinc-200">
-                          {isKm ? 'លេខទូរសព្ទ (គ្រប់ប្រព័ន្ធ) *' : 'Phone Number (All Networks) *'}
+                          {isKm ? 'លេខទូរសព្ទកម្ពុជា (+855) *' : 'Cambodia Phone Number (+855) *'}
                         </label>
                         {liveCarrier.label && (
                           <span
@@ -1575,18 +1708,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
 
                       <div className="flex gap-2">
-                        <select
-                          aria-label={isKm ? 'កូដប្រទេស' : 'Country code'}
-                          value={dialCode}
-                          onChange={(e) => setDialCode(e.target.value)}
-                          className="min-h-[46px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 focus:border-[#1D63ED] focus:outline-none dark:border-[#30364B] dark:bg-[#171A26] dark:text-zinc-100"
+                        <div
+                          data-testid="phone-cambodia-prefix"
+                          className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-800 dark:border-[#30364B] dark:bg-[#171A26] dark:text-zinc-100"
+                          title={isKm ? 'ព្រះរាជាណាចក្រកម្ពុជា (+855)' : 'Cambodia (+855)'}
                         >
-                          {COUNTRY_DIAL_CODES.map((c) => (
-                            <option key={c.iso} value={c.dial}>
-                              {c.flag} {c.dial}
-                            </option>
-                          ))}
-                        </select>
+                          <FlagCambodia className="h-4 w-6" />
+                          <span className="font-mono tracking-tight">+855</span>
+                        </div>
                         <input
                           id="auth-phone-input"
                           data-testid="auth-phone-input"
@@ -1604,8 +1733,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
                       <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-zinc-400">
                         {isKm
-                          ? 'គាំទ្រ Smart, Cellcard, Metfone, Seatel និងលេខអន្តរជាតិ'
-                          : 'Supports Smart, Cellcard, Metfone, Seatel & International'}
+                          ? 'អនុញ្ញាតតែលេខខ្មែរ៖ Smart, Cellcard, Metfone, Seatel'
+                          : 'Cambodia numbers only: Smart, Cellcard, Metfone, Seatel'}
                       </p>
                     </div>
 

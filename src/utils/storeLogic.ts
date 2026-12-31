@@ -22,6 +22,7 @@ export interface UserProfileData {
   photoUrl: string;
   provider: AuthProviderType;
   walletBalanceUsd: number;
+  verifiedRole?: 'admin' | 'verified' | null;
 }
 
 export interface TopUpPackage {

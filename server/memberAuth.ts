@@ -23,6 +23,7 @@ export interface MemberAuthAccount {
   passwordSalt: string;
   passwordHash: string;
   walletBalanceUsd?: number;
+  verifiedRole?: 'admin' | 'verified' | null;
   transactions?: Array<{
     id: string;
     type: 'deposit' | 'purchase';
@@ -61,6 +62,9 @@ export interface RegisterMemberAuthDeps {
   hashOtpCode: (key: string, code: string) => string;
   safeEqualHex: (a: string, b: string) => boolean;
   createSessionToken: (accountKey: string) => string;
+  setSessionCookie?: (req: express.Request, res: express.Response, token: string) => void;
+  clearSessionCookie?: (req: express.Request, res: express.Response) => void;
+  isAdminEmail?: (email: string) => boolean;
   verifySessionToken: (
     req: express.Request,
   ) => { ok: true; username: string } | { ok: false; status: number; error: string };
@@ -216,6 +220,8 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
     hashOtpCode,
     safeEqualHex,
     createSessionToken,
+    setSessionCookie,
+    isAdminEmail,
     verifySessionToken,
     isScopedRateLimited,
     hydrateAccountState,
@@ -248,6 +254,9 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
           ? `ph_${account.username.replace(/[^0-9]/g, '').slice(-15)}`
           : `tg_${account.username}`;
     const hydrated = hydrateAccountState(account);
+    const adminMatch = provider === 'email' && Boolean(isAdminEmail?.(handle));
+    const verifiedRole: 'admin' | 'verified' | null =
+      account.verifiedRole ?? (adminMatch ? 'admin' : null);
     return {
       user: {
         uid,
@@ -258,6 +267,8 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
         walletBalanceUsd: hydrated.walletBalanceUsd,
         profileCompleted: account.profileCompleted !== false,
         carrier: account.carrier,
+        verifiedRole,
+        isAdminEmail: adminMatch,
       },
       transactions: hydrated.transactions,
       orders: hydrated.orders,
@@ -370,10 +381,13 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
     }
     const accountKey = `email:${email}`;
     const existing = accounts.get(accountKey);
+    const adminMatch = Boolean(isAdminEmail?.(email));
     res.json({
       ok: true,
       email,
       exists: Boolean(existing),
+      isAdminEmail: adminMatch,
+      verifiedRole: existing?.verifiedRole ?? (adminMatch ? 'admin' : null),
       displayName: existing?.displayName ?? defaultNameFromEmail(email),
       photoUrl: existing?.photoUrl ?? '',
       emailResetConfigured: isEmailProviderConfigured(),
@@ -431,6 +445,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
 
     const { salt, hash } = hashPasswordScrypt(password);
     const nowIso = new Date().toISOString();
+    const adminMatch = Boolean(isAdminEmail?.(email));
     const account: MemberAuthAccount = {
       username: accountKey,
       provider: 'email',
@@ -441,6 +456,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
       passwordSalt: salt,
       passwordHash: hash,
       walletBalanceUsd: 0,
+      verifiedRole: adminMatch ? 'admin' : null,
       transactions: [],
       orders: [],
       createdAtIso: nowIso,
@@ -450,6 +466,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
     saveStore();
 
     const token = createSessionToken(accountKey);
+    setSessionCookie?.(req, res, token);
     const formatted = formatPublicUser(account);
     res.status(201).json({
       ok: true,
@@ -499,6 +516,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
       return;
     }
     const token = createSessionToken(accountKey);
+    setSessionCookie?.(req, res, token);
     const formatted = formatPublicUser(account);
     res.json({
       ok: true,
@@ -671,6 +689,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
     saveStore();
 
     const token = createSessionToken(accountKey);
+    setSessionCookie?.(req, res, token);
     res.json({
       ok: true,
       token,
@@ -689,13 +708,21 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
       });
       return;
     }
-    const dialCode = String(req.body?.dialCode ?? '+855');
+    const dialCode = String(req.body?.dialCode ?? '+855').trim();
+    if (dialCode !== '+855' && dialCode !== '855') {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'អនុញ្ញាតតែលេខទូរសព្ទប្រទេសកម្ពុជា (+855) ប៉ុណ្ណោះ។',
+        messageEn: 'Only Cambodia (+855) phone numbers are accepted.',
+      });
+      return;
+    }
     const phone = String(req.body?.phone ?? '');
-    const norm = normalizePhoneE164(dialCode, phone);
+    const norm = normalizePhoneE164('+855', phone);
     if (!norm.ok) {
       res.status(400).json({
         ok: false,
-        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទឱ្យបានត្រឹមត្រូវ (ឧ. 012 345 678)។',
+        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទកម្ពុជាឱ្យបានត្រឹមត្រូវ (ឧ. 012 345 678)។',
         messageEn: norm.error,
       });
       return;
@@ -727,16 +754,24 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
       });
       return;
     }
-    const dialCode = String(req.body?.dialCode ?? '+855');
+    const dialCode = String(req.body?.dialCode ?? '+855').trim();
+    if (dialCode !== '+855' && dialCode !== '855') {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'អនុញ្ញាតតែលេខទូរសព្ទប្រទេសកម្ពុជា (+855) ប៉ុណ្ណោះ។',
+        messageEn: 'Only Cambodia (+855) phone numbers are accepted.',
+      });
+      return;
+    }
     const phone = String(req.body?.phone ?? '');
     const channel = req.body?.channel === 'telegram' ? 'telegram' : 'sms';
     const rawTgHandle = String(req.body?.telegramUsername ?? '').trim().replace(/^@+/, '').toLowerCase();
 
-    const norm = normalizePhoneE164(dialCode, phone);
+    const norm = normalizePhoneE164('+855', phone);
     if (!norm.ok) {
       res.status(400).json({
         ok: false,
-        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទឱ្យបានត្រឹមត្រូវ។',
+        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទកម្ពុជាឱ្យបានត្រឹមត្រូវ (ឧ. 012 345 678)។',
         messageEn: norm.error,
       });
       return;
@@ -876,15 +911,23 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
       });
       return;
     }
-    const dialCode = String(req.body?.dialCode ?? '+855');
+    const dialCode = String(req.body?.dialCode ?? '+855').trim();
+    if (dialCode !== '+855' && dialCode !== '855') {
+      res.status(400).json({
+        ok: false,
+        messageKm: 'អនុញ្ញាតតែលេខទូរសព្ទប្រទេសកម្ពុជា (+855) ប៉ុណ្ណោះ។',
+        messageEn: 'Only Cambodia (+855) phone numbers are accepted.',
+      });
+      return;
+    }
     const phone = String(req.body?.phone ?? '');
     const code = String(req.body?.code ?? '').replace(/\D/g, '').slice(0, 6);
-    const norm = normalizePhoneE164(dialCode, phone);
+    const norm = normalizePhoneE164('+855', phone);
     if (!norm.ok || code.length !== 6) {
       res.status(400).json({
         ok: false,
-        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទ និងកូដ 6 ខ្ទង់ឱ្យបានគ្រប់។',
-        messageEn: 'Enter a valid phone number and 6-digit code.',
+        messageKm: 'សូមបញ្ចូលលេខទូរសព្ទកម្ពុជា និងកូដ 6 ខ្ទង់ឱ្យបានគ្រប់។',
+        messageEn: 'Enter a valid Cambodia phone number and 6-digit code.',
       });
       return;
     }
@@ -956,6 +999,7 @@ export function registerMemberAuthRoutes(deps: RegisterMemberAuthDeps): void {
     }
 
     const token = createSessionToken(accountKey);
+    setSessionCookie?.(req, res, token);
     res.json({
       ok: true,
       token,

@@ -29,6 +29,7 @@ import {
   Trash2,
   Truck,
   Unlock,
+  Users,
   X,
 } from 'lucide-react';
 import { auth } from '../lib/firebase';
@@ -56,6 +57,7 @@ import { AdminTelegramGiftsTab } from './AdminTelegramGiftsTab';
 import { AdminBankLogosSection } from './AdminBankLogosSection';
 import { AdminAnalyticsCard } from './AdminAnalyticsCard';
 import { AdminEngagementTool } from './AdminEngagementTool';
+import { AdminMembersTab } from './AdminMembersTab';
 import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
 import { PackageArtIcon } from './PackageBadgeIcons';
 import { processPackageIconUpload } from '../utils/imageBgRemove';
@@ -66,6 +68,7 @@ interface AdminPanelViewProps {
   siteConfig: SiteConfig;
   orders: OrderRecord[];
   adminEmail: string;
+  adminWalletBalanceUsd?: number;
   saving?: boolean;
   t: Translations;
   onBack: () => void;
@@ -75,6 +78,7 @@ interface AdminPanelViewProps {
   onSaveSiteConfig: (next: SiteConfig) => Promise<boolean>;
   onResetDefaults: () => Promise<void>;
   onOpenAnnouncements?: () => void;
+  onAdminSetOwnWallet?: (amountUsd: number, mode: 'add' | 'set') => Promise<number>;
   onToast?: (message: string) => void;
 }
 
@@ -146,7 +150,7 @@ interface KhqrStatusInfo {
   manualReviews: KhqrManualReview[];
 }
 
-type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'news_boost' | 'integrations';
+type AdminTab = 'products' | 'tg_gifts' | 'site' | 'promos' | 'orders' | 'members' | 'news_boost' | 'integrations';
 
 interface CompressImageOptions {
   maxWidth: number;
@@ -252,6 +256,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   siteConfig,
   orders,
   adminEmail,
+  adminWalletBalanceUsd = 0,
   saving = false,
   t,
   onBack,
@@ -261,6 +266,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onSaveSiteConfig,
   onResetDefaults,
   onOpenAnnouncements,
+  onAdminSetOwnWallet,
   onToast,
 }) => {
   const isKm = t.nav.home === 'ទំព័រដើម';
@@ -860,6 +866,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 { id: 'promos', label: isKm ? `គូប៉ុងបញ្ចុះ (${activePromoList.length})` : `Promos (${activePromoList.length})`, Icon: Tag },
                 { id: 'site', label: t.admin.tabSite, Icon: Settings2 },
                 { id: 'orders', label: `${t.admin.tabOrders} (${mergedOrders.length})`, Icon: ShoppingBag },
+                { id: 'members', label: isKm ? 'សមាជិក & ស្ថិតិ' : 'Members & Stats', Icon: Users },
                 { id: 'news_boost', label: isKm ? 'ព័ត៌មាន & Boost' : 'News & Boost', Icon: Sparkles },
                 { id: 'integrations', label: isKm ? 'ភ្ជាប់ KHQR & Bot' : 'Integrations', Icon: KeyRound },
               ] as const
@@ -2254,6 +2261,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             )}
           </div>
         </div>
+      )}
+      {tab === 'members' && (
+        <AdminMembersTab
+          isKm={isKm}
+          adminEmail={adminEmail}
+          adminWalletBalanceUsd={adminWalletBalanceUsd}
+          onAdminSetOwnWallet={onAdminSetOwnWallet}
+          onToast={(msg) => onToast?.(msg)}
+        />
       )}
       {tab === 'news_boost' && (
         <AdminEngagementTool

@@ -34,6 +34,7 @@ import {
   OwnerBadge,
   PaymentLogo,
   TelegramLogoSvg,
+  VerifiedBadge,
 } from './BrandLogo';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
@@ -344,7 +345,17 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <h1 className="truncate font-display text-xl font-bold text-[#2A1121] sm:text-2xl dark:text-white">
                   {user.displayName}
                 </h1>
-                {isAdmin && <OwnerBadge />}
+                {(isAdmin || user.verifiedRole === 'admin') ? (
+                  <OwnerBadge />
+                ) : user.verifiedRole === 'verified' ? (
+                  <span
+                    data-testid="verified-member-badge"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8] ring-1 ring-[#93C5FD]/60 dark:bg-sky-500/15 dark:text-sky-200"
+                  >
+                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="blue" />
+                    <span>{isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verified'}</span>
+                  </span>
+                ) : null}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <p className="truncate text-xs text-[#6E455C] dark:text-zinc-300">{user.email}</p>

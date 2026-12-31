@@ -106,28 +106,28 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
   return (
     <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
       {/* VIP Loyalty & Cashback Card */}
-      <div className="card-hd-vip flex flex-col justify-between rounded-[28px] p-5 sm:p-6">
+      <div className="card-hd-vip flex min-w-0 flex-col justify-between rounded-[28px] p-5 sm:p-6">
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
               <span
-                className={`flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br ${tierAccent} shadow-[0_6px_16px_-6px_rgba(220,20,60,0.45)]`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${tierAccent} shadow-[0_6px_16px_-6px_rgba(220,20,60,0.45)]`}
               >
-                <Crown className="h-5 w-5" />
+                <Crown className="h-5 w-5 shrink-0" />
               </span>
-              <div>
-                <h2 className="font-display text-lg font-extrabold text-[#2A1121] dark:text-zinc-100">
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-extrabold leading-tight text-[#2A1121] dark:text-zinc-100">
                   {isKm ? 'ពិន្ទុ & កម្រិត VIP' : 'VIP Points & Cashback'}
                 </h2>
-                <p className="text-[11px] font-semibold text-[#991B1B] dark:text-amber-300">
+                <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#991B1B] dark:text-amber-300">
                   {isKm ? vip.labelKm : vip.labelEn} ·{' '}
                   {Math.round(vip.cashbackRate * 100)}% Cashback
                 </p>
               </div>
             </div>
 
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#F59E0B]/60 bg-[#FEF9C3] px-2.5 py-1 font-display text-xs font-extrabold tabular-nums text-[#854D0E] dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
-              <Coins className="h-3.5 w-3.5 text-[#D97706] dark:text-amber-300" />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#F59E0B]/60 bg-[#FEF9C3] px-2.5 py-1 font-display text-xs font-extrabold tabular-nums whitespace-nowrap text-[#854D0E] dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200">
+              <Coins className="h-3.5 w-3.5 shrink-0 text-[#D97706] dark:text-amber-300" />
               {vip.points} {isKm ? 'ពិន្ទុ' : 'pts'}
             </span>
           </div>
@@ -203,29 +203,27 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
       </div>
 
       {/* Referral Invite Link Card */}
-      <div className="card-hd-vip flex flex-col justify-between rounded-[28px] p-5 sm:p-6">
+      <div className="card-hd-vip flex min-w-0 flex-col justify-between rounded-[28px] p-5 sm:p-6">
         <div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FACC15] to-[#EF233C] text-white shadow-[0_6px_16px_-6px_rgba(245,158,11,0.55)]">
-                <Users className="h-5 w-5" />
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FACC15] to-[#EF233C] text-white shadow-[0_6px_16px_-6px_rgba(245,158,11,0.55)]">
+                <Users className="h-5 w-5 shrink-0" />
               </span>
-              <div>
-                <h2 className="font-display text-lg font-extrabold text-[#2A1121] dark:text-zinc-100">
-                  {isKm ? 'ណែនាំមិត្តភក្តិ' : 'Invite Friends'}
-                </h2>
-                <p className="text-[11px] font-semibold text-[#B45309] dark:text-amber-300">
-                  {isKm
-                    ? 'ណែនាំមិត្តបាន 10 នាក់ ទទួលបាន Bonus $0.50 / 10 នាក់'
-                    : 'Earn $0.50 bonus for every 10 referred friends'}
-                </p>
-              </div>
+              <h2 className="font-display text-lg font-extrabold leading-tight text-[#2A1121] dark:text-zinc-100">
+                {isKm ? 'ណែនាំមិត្តភក្តិ' : 'Invite Friends'}
+              </h2>
             </div>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#DC2626]/35 bg-[#FEF2F2] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#B91C1C] dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200">
-              <Gift className="h-3 w-3" />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#DC2626]/35 bg-[#FEF2F2] px-2.5 py-1 font-mono text-[11px] font-extrabold whitespace-nowrap text-[#B91C1C] dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200">
+              <Gift className="h-3 w-3 shrink-0" />
               {referralCode}
             </span>
           </div>
+          <p className="mt-2 text-xs font-semibold leading-relaxed text-[#B45309] dark:text-amber-300">
+            {isKm
+              ? 'ណែនាំមិត្តបាន 10 នាក់ ទទួលបាន Bonus $0.50 / 10 នាក់'
+              : 'Earn $0.50 bonus for every 10 referred friends'}
+          </p>
 
           {/* 10-Friend Milestone Progress */}
           <div className="mt-4 space-y-1.5 rounded-2xl border border-[#F59E0B]/40 bg-white/85 p-3 dark:border-amber-500/30 dark:bg-[#191522]/90">

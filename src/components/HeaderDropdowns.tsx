@@ -207,13 +207,19 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
         <span className="hidden max-w-[104px] truncate uppercase tracking-wide sm:inline">
           {shortName}
         </span>
-        {isAdmin && (
+        {(isAdmin || user.verifiedRole === 'admin') ? (
           <VerifiedBadge
             className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
             tone="gold"
             title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
           />
-        )}
+        ) : user.verifiedRole === 'verified' ? (
+          <VerifiedBadge
+            className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
+            tone="blue"
+            title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'}
+          />
+        ) : null}
         <ChevronDown
           className={`hidden h-3.5 w-3.5 shrink-0 text-[#1D63ED] transition-transform sm:inline-block dark:text-[#60A5FA] ${
             open ? 'rotate-180' : ''
@@ -247,9 +253,11 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
                 <span className="truncate font-display text-[14px] font-extrabold text-[#1E3A8A] dark:text-white">
                   {user.displayName}
                 </span>
-                {isAdmin && (
-                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="gold" />
-                )}
+                {(isAdmin || user.verifiedRole === 'admin') ? (
+                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="gold" title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'} />
+                ) : user.verifiedRole === 'verified' ? (
+                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="blue" title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'} />
+                ) : null}
               </div>
               <div className="truncate text-[11.5px] font-medium text-[#64748B] dark:text-zinc-400">
                 {user.email}
