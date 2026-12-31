@@ -8,8 +8,10 @@ import {
   filterMallProducts,
   getPackageBadgeLabel,
   isDarkResolved,
+  isTelegramServiceProduct,
   isVipCardKind,
   ordersToCsv,
+  pinTelegramProductsFirst,
   resolvePackageKind,
   resolveThemePreference,
 } from './platformAnalytics';
@@ -222,5 +224,48 @@ test('classifyPackageKind accurately separates VIP membership cards from diamond
     resolvePackageKind({ label: '100 Diamonds', isVipCard: false }),
     'diamond',
   );
+  // Pro Apps must never auto-show diamond icons even if text mentions tokens/diamonds
+  assert.equal(
+    resolvePackageKind({ label: '100 AI Tokens', bonus: 'Pro Plan' }, 'pro_apps'),
+    'default',
+  );
+  assert.equal(
+    resolvePackageKind({ label: '8 Months', bonus: '500 Credits / ពេជ្រ' }, 'pro_apps'),
+    'default',
+  );
+  assert.equal(
+    resolvePackageKind({ label: 'Monthly Membership', isVipCard: true }, 'pro_apps'),
+    'monthly_vip',
+  );
 });
 
+test('isTelegramServiceProduct and pinTelegramProductsFirst stably pin Telegram items to top', () => {
+  const sample = [
+    mockProducts[0], // mlbb
+    mockProducts[1], // capcut
+    {
+      ...mockProducts[1],
+      id: 'telegram',
+      slug: 'telegram-stars-premium',
+      title: 'Telegram Stars & Premium',
+      artworkVariant: 'telegram' as const,
+    },
+    mockProducts[2], // steam
+    {
+      ...mockProducts[1],
+      id: 'tg-boost-1',
+      slug: 'tg-channel-boost',
+      title: 'TG Channel Boost',
+      artworkVariant: 'boost' as const,
+    },
+  ];
+  assert.equal(isTelegramServiceProduct(sample[0]), false);
+  assert.equal(isTelegramServiceProduct(sample[2]), true);
+  assert.equal(isTelegramServiceProduct(sample[4]), true);
+
+  const ordered = pinTelegramProductsFirst(sample);
+  assert.deepEqual(
+    ordered.map((p) => p.id),
+    ['telegram', 'tg-boost-1', 'mlbb', 'capcut', 'steam'],
+  );
+});

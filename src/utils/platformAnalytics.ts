@@ -42,12 +42,22 @@ export function isVipCardKind(kind: PackageVisualKind): boolean {
   );
 }
 
-export function resolvePackageKind(pkg: {
-  label: string;
-  bonus?: string;
-  isVipCard?: boolean;
-}): PackageVisualKind {
+export function resolvePackageKind(
+  pkg: {
+    label: string;
+    bonus?: string;
+    isVipCard?: boolean;
+  },
+  category?: ProductCategory,
+): PackageVisualKind {
   const autoKind = classifyPackageKind(pkg.label, pkg.bonus);
+  if (category === 'pro_apps') {
+    if (pkg.isVipCard === true) {
+      return isVipCardKind(autoKind) ? autoKind : 'vip_card';
+    }
+    // Never auto-show diamond icons on Pro App packages (e.g., "tokens", "credits", "gems").
+    return 'default';
+  }
   if (pkg.isVipCard === false) {
     return autoKind === 'diamond' ? 'diamond' : 'default';
   }
@@ -158,6 +168,28 @@ export function filterMallProducts(
     if (opts.category === 'deals') return (product.discountPercent ?? 0) > 0;
     return product.category === opts.category;
   });
+}
+
+export function isTelegramServiceProduct(product: Pick<ProductItem, 'id' | 'slug' | 'title' | 'artworkVariant'>): boolean {
+  if (product.artworkVariant === 'telegram') return true;
+  const hay = `${product.id} ${product.slug} ${product.title}`.toLowerCase();
+  return /\btelegram\b|\btg\b/.test(hay);
+}
+
+/** Stably moves Telegram products (Stars, Premium, Boost, etc.) to the top while preserving relative order. */
+export function pinTelegramProductsFirst<T extends Pick<ProductItem, 'id' | 'slug' | 'title' | 'artworkVariant'>>(
+  products: T[],
+): T[] {
+  const pinned: T[] = [];
+  const rest: T[] = [];
+  for (const item of products) {
+    if (isTelegramServiceProduct(item)) {
+      pinned.push(item);
+    } else {
+      rest.push(item);
+    }
+  }
+  return [...pinned, ...rest];
 }
 
 function getLocalDateKey(date: Date): string {

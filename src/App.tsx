@@ -10,6 +10,7 @@ import {
   LogIn,
   Menu,
   PackageSearch,
+  Pin,
   RotateCcw,
   Search,
   ShoppingBag,
@@ -123,6 +124,8 @@ import {
   countMallCategories,
   filterMallProducts,
   isDarkResolved,
+  isTelegramServiceProduct,
+  pinTelegramProductsFirst,
   resolveThemePreference,
   type MallCategoryFilter,
   type ThemeMode,
@@ -1102,13 +1105,23 @@ export default function App() {
 
   const displayedProducts = useMemo(
     () =>
-      filterMallProducts(filteredProducts, {
-        category: mallCategory,
-        wishlistIds,
-        wishlistOnly,
-      }),
+      pinTelegramProductsFirst(
+        filterMallProducts(filteredProducts, {
+          category: mallCategory,
+          wishlistIds,
+          wishlistOnly,
+        }),
+      ),
     [filteredProducts, mallCategory, wishlistIds, wishlistOnly],
   );
+
+  const showPinnedTelegramMarketCard = useMemo(() => {
+    if (wishlistOnly) return false;
+    if (mallCategory !== 'all' && mallCategory !== 'pro_apps') return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return /telegram|tg|gift|fragment|star|nft|username/.test(q);
+  }, [wishlistOnly, mallCategory, searchQuery]);
 
 
   const banners =
@@ -2099,19 +2112,49 @@ export default function App() {
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Clean Pure-White / Dark Luxury Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md transition-colors duration-200 dark:border-[#242430] dark:bg-[#14141C]/95">
-        <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
-          {/* Zone 1: HD Logo + Wordmark */}
+        <div className="mx-auto flex h-[56px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
+          {/* Zone 1: HD Logo (+ wordmark on sm+) */}
           <button
             type="button"
             onClick={goHome}
-            className="flex min-w-0 shrink cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
+            aria-label="SakuraTopup Home"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
           >
             <SakuraLogoMark size={30} className="brand-logo-glow shrink-0 sm:h-9 sm:w-9" />
-            <SakuraWordmark className="shrink-0 py-1 pr-0.5 text-[16px] sm:text-[21px]" />
+            <span className="hidden sm:inline-flex">
+              <SakuraWordmark className="shrink-0 py-1 pr-0.5 text-[18px] sm:text-[21px]" />
+            </span>
           </button>
 
+          {/* Mobile Inline Search Bar (clean single-row feel matching modern top-up apps) */}
+          <div className="relative min-w-0 flex-1 sm:hidden">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF] dark:text-zinc-500"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (view !== 'store') setView('store');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (view !== 'store') setView('store');
+                  window.setTimeout(() => {
+                    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                  }, 40);
+                }
+              }}
+              aria-label={t.catalog.searchPlaceholder}
+              placeholder={locale === 'km' ? 'ស្វែងរកហ្គេម...' : 'Search games...'}
+              data-testid="mobile-header-search"
+              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#2A1121] placeholder:text-[#8E8E98] focus:border-[#FF85B8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            />
+          </div>
 
-          {/* Zone 2: Clean typographic nav links (Desktop, KamLingual style) */}
+          {/* Zone 2: Clean typographic nav links (Desktop) */}
           <nav
             aria-label="Primary"
             className="hidden items-center gap-6 lg:flex"
@@ -2168,14 +2211,32 @@ export default function App() {
             </a>
           </nav>
 
-          {/* Zone 3: Language (desktop) + Login/Profile + Right-side Menu button (mobile & desktop) */}
+          {/* Zone 3: Compact actions (mobile: gift + circle profile/login + menu; desktop: language + login + menu) */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* Mobile quick coupons/gift shortcut */}
+            <button
+              type="button"
+              aria-label={locale === 'km' ? 'កូប៉ុងបញ្ចុះតម្លៃ' : 'Coupons & Deals'}
+              onClick={() => {
+                if (view !== 'store') {
+                  setView('store');
+                  window.setTimeout(() => {
+                    document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' });
+                  }, 60);
+                } else {
+                  document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[#525252] transition-colors hover:bg-[#F5F5F5] sm:hidden dark:text-zinc-300 dark:hover:bg-white/10"
+            >
+              <Gift className="h-[19px] w-[19px]" />
+            </button>
+
             <div
               role="group"
               aria-label="Language switcher"
               className="hidden min-h-[38px] shrink-0 items-center rounded-2xl border-2 border-[#E5E5E5] bg-white p-0.5 sm:inline-flex dark:border-[#2E2E3E] dark:bg-[#1B1B24]"
             >
-
               <button
                 type="button"
                 data-testid={locale === 'km' ? 'lang-switcher' : undefined}
@@ -2204,12 +2265,13 @@ export default function App() {
               </button>
             </div>
 
-            {/* Login / Profile button */}
+            {/* Login / Profile button — compact circle on mobile, pill on desktop */}
             {activeUser ? (
               <button
                 type="button"
                 onClick={() => handleOpenProfile('overview')}
-                className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-2 text-xs font-bold whitespace-nowrap sm:min-h-[40px] sm:px-3 ${
+                aria-label={activeUser.displayName}
+                className={`inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-bold whitespace-nowrap sm:h-auto sm:min-h-[40px] sm:w-auto sm:rounded-2xl sm:px-3 ${
                   view === 'profile'
                     ? 'btn-glass-top-active'
                     : isAdmin
@@ -2221,17 +2283,17 @@ export default function App() {
                   src={activeUser.photoUrl}
                   telegramHandle={activeUser.provider === 'telegram' ? activeUser.email : null}
                   alt={activeUser.displayName}
-                  className={`h-6 w-6 shrink-0 rounded-full object-cover ${
+                  className={`h-7 w-7 shrink-0 rounded-full object-cover sm:h-6 sm:w-6 ${
                     isAdmin ? 'ring-2 ring-[#F59E0B]' : 'ring-1 ring-[#F3C4D8]'
                   }`}
                   fallback={<User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />}
                 />
-                <span className="max-w-[78px] truncate sm:max-w-[120px]">
+                <span className="hidden max-w-[120px] truncate sm:inline">
                   {activeUser.displayName}
                 </span>
                 {isAdmin && (
                   <VerifiedBadge
-                    className="h-3.5 w-3.5 shrink-0"
+                    className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
                     tone="gold"
                     title={locale === 'km' ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
                   />
@@ -2241,26 +2303,27 @@ export default function App() {
               <button
                 type="button"
                 data-testid="header-login-btn"
+                aria-label={t.nav.login}
                 onClick={() => setAuthModalOpen(true)}
-                className="btn-obsidian-chrome inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-3 text-xs font-extrabold whitespace-nowrap sm:min-h-[40px] sm:px-4"
+                className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4D94] text-white shadow-[0_4px_12px_-4px_rgba(255,77,148,0.65)] transition-transform hover:brightness-105 active:scale-95 sm:h-auto sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:rounded-2xl sm:bg-[#18181B] sm:px-4 sm:text-xs sm:font-extrabold sm:shadow-none sm:hover:bg-[#27272A] dark:sm:bg-zinc-900 dark:sm:border dark:sm:border-white/15"
               >
-                <LogIn className="h-3.5 w-3.5 shrink-0 text-[#FF4D94]" />
-                <span>{t.nav.login}</span>
+                <User className="h-4.5 w-4.5 shrink-0 sm:hidden" />
+                <LogIn className="hidden h-3.5 w-3.5 shrink-0 text-[#FF4D94] sm:inline-block" />
+                <span className="hidden sm:inline">{t.nav.login}</span>
               </button>
             )}
 
-            {/* 3-line Hamburger Menu button (opens right-side drawer on BOTH mobile & desktop) */}
+            {/* 3-line Hamburger Menu button (opens full right-side menu drawer on mobile & desktop) */}
             <button
               type="button"
               data-testid="open-menu-drawer-btn"
               aria-label={locale === 'km' ? 'បើកម៉ឺនុយ' : 'Open menu'}
               aria-expanded={menuDrawerOpen}
               onClick={() => setMenuDrawerOpen(true)}
-              className="flex h-[38px] w-[38px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border-2 border-[#E5E5E5] bg-white text-[#2F2F2F] transition-colors hover:border-[#D4D4D4] hover:bg-[#FAFAFA] sm:h-[40px] sm:w-[40px] dark:border-[#2E2E3E] dark:bg-[#1B1B24] dark:text-zinc-100 dark:hover:border-[#424257] dark:hover:bg-[#23232F]"
+              className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#2F2F2F] transition-colors hover:bg-[#F5F5F5] sm:h-[40px] sm:w-[40px] sm:rounded-2xl sm:border-2 sm:border-[#E5E5E5] sm:bg-white dark:text-zinc-100 dark:hover:bg-white/10 dark:sm:border-[#2E2E3E] dark:sm:bg-[#1B1B24]"
             >
               <Menu className="h-5 w-5" />
             </button>
-
           </div>
         </div>
       </header>
@@ -2373,9 +2436,16 @@ export default function App() {
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
 
-            {/* 1.5 Slim Flash Sale Strip */}
+            {/* 1.5 Slim Telegram / News Join Strip (below Hero, matching clean modern home layout) */}
+            <MallHighlightStrip
+              isKm={locale === 'km'}
+              telegramUrl={siteConfig.telegramUrl}
+              onOpenAnnouncements={() => handleOpenAnnouncements(null)}
+            />
+
+            {/* 1.75 Slim Flash Sale Strip */}
             <div className="mx-auto mt-2 max-w-[1360px] px-3 sm:mt-3 sm:px-6">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-2 sm:px-5 sm:py-2.5 dark:border-[#4A2236] dark:bg-[#1A131A]">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-1.5 sm:px-5 sm:py-2 dark:border-[#4A2236] dark:bg-[#1A131A]">
                 <FlashSaleCountdown
                   isKm={locale === 'km'}
                   variant="compact"
@@ -2383,22 +2453,12 @@ export default function App() {
                 />
                 <a
                   href="#catalog"
-                  className="shrink-0 text-xs font-extrabold text-[#D81B68] whitespace-nowrap hover:underline dark:text-[#FF85B8]"
+                  className="shrink-0 text-[11px] font-extrabold text-[#D81B68] whitespace-nowrap hover:underline sm:text-xs dark:text-[#FF85B8]"
                 >
                   {locale === 'km' ? 'មើលទំនិញ →' : 'Shop now →'}
                 </a>
               </div>
             </div>
-
-            {/* 1.75 Flagship Mall Highlight Hubs */}
-            <MallHighlightStrip
-              isKm={locale === 'km'}
-              onOpenCoupons={() => document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' })}
-              onOpenTelegramMarket={() => {
-                setView('telegram_market');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
 
 
             {/* 2. Seamless Zero-Gap Horizontal Product Strip */}
@@ -2427,8 +2487,8 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Search input */}
-                <div className="relative w-full sm:w-[260px]">
+                {/* Search input (desktop/tablet; mobile uses inline search inside top header) */}
+                <div className="relative hidden w-full sm:block sm:w-[260px]">
                   <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A4718B] dark:text-zinc-500"
@@ -2525,7 +2585,7 @@ export default function App() {
                     />
                   ))}
                 </div>
-              ) : displayedProducts.length === 0 ? (
+              ) : displayedProducts.length === 0 && !showPinnedTelegramMarketCard ? (
                 <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E5E5] bg-white px-6 py-10 text-center dark:border-[#2C2C3A] dark:bg-[#16161E]">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C] dark:bg-[#2C1623] dark:text-[#FF85B8]">
                     <Search className="h-4 w-4" />
@@ -2547,21 +2607,60 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-3 grid grid-cols-3 gap-1.5 sm:mt-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {/* Pinned #1 Telegram Gift, Fragment & Username Market Card inside main services grid */}
+                  {showPinnedTelegramMarketCard && (
+                    <article
+                      data-testid="product-card-tg-market-pinned"
+                      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#BAE6FD] bg-white p-1.5 shadow-[0_6px_18px_-12px_rgba(2,132,199,0.32)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#38BDF8] sm:p-2 dark:border-sky-500/40 dark:bg-[#141A24]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setView('telegram_market');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                        aria-label="TG Gift & Fragment"
+                      >
+                        <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#E0F5FF] via-[#BAE6FD] to-[#38BDF8] dark:from-[#123047] dark:via-[#0F273B] dark:to-[#0A1E2E]">
+                          <IconTelegramSpark className="h-12 w-12 drop-shadow-[0_6px_14px_rgba(2,132,199,0.35)] transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14" />
+                          <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-lg bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white shadow-xs sm:px-2 sm:text-[9.5px]">
+                            <Pin className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
+                            <span>{locale === 'km' ? 'ខ្ទាស់' : 'Pinned'}</span>
+                          </span>
+                        </div>
+                        <div className="flex flex-1 flex-col justify-between pt-1.5 sm:pt-2">
+                          <h3 className="line-clamp-2 min-h-[2.3em] font-cute text-[10.5px] font-black leading-[1.2] text-[#0C4A6E] sm:text-[12.5px] dark:text-sky-100">
+                            {locale === 'km' ? 'TG Gift & Fragment' : 'TG Gift & Fragment'}
+                          </h3>
+                          <div className="mt-1.5 flex w-full items-center justify-center rounded-full bg-[#E0F2FE] px-2 py-1 font-cute text-[10px] font-extrabold text-[#0284C7] transition-colors group-hover:bg-[#0284C7] group-hover:text-white sm:mt-2 sm:py-1.5 sm:text-[11.5px] dark:bg-sky-500/20 dark:text-sky-300 dark:group-hover:bg-sky-500 dark:group-hover:text-white">
+                            TopUp
+                          </div>
+                        </div>
+                      </button>
+                    </article>
+                  )}
+
                   {displayedProducts.map((product) => {
                     const isOut = product.stockStatus === 'out_of_stock';
                     const minPrice = getStartingPrice(product);
                     const isNotified = restockAlerts.includes(product.id);
                     const isLiked = wishlistIds.includes(product.id);
+                    const isTgItem = isTelegramServiceProduct(product);
                     const iceTier = getIceBorderTier(product.discountPercent);
-                    const iceClass = iceTier === 'red' ? 'ice-box-red' : 'ice-box-white';
-
 
                     return (
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`${iceClass} group relative flex min-w-0 flex-col overflow-hidden rounded-xl sm:rounded-2xl`}
+                        className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white p-1.5 shadow-[0_6px_16px_-12px_rgba(15,23,42,0.12)] transition-all duration-150 hover:-translate-y-0.5 sm:p-2 dark:bg-[#171722] ${
+                          isTgItem
+                            ? 'border-[#BAE6FD] hover:border-[#38BDF8] dark:border-sky-500/40'
+                            : iceTier === 'red'
+                              ? 'border-[#F5B7CF] hover:border-[#D81B68] dark:border-pink-500/35'
+                              : 'border-[#EFEFEF] hover:border-[#F3B7D0] dark:border-[#262634] dark:hover:border-pink-500/40'
+                        }`}
                       >
                         <button
                           type="button"
@@ -2570,85 +2669,70 @@ export default function App() {
                             handleToggleWishlist(product.id, product.title);
                           }}
                           aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`absolute top-1 left-1 z-10 flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 sm:top-2 sm:left-2 sm:h-7 sm:w-7 ${
+                          className={`absolute top-2.5 left-2.5 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 sm:top-3 sm:left-3 sm:h-6 sm:w-6 ${
                             isLiked
                               ? 'border-[#e11d48]/40 bg-white/95 text-[#e11d48]'
                               : 'border-black/10 bg-white/85 text-[#64748b] hover:text-[#e11d48]'
                           }`}
                         >
-                          <Heart className={`h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
+                          <Heart className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleOpenProduct(product)}
-                          className="flex h-full w-full cursor-pointer flex-col text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#FF4D94]"
+                          className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94]"
                           aria-label={product.title}
                         >
-                          <div className="relative aspect-square w-full overflow-hidden bg-zinc-50">
+                          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-50 dark:bg-[#1E1E2B]">
                             <ProductArtwork product={product} muted={isOut} square />
-                            {(product.discountPercent ?? 0) > 0 && (
+                            {(product.discountPercent ?? 0) > 0 ? (
                               <span
-                                className={`absolute top-0 right-0 rounded-bl-lg px-1.5 py-0.5 font-cute text-[9px] font-bold text-white shadow-sm sm:rounded-bl-xl sm:px-2.5 sm:py-0.5 sm:text-[11.5px] ${
+                                className={`absolute top-0 right-0 rounded-bl-lg px-1.5 py-0.5 font-cute text-[8.5px] font-bold text-white shadow-xs sm:px-2 sm:text-[10px] ${
                                   iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
                                 }`}
                               >
                                 -{product.discountPercent}%
                               </span>
-                            )}
+                            ) : isTgItem ? (
+                              <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-lg bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white shadow-xs sm:px-2 sm:text-[9.5px]">
+                                <Pin className="h-2 w-2" />
+                                <span>{locale === 'km' ? 'ខ្ទាស់' : 'Pin'}</span>
+                              </span>
+                            ) : null}
                           </div>
 
-                          <div className="flex flex-1 flex-col justify-between p-1.5 sm:p-2.5">
-                            <h3 className="line-clamp-2 min-h-[2.4em] font-cute text-[10.5px] font-black leading-[1.22] text-[#222222] break-words sm:min-h-[2.45em] sm:text-[13.5px] sm:leading-[1.32] dark:text-zinc-100">
+                          <div className="flex flex-1 flex-col justify-between pt-1.5 sm:pt-2">
+                            <h3 className="line-clamp-2 min-h-[2.3em] font-cute text-[10.5px] font-black leading-[1.2] text-[#222222] break-words sm:text-[12.5px] sm:leading-[1.28] dark:text-zinc-100">
                               {product.title}
                             </h3>
 
-                            <div className="mt-1 flex items-center justify-between gap-0.5 text-[9px] sm:mt-2 sm:gap-1 sm:text-[11px]">
-                              <span className="inline-flex min-w-0 items-center gap-0.5 font-cute font-bold text-[#F59E0B] sm:gap-1">
-                                <span aria-hidden="true" className="hidden sm:inline">★</span>
-                                <span className="hidden sm:inline">5.0</span>
-                                <span className="hidden text-[#CBD5E1] sm:inline dark:text-zinc-600">|</span>
-                                <span
-                                  className={`truncate font-cute text-[10.5px] font-black tabular-nums sm:text-[12.5px] ${
-                                    isOut ? 'text-[#9B2C4A] dark:text-rose-400' : 'text-[#D81B68] dark:text-[#FF85B8]'
-                                  }`}
-                                >
-                                  {formatUsd(minPrice)}
-                                </span>
-                              </span>
-
-
-                              <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 text-[8.5px] font-bold sm:text-[10px] ${
-                                  isOut ? 'text-[#9B2C4A]' : 'text-[#46A302]'
-                                }`}
-                              >
-                                {isOut ? (
-                                  isNotified ? (
-                                    <BellRing className="h-2.5 w-2.5" />
+                            <div
+                              className={`mt-1.5 flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-1 font-cute text-[10px] font-extrabold tabular-nums transition-colors sm:mt-2 sm:py-1.5 sm:text-[11.5px] ${
+                                isOut
+                                  ? 'bg-rose-50 text-[#9B2C4A] dark:bg-rose-950/40 dark:text-rose-300'
+                                  : isTgItem
+                                    ? 'bg-[#E0F2FE] text-[#0284C7] group-hover:bg-[#0284C7] group-hover:text-white dark:bg-sky-500/20 dark:text-sky-300 dark:group-hover:bg-sky-500 dark:group-hover:text-white'
+                                    : 'bg-[#FFF0F6] text-[#D81B68] group-hover:bg-[#FF4D94] group-hover:text-white dark:bg-[#2B1623] dark:text-[#FF85B8] dark:group-hover:bg-[#FF4D94] dark:group-hover:text-white'
+                              }`}
+                            >
+                              {isOut ? (
+                                <>
+                                  {isNotified ? (
+                                    <BellRing className="h-2.5 w-2.5 shrink-0" />
                                   ) : (
-                                    <Bell className="h-2.5 w-2.5" />
-                                  )
-                                ) : null}
-                                <span className="hidden truncate sm:inline">
-                                  {isOut
-                                    ? isNotified
-                                      ? t.catalog.notified
-                                      : t.catalog.outOfStock
-                                    : t.catalog.inStock}
-                                </span>
-                                <span
-                                  className={`inline-block h-1.5 w-1.5 rounded-full sm:hidden ${
-                                    isOut ? 'bg-[#E11D48]' : 'bg-[#22C55E]'
-                                  }`}
-                                  title={
-                                    isOut
-                                      ? isNotified
-                                        ? t.catalog.notified
-                                        : t.catalog.outOfStock
-                                      : t.catalog.inStock
-                                  }
-                                />
-                              </span>
+                                    <Bell className="h-2.5 w-2.5 shrink-0" />
+                                  )}
+                                  <span className="truncate">
+                                    {isNotified ? t.catalog.notified : t.catalog.outOfStock}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <span>TopUp</span>
+                                  <span className="hidden opacity-60 sm:inline">·</span>
+                                  <span className="hidden sm:inline">{formatUsd(minPrice)}</span>
+                                </>
+                              )}
                             </div>
                           </div>
                         </button>
@@ -2840,12 +2924,26 @@ export default function App() {
         isAdmin={isAdmin}
         orderCount={orders.length}
         vipRatePercent={Math.round(vipStatus.cashbackRate * 100)}
+        categoryCounts={mallCounts}
+        telegramUrl={siteConfig.telegramUrl}
         onClose={() => setMenuDrawerOpen(false)}
         onSetLocale={setLocale}
         themeMode={themeMode}
         onSetThemeMode={setThemeMode}
+        onGoHome={goHome}
+        onSelectCategory={(category) => {
+          setWishlistOnly(false);
+          setMallCategory(category);
+          if (view !== 'store') {
+            setView('store');
+            window.setTimeout(() => {
+              document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+            }, 80);
+          } else {
+            document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }
+        }}
         onOpenLogin={() => setAuthModalOpen(true)}
-
         onOpenProfile={(tab = 'overview') => handleOpenProfile(tab)}
         onOpenAdmin={() => {
           if (isAdmin) {

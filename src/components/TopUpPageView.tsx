@@ -52,6 +52,7 @@ import { OrderReceiptView } from './OrderReceiptView';
 import { ProductArtwork } from './ProductArtwork';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { RedIceShatterCard } from './RedIceShatterCard';
+import { FrostCapSvg, ProAppIcePackageList } from './ProAppIcePackageList';
 import { SafeAvatar } from './SafeAvatar';
 import { FlashSaleCountdown } from './FlashSaleCountdown';
 import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
@@ -360,7 +361,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   const isTikTokProduct = boostPlatform === 'tiktok';
   // Telegram Stars & Premium are fulfilled manually via Telegram Bot buttons, not auto credentials
   const proAppNameHint =
-    /capcut|canva|chatgpt|netflix|spotify|youtube\s*premium|disney|adobe|microsoft\s*365|pro\s*app|កម្មវិធីប្រូ|កម្មវិធី\s*pro/i;
+    /capcut|canva|chatgpt|netflix|spotify|youtube\s*premium|disney|adobe|microsoft\s*365|alight\s*motion|lovable|pro\s*app|កម្មវិធីប្រូ|កម្មវិធី\s*pro/i;
   const isProApp =
     !isTelegramProduct &&
     !isBoost &&
@@ -1003,13 +1004,23 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
           {/* Left column: HD Game Banner Card */}
           <div className="space-y-5 lg:col-span-5">
             <div
-              className={`overflow-hidden rounded-[28px] border bg-white shadow-sm dark:bg-[#191922] ${
-                getIceBorderTier(product.discountPercent) === 'red'
-                  ? 'border-[#F3B7D0] dark:border-pink-500/40'
-                  : 'border-[#E8D7DF] dark:border-white/10'
+              className={`relative rounded-[28px] border bg-white shadow-sm dark:bg-[#191922] ${
+                isProApp
+                  ? 'border-[#9AD3EE] shadow-[0_14px_30px_-18px_rgba(14,165,233,0.34)] dark:border-sky-400/30'
+                  : getIceBorderTier(product.discountPercent) === 'red'
+                    ? 'border-[#F3B7D0] dark:border-pink-500/40'
+                    : 'border-[#E8D7DF] dark:border-white/10'
               }`}
             >
-              <ProductArtwork product={product} />
+              {isProApp && (
+                <FrostCapSvg
+                  variant="panel"
+                  className="absolute -top-[12px] left-5 right-5 z-20 h-[22px] w-[calc(100%-40px)] drop-shadow-[0_4px_6px_rgba(56,189,248,0.28)]"
+                />
+              )}
+              <div className="overflow-hidden rounded-[27px]">
+                <ProductArtwork product={product} />
+              </div>
               <div className="p-5 sm:p-6">
                 <div className="flex items-center justify-between gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
                   <span className="font-semibold">{product.publisher}</span>
@@ -1095,7 +1106,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-base font-bold text-[#2A1121] dark:text-zinc-100">
                     1.{' '}
-                    {billingMode === 'monthly'
+                    {isProApp || billingMode === 'monthly'
                       ? t.topup.chooseDuration
                       : `${t.topup.choosePackage} ${product.currencyUnit}`}
                   </h2>
@@ -1122,106 +1133,125 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   </div>
                 )}
 
-                {/* TOP SECTION: SPECIAL / PROMO PACKAGES (clean normal buttons — no ice shatter) */}
-                {specialPackages.length > 0 && (
-                  <div className="mb-4 rounded-[22px] border border-[#F3B7D0] bg-gradient-to-br from-[#FFF4F8] via-white to-[#FFF9FC] p-3 sm:rounded-[24px] sm:p-4 dark:border-pink-500/30 dark:from-[#211520] dark:via-[#171620] dark:to-[#181622]">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF4D94] to-[#C9145C] text-white shadow-xs">
-                          <Sparkles className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <div className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base dark:text-zinc-100">
-                            {isKm ? 'កញ្ចប់ពិសេស / ប្រូម៉ូសិន' : 'Special / Promo Packages'}
+                {isProApp ? (
+                  <ProAppIcePackageList
+                    packages={product.packages}
+                    selectedPackageId={selectedPackage.id}
+                    productDiscountPercent={product.discountPercent}
+                    inStock={product.stockStatus !== 'out_of_stock'}
+                    isKm={isKm}
+                    onSelect={(id) => setSelectedPackageId(id)}
+                  />
+                ) : (
+                  <>
+                    {/* TOP SECTION: SPECIAL / PROMO PACKAGES (clean normal buttons — no ice shatter) */}
+                    {specialPackages.length > 0 && (
+                      <div className="mb-3 rounded-[20px] border border-[#F3B7D0] bg-gradient-to-br from-[#FFF4F8] via-white to-[#FFF9FC] p-2.5 sm:mb-4 sm:rounded-[22px] sm:p-3.5 dark:border-pink-500/30 dark:from-[#211520] dark:via-[#171620] dark:to-[#181622]">
+                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#FF4D94] to-[#C9145C] text-white shadow-xs">
+                              <Sparkles className="h-3.5 w-3.5" />
+                            </span>
+                            <div>
+                              <div className="font-display text-[13px] font-extrabold text-[#2A1121] sm:text-sm dark:text-zinc-100">
+                                {isKm ? 'កញ្ចប់ពិសេស / ប្រូម៉ូសិន' : 'Special / Promo Packages'}
+                              </div>
+                              <div className="text-[11px] font-medium text-[#7B4D66] dark:text-zinc-400">
+                                {isKm
+                                  ? 'ជ្រើសរើសកញ្ចប់ពិសេសខាងក្រោមបានភ្លាមៗ'
+                                  : 'Pick any special package directly below'}
+                              </div>
+                            </div>
                           </div>
-                          <div className="text-[11px] font-medium text-[#7B4D66] dark:text-zinc-400">
-                            {isKm
-                              ? 'ជ្រើសរើសកញ្ចប់ពិសេសខាងក្រោមបានភ្លាមៗ'
-                              : 'Pick any special package directly below'}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <FlashSaleCountdown isKm={isKm} variant="badge" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FFE4EE] px-2.5 py-1 text-[10px] font-bold text-[#9B134C] dark:bg-pink-500/20 dark:text-pink-200">
+                              <span>
+                                {isKm
+                                  ? `${specialPackages.length} កញ្ចប់ពិសេស`
+                                  : `${specialPackages.length} specials`}
+                              </span>
+                            </span>
                           </div>
                         </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <FlashSaleCountdown isKm={isKm} variant="badge" />
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFE4EE] px-2.5 py-1 text-[10px] font-bold text-[#9B134C] dark:bg-pink-500/20 dark:text-pink-200">
-                          <span>
-                            {isKm
-                              ? `${specialPackages.length} កញ្ចប់ពិសេស`
-                              : `${specialPackages.length} specials`}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 items-stretch gap-2.5 sm:grid-cols-3 sm:gap-3">
-                      {specialPackages.map((pkg) => {
-                        const hasAnyIcon = specialPackages.some(
-                          (p) => isVipCardKind(resolvePackageKind(p)) || resolvePackageKind(p) === 'diamond' || Boolean(p.iconUrl),
-                        );
-                        return (
-                          <RedIceShatterCard
-                            key={pkg.id}
-                            pkg={pkg}
-                            tone="red"
-                            reserveIconSlot={hasAnyIcon}
-                            productDiscountPercent={product.discountPercent}
-                            active={pkg.id === selectedPackage.id}
-                            isKm={isKm}
-                            onShatterAndSelect={(id) => setSelectedPackageId(id)}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* BOTTOM SECTION: REGULAR PACKAGES (uniform matching inset, width, height & crisp surface) */}
-                {regularPackages.length > 0 && (
-                  <div className="rounded-[22px] border border-[#F3DCE6] bg-[#FFF9FC]/75 p-3 sm:rounded-[24px] sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/55">
-                    {(specialPackages.length > 0 ||
-                      product.packages.some((p) => isVipCardKind(resolvePackageKind(p)))) && (
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-xs font-bold tracking-wide text-[#6E455C] uppercase dark:text-zinc-300">
-                          {isKm ? 'កញ្ចប់ធម្មតា' : 'Regular Packages'}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
-                          {product.packages.some((p) => isVipCardKind(resolvePackageKind(p))) && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-0.5 text-[#92400E] dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300">
-                              <Crown className="h-3 w-3 shrink-0 fill-current text-[#D97706]" aria-hidden="true" />
-                              <span>{isKm ? 'សញ្ញា = កាត VIP / សមាជិក' : '= VIP Membership Card'}</span>
-                            </span>
-                          )}
-                          <span className="text-[#8E6A7D] dark:text-zinc-400">
-                            {isKm ? `${regularPackages.length} កញ្ចប់` : `${regularPackages.length} packs`}
-                          </span>
+                        <div className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 sm:gap-2.5 xl:grid-cols-4">
+                          {specialPackages.map((pkg) => {
+                            const hasAnyIcon = specialPackages.some(
+                              (p) =>
+                                isVipCardKind(resolvePackageKind(p, product.category)) ||
+                                resolvePackageKind(p, product.category) === 'diamond' ||
+                                Boolean(p.iconUrl),
+                            );
+                            return (
+                              <RedIceShatterCard
+                                key={pkg.id}
+                                pkg={pkg}
+                                tone="red"
+                                reserveIconSlot={hasAnyIcon}
+                                productDiscountPercent={product.discountPercent}
+                                active={pkg.id === selectedPackage.id}
+                                isKm={isKm}
+                                onShatterAndSelect={(id) => setSelectedPackageId(id)}
+                              />
+                            );
+                          })}
                         </div>
                       </div>
                     )}
-                    <div className="grid grid-cols-2 items-stretch gap-2.5 sm:grid-cols-3 sm:gap-3">
-                      {regularPackages.map((pkg) => {
-                        const active = pkg.id === selectedPackage.id;
-                        const hasAnyIcon = regularPackages.some(
-                          (p) => isVipCardKind(resolvePackageKind(p)) || resolvePackageKind(p) === 'diamond' || Boolean(p.iconUrl),
-                        );
-                        return (
-                          <RedIceShatterCard
-                            key={pkg.id}
-                            pkg={pkg}
-                            tone="white"
-                            snowEnabled={false}
-                            showSnowCap={false}
-                            reserveIconSlot={hasAnyIcon}
-                            requireShatter={false}
-                            shattered={true}
-                            productDiscountPercent={product.discountPercent}
-                            active={active}
-                            isKm={isKm}
-                            onShatterAndSelect={(id) => setSelectedPackageId(id)}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
+
+                    {/* BOTTOM SECTION: REGULAR PACKAGES (uniform matching inset, width, height & crisp surface) */}
+                    {regularPackages.length > 0 && (
+                      <div className="rounded-[20px] border border-[#F3DCE6] bg-[#FFF9FC]/75 p-2.5 sm:rounded-[22px] sm:p-3.5 dark:border-zinc-800 dark:bg-zinc-900/55">
+                        {(specialPackages.length > 0 ||
+                          product.packages.some((p) => isVipCardKind(resolvePackageKind(p, product.category)))) && (
+                          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-xs font-bold tracking-wide text-[#6E455C] uppercase dark:text-zinc-300">
+                              {isKm ? 'កញ្ចប់ធម្មតា' : 'Regular Packages'}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
+                              {product.packages.some((p) => isVipCardKind(resolvePackageKind(p, product.category))) && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FFFBEB] px-2.5 py-0.5 text-[#92400E] dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300">
+                                  <Crown className="h-3 w-3 shrink-0 fill-current text-[#D97706]" aria-hidden="true" />
+                                  <span>{isKm ? 'សញ្ញា = កាត VIP / សមាជិក' : '= VIP Membership Card'}</span>
+                                </span>
+                              )}
+                              <span className="text-[#8E6A7D] dark:text-zinc-400">
+                                {isKm ? `${regularPackages.length} កញ្ចប់` : `${regularPackages.length} packs`}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        <div className="grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3 sm:gap-2.5 xl:grid-cols-4">
+                          {regularPackages.map((pkg) => {
+                            const active = pkg.id === selectedPackage.id;
+                            const hasAnyIcon = regularPackages.some(
+                              (p) =>
+                                isVipCardKind(resolvePackageKind(p, product.category)) ||
+                                resolvePackageKind(p, product.category) === 'diamond' ||
+                                Boolean(p.iconUrl),
+                            );
+                            return (
+                              <RedIceShatterCard
+                                key={pkg.id}
+                                pkg={pkg}
+                                tone="white"
+                                snowEnabled={false}
+                                showSnowCap={false}
+                                reserveIconSlot={hasAnyIcon}
+                                requireShatter={false}
+                                shattered={true}
+                                productDiscountPercent={product.discountPercent}
+                                active={active}
+                                isKm={isKm}
+                                onShatterAndSelect={(id) => setSelectedPackageId(id)}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 

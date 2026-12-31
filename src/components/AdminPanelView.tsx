@@ -989,6 +989,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         category: cat,
                         artworkVariant:
                           cat === 'pro_apps' ? 'pro_apps' : cat === 'boost' ? 'boost' : editing.artworkVariant,
+                        currencyUnit:
+                          cat === 'pro_apps' && editing.currencyUnit === 'Diamonds'
+                            ? 'Pro Plan'
+                            : editing.currencyUnit,
                       });
                     }}
                     className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-sm"
@@ -1287,8 +1291,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
                 <p className="mb-2.5 text-[11px] leading-relaxed text-[#7B4D66]">
                   {isKm
-                    ? 'គូសធីក «កាត VIP» លើកញ្ចប់ណាដែលជាកាតសមាជិក ឬចុច «បញ្ចូលរូប» ដើម្បីដាក់រូបពិតដោយខ្លួនឯង — ប្រព័ន្ធនឹងកាត់ផ្ទៃខាងក្រោយចោលដោយស្វ័យប្រវត្តិ!'
-                    : 'Check "VIP Card" on any membership/pass pack, or upload your own icon — the background is automatically removed to a crisp transparent cutout!'}
+                    ? editing.category === 'pro_apps'
+                      ? 'កម្មវិធី Pro ប្រើបញ្ជីជ្រើសរើសទឹកកកស្អាតៗ (ដករូបពេជ្រចេញដោយស្វ័យប្រវត្តិ) — អ្នកអាចបញ្ចូលរូបផ្ទាល់ខ្លួនបើចង់ដាក់។'
+                      : 'គូសធីក «កាត VIP» លើកញ្ចប់ណាដែលជាកាតសមាជិក ឬចុច «បញ្ចូលរូប» ដើម្បីដាក់រូបពិតដោយខ្លួនឯង — ប្រព័ន្ធនឹងកាត់ផ្ទៃខាងក្រោយចោលដោយស្វ័យប្រវត្តិ!'
+                    : editing.category === 'pro_apps'
+                      ? 'Pro Apps use the frosted-ice duration selector with automatic diamond icons disabled — upload a custom icon only if needed.'
+                      : 'Check "VIP Card" on any membership/pass pack, or upload your own icon — the background is automatically removed to a crisp transparent cutout!'}
                 </p>
                 {pkgIconError && (
                   <div className="mb-2 rounded-lg border border-[#F5C2C7] bg-[#FFF5F5] px-3 py-1.5 text-[11px] font-semibold text-[#9B1C1C]">
@@ -1299,7 +1307,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <div className="space-y-2.5">
                   {editing.packages.map((pkg, idx) => {
                     const isSpecial = Boolean(pkg.specialDiscount);
-                    const pkgKind = resolvePackageKind(pkg);
+                    const pkgKind = resolvePackageKind(pkg, editing.category);
                     const isVipChecked = isVipCardKind(pkgKind);
                     const isUploadingThis = uploadingPkgIconId === pkg.id;
                     return (
@@ -1380,9 +1388,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           >
                             {isUploadingThis ? (
                               <Loader2 className="h-4 w-4 animate-spin text-[#C9145C]" />
-                            ) : isVipChecked || pkgKind === 'diamond' || pkg.iconUrl ? (
+                            ) : (editing.category === 'pro_apps'
+                                ? Boolean(pkg.iconUrl)
+                                : isVipChecked || pkgKind === 'diamond' || Boolean(pkg.iconUrl)) ? (
                               <PackageArtIcon
-                                kind={pkgKind}
+                                kind={editing.category === 'pro_apps' ? 'default' : pkgKind}
                                 customIconUrl={pkg.iconUrl}
                                 className="max-h-full max-w-full object-contain"
                               />

@@ -21,6 +21,7 @@ interface RedIceShatterCardProps {
   showSnowCap?: boolean;
   reserveIconSlot?: boolean;
   requireShatter?: boolean;
+  suppressDiamondIcon?: boolean;
   onShatterAndSelect: (pkgId: string) => void;
 }
 
@@ -36,11 +37,12 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
   tone = 'white',
   showSnowCap = false,
   reserveIconSlot = false,
+  suppressDiamondIcon = false,
   onShatterAndSelect,
 }) => {
   const pkgKind = useMemo(
-    () => resolvePackageKind(pkg),
-    [pkg.label, pkg.bonus, pkg.isVipCard],
+    () => resolvePackageKind(pkg, suppressDiamondIcon ? 'pro_apps' : undefined),
+    [pkg.label, pkg.bonus, pkg.isVipCard, suppressDiamondIcon],
   );
   const isVipCard = isVipCardKind(pkgKind);
 
@@ -92,93 +94,87 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
       onClick={() => onShatterAndSelect(pkg.id)}
       data-testid={`special-ice-card-${pkg.id}`}
       data-package-kind={pkgKind}
-      className={`relative flex h-full min-h-[144px] w-full cursor-pointer flex-col items-start justify-between rounded-2xl border p-3 text-left transition-all duration-150 sm:min-h-[152px] sm:p-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B68] ${surfaceClass}`}
+      className={`relative flex h-full min-h-[76px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition-all duration-150 sm:min-h-[84px] sm:rounded-2xl sm:p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B68] ${surfaceClass}`}
     >
-      {/* Top icon & badge / active check row */}
-      <div className="flex w-full flex-col gap-1.5">
-        {(hasArtIcon || reserveIconSlot || showTopBadge || active) && (
-          <div
-            className={`flex w-full items-start justify-between gap-2 ${
-              hasArtIcon || reserveIconSlot ? 'min-h-[44px] sm:min-h-[48px]' : 'min-h-[22px]'
-            }`}
-          >
-            {hasArtIcon ? (
-              <PackageArtIcon kind={pkgKind} customIconUrl={pkg.iconUrl} />
-            ) : (
-              <span className="h-5" aria-hidden="true" />
-            )}
-            {active ? (
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D81B68] text-white shadow-xs">
-                <Check className="h-3 w-3" />
-              </span>
-            ) : showTopBadge ? (
-              <span
-                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-cute text-[10.5px] font-bold text-white shadow-xs ${badgeBg}`}
-              >
-                {pct > 0 ? (
-                  <Flame className="h-2.5 w-2.5" />
-                ) : (
-                  <Sparkles className="h-2.5 w-2.5" />
-                )}
-                <span>
-                  {pct > 0
-                    ? `-${pct}%`
-                    : isVipCard
-                      ? 'VIP'
-                      : isKm
-                        ? 'ពិសេស'
-                        : 'HOT'}
-                </span>
-              </span>
-            ) : (
-              <span className="h-5" aria-hidden="true" />
-            )}
-          </div>
-        )}
+      {/* Compact top-right corner discount / VIP / check indicator */}
+      {active ? (
+        <span
+          aria-hidden="true"
+          className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#D81B68] text-white shadow-xs"
+        >
+          <Check className="h-2.5 w-2.5 stroke-[3]" />
+        </span>
+      ) : showTopBadge ? (
+        <span
+          className={`absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-lg px-1.5 py-0.5 font-cute text-[9px] font-bold leading-none text-white shadow-xs sm:text-[9.5px] ${badgeBg}`}
+        >
+          {pct > 0 ? (
+            <Flame className="h-2 w-2" />
+          ) : (
+            <Sparkles className="h-2 w-2" />
+          )}
+          <span>
+            {pct > 0
+              ? `-${pct}%`
+              : isVipCard
+                ? 'VIP'
+                : isKm
+                  ? 'ពិសេស'
+                  : 'HOT'}
+          </span>
+        </span>
+      ) : null}
 
-        <div className="w-full min-w-0">
+      {/* Top row: compact icon inline beside label */}
+      <div className="flex w-full items-center gap-1.5 pr-4 sm:gap-2 sm:pr-5">
+        {hasArtIcon ? (
+          <PackageArtIcon
+            kind={pkgKind}
+            customIconUrl={pkg.iconUrl}
+            className={
+              isVipCard
+                ? 'h-7 w-[36px] shrink-0 object-contain sm:h-8 sm:w-[42px]'
+                : 'h-7 w-7 shrink-0 object-contain sm:h-8 sm:w-8'
+            }
+          />
+        ) : reserveIconSlot ? (
+          <span className="h-7 w-1 shrink-0" aria-hidden="true" />
+        ) : null}
+        <div className="min-w-0 flex-1">
           {isVipCard && (
-            <div className="mb-1">
+            <div className="mb-0.5">
               <VipCardPillBadge kind={pkgKind} isKm={isKm} />
             </div>
           )}
           <span
-            className={`block min-h-[2.64em] min-w-0 line-clamp-2 font-cute text-[14.5px] font-black leading-[1.32] break-words sm:text-[15.5px] ${labelColor}`}
+            className={`block line-clamp-2 font-cute text-[11.5px] font-extrabold leading-[1.22] break-words sm:text-[12.5px] ${labelColor}`}
           >
             {pkg.label}
           </span>
         </div>
       </div>
 
-      {/* Price area — always visible immediately, crisp & aligned */}
-      <div className="mt-2 w-full">
-        <div className="flex min-h-[16px] items-center justify-between gap-1">
-          {pkg.bonus ? (
-            <span className={`truncate font-cute text-[11.5px] font-bold ${subTextColor}`}>
-              {pkg.bonus}
-            </span>
-          ) : isFeaturedTone ? (
-            <span className={`inline-flex items-center gap-0.5 truncate font-cute text-[11px] font-bold ${subTextColor}`}>
-              <Sparkles className="h-3 w-3 shrink-0" />
-              <span className="truncate">{isKm ? 'តម្លៃពិសេស' : 'Special Price'}</span>
-            </span>
-          ) : (
-            <span className="h-4" aria-hidden="true" />
-          )}
-        </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+      {/* Bottom row: crisp compact price + optional bonus */}
+      <div className="mt-1.5 flex w-full items-baseline justify-between gap-1.5 border-t border-black/[0.05] pt-1.5 dark:border-white/[0.06]">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-1">
           <span
-            className={`font-cute text-[18px] font-black tabular-nums leading-none sm:text-[20px] ${priceColor}`}
+            className={`font-cute text-[13.5px] font-black tabular-nums leading-none sm:text-[15px] ${priceColor}`}
           >
             {formatUsd(pkg.priceUsd)}
           </span>
           {pkg.originalPriceUsd && (
-            <span className="font-cute text-[11.5px] font-semibold tabular-nums text-[#8E6A7D] line-through dark:text-zinc-500 sm:text-[12px]">
+            <span className="font-cute text-[10px] font-semibold tabular-nums leading-none text-[#8E6A7D] line-through dark:text-zinc-500 sm:text-[10.5px]">
               {formatUsd(pkg.originalPriceUsd)}
             </span>
           )}
         </div>
+        {pkg.bonus && (
+          <span className={`max-w-[52%] truncate font-cute text-[9.5px] font-bold leading-none sm:text-[10px] ${subTextColor}`}>
+            {pkg.bonus}
+          </span>
+        )}
       </div>
     </button>
   );
 };
+
