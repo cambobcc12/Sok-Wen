@@ -3,7 +3,7 @@ export type StockStatus = 'in_stock' | 'out_of_stock';
 export type StockFilter = 'all' | StockStatus;
 export type CategoryFilter = 'all' | ProductCategory;
 export type PaymentMethodId = 'aba' | 'khqr' | 'wallet';
-export type AuthProviderType = 'google' | 'telegram';
+export type AuthProviderType = 'google' | 'telegram' | 'email' | 'phone';
 export type BillingMode = 'standard' | 'monthly' | 'fixed_yearly' | 'boost_link';
 
 export interface WalletTransaction {

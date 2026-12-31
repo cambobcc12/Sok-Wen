@@ -5,12 +5,14 @@ import {
   ArrowUpRight,
   Check,
   LogOut,
+  Mail,
   Pencil,
   Plus,
   RotateCcw,
   Save,
   ShieldCheck,
   ShoppingBag,
+  Smartphone,
   User,
   Wallet,
   X,
@@ -69,6 +71,7 @@ interface ProfilePageViewProps {
   onOpenTracker?: () => void;
   onOpenHistory?: () => void;
   onOpenTelegramMarket?: () => void;
+  onOpenWalletTopUp?: () => void;
   onToast?: (msg: string) => void;
 }
 
@@ -105,6 +108,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   onOpenTracker,
   onOpenHistory,
   onOpenTelegramMarket,
+  onOpenWalletTopUp,
   onToast,
 }) => {
   const [tab, setTab] = useState<'overview' | 'deposit'>(initialTab);
@@ -143,6 +147,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       cleanPhoto &&
       !/^https:\/\//i.test(cleanPhoto) &&
       !cleanPhoto.startsWith('/api/telegram/avatar/') &&
+      !cleanPhoto.startsWith('/api/auth/avatar/') &&
       !cleanPhoto.startsWith('/assets/aistudio/')
     ) {
       setProfileErr(
@@ -226,7 +231,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       packageLabel: `${formatUsd(effectiveAmount)} Wallet Top-Up`,
       playerId: user.uid,
       telegramUsername: user.provider === 'telegram' ? user.email : '',
-      buyerEmail: user.provider === 'google' ? user.email : '',
+      buyerEmail: user.provider === 'google' || user.provider === 'email' ? user.email : '',
       buyerName: user.displayName,
       quantity: 1,
     };
@@ -314,13 +319,25 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#8C1D4E] sm:text-xs dark:text-pink-300">
                 {user.provider === 'google' ? (
                   <GoogleLogoSvg className="h-4 w-4 shrink-0" />
+                ) : user.provider === 'email' ? (
+                  <Mail className="h-4 w-4 shrink-0 text-[#1D63ED] dark:text-[#60A5FA]" />
+                ) : user.provider === 'phone' ? (
+                  <Smartphone className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 ) : (
                   <TelegramLogoSvg className="h-4 w-4 shrink-0" />
                 )}
                 <span className="truncate">
                   {user.provider === 'google'
                     ? t.profile.providerGoogle
-                    : t.profile.providerTelegram}
+                    : user.provider === 'email'
+                      ? isKm
+                        ? 'គណនី Gmail / Email'
+                        : 'Email Account'
+                      : user.provider === 'phone'
+                        ? isKm
+                          ? 'គណនីលេខទូរសព្ទ'
+                          : 'Phone Account'
+                        : t.profile.providerTelegram}
                 </span>
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
@@ -538,7 +555,13 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
         <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2.5">
           <button
             type="button"
-            onClick={() => setTab('deposit')}
+            onClick={() => {
+              if (onOpenWalletTopUp) {
+                onOpenWalletTopUp();
+              } else {
+                setTab('deposit');
+              }
+            }}
             className={`inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-bold transition-all sm:min-h-[44px] sm:px-5 sm:text-sm sm:whitespace-nowrap ${
               tab === 'deposit' ? 'btn-neon-emerald text-white' : 'btn-glass-top text-[#0f766e]'
             }`}

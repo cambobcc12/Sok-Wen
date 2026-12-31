@@ -3,6 +3,7 @@ import {
   Bell,
   BellRing,
   CheckCircle2,
+  CirclePlus,
   Clock,
   Crown,
   Gift,
@@ -21,7 +22,6 @@ import {
 } from 'lucide-react';
 import {
   onAuthStateChanged,
-  signInWithPopup,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import {
@@ -49,7 +49,6 @@ import { isAuthorizedAdminEmail } from './config/admins';
 import {
   auth,
   db,
-  googleProvider,
   handleFirestoreError,
   OperationType,
 } from './lib/firebase';
@@ -77,7 +76,13 @@ import {
   type WalletTransaction,
 } from './utils/storeLogic';
 import { AdminPanelView } from './components/AdminPanelView';
-import { AuthModal } from './components/AuthModal';
+import { AuthModal, type MemberLoginPayload } from './components/AuthModal';
+import {
+  HeaderAccountDropdown,
+  HeaderThemeDropdown,
+} from './components/HeaderDropdowns';
+import { WalletTopUpPageView } from './components/WalletTopUpPageView';
+import { computeRewardCoins } from './utils/authHelpers';
 import {
   AbaRealLogo,
   FlagCambodia,
@@ -151,7 +156,7 @@ const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
 const STORAGE_WISHLIST_KEY = 'sakura_wishlist_v1';
 const STORAGE_CLAIMED_COUPONS_KEY = 'sakura_claimed_coupons_v1';
 
-type AppView = 'store' | 'topup' | 'profile' | 'admin' | 'telegram_market' | 'announcements';
+type AppView = 'store' | 'topup' | 'profile' | 'wallet_topup' | 'admin' | 'telegram_market' | 'announcements';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -1240,29 +1245,25 @@ export default function App() {
     });
   };
 
-  const handleGoogleLogin = async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    setTelegramUser(null);
-    setTelegramSessionToken(null);
-    showToast(t.toasts.loginSuccess(result.user.displayName ?? 'Sakura Member'));
-  };
-
-  const handleTelegramLogin = async (
-    displayName: string,
-    handle: string,
-    photoUrl?: string,
-    sessionToken?: string,
-    restored?: {
-      walletBalanceUsd?: number;
-      transactions?: WalletTransaction[];
-      orders?: Array<Record<string, unknown>>;
-    },
-  ) => {
-    const safeUid = `tg_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
+  const handleMemberLogin = async (payload: MemberLoginPayload) => {
+    const {
+      provider,
+      uid: serverUid,
+      displayName,
+      handle,
+      photoUrl,
+      sessionToken,
+      restored,
+    } = payload;
+    const prefix = provider === 'email' ? 'em' : provider === 'phone' ? 'ph' : 'tg';
+    const safeUid =
+      serverUid ||
+      `${prefix}_${handle.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || Date.now()}`;
     const safePhoto =
       photoUrl &&
       (/^https:\/\//i.test(photoUrl) ||
         photoUrl.startsWith('/api/telegram/avatar/') ||
+        photoUrl.startsWith('/api/auth/avatar/') ||
         photoUrl.startsWith('/assets/aistudio/'))
         ? photoUrl
         : '';
@@ -1275,7 +1276,7 @@ export default function App() {
       displayName,
       email: handle,
       photoUrl: safePhoto,
-      provider: 'telegram',
+      provider,
       walletBalanceUsd: restoredBalance,
     };
     setTelegramSessionToken(sessionToken ?? null);
@@ -2070,8 +2071,22 @@ export default function App() {
       setAuthModalOpen(true);
       return;
     }
-    setProfileInitialTab(tab);
+    if (tab === 'deposit') {
+      setView('wallet_topup');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setProfileInitialTab('overview');
     setView('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenWalletTopUp = () => {
+    if (!activeUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    setView('wallet_topup');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2265,50 +2280,93 @@ export default function App() {
               </button>
             </div>
 
-            {/* Login / Profile button — compact circle on mobile, pill on desktop */}
+            {/* Desktop Theme Dropdown (Light / Dark / System) */}
+            <HeaderThemeDropdown
+              themeMode={themeMode}
+              isKm={locale === 'km'}
+              onChange={setThemeMode}
+            />
+
+            {/* Signed-in Wallet + Coins quick pills (Desktop) + Account Dropdown */}
             {activeUser ? (
-              <button
-                type="button"
-                onClick={() => handleOpenProfile('overview')}
-                aria-label={activeUser.displayName}
-                className={`inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-bold whitespace-nowrap sm:h-auto sm:min-h-[40px] sm:w-auto sm:rounded-2xl sm:px-3 ${
-                  view === 'profile'
-                    ? 'btn-glass-top-active'
-                    : isAdmin
-                      ? 'border border-[#F59E0B]/60 bg-gradient-to-r from-[#FFFBEB] via-[#FFF0F6] to-[#F5F3FF] text-[#2A1121] shadow-[0_4px_14px_-6px_rgba(245,158,11,0.55)] dark:border-[#F59E0B]/50 dark:from-[#261E10] dark:via-[#241322] dark:to-[#1B142E] dark:text-white'
-                      : 'btn-glass-top text-[#2A1121]'
-                }`}
-              >
-                <SafeAvatar
-                  src={activeUser.photoUrl}
-                  telegramHandle={activeUser.provider === 'telegram' ? activeUser.email : null}
-                  alt={activeUser.displayName}
-                  className={`h-7 w-7 shrink-0 rounded-full object-cover sm:h-6 sm:w-6 ${
-                    isAdmin ? 'ring-2 ring-[#F59E0B]' : 'ring-1 ring-[#F3C4D8]'
+              <>
+                <button
+                  type="button"
+                  data-testid="header-wallet-btn"
+                  onClick={handleOpenWalletTopUp}
+                  className={`hidden min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-extrabold whitespace-nowrap transition-colors sm:inline-flex ${
+                    view === 'wallet_topup'
+                      ? 'border-[#1D63ED] bg-[#1D63ED] text-white shadow-[0_6px_16px_-6px_rgba(29,99,237,0.65)]'
+                      : 'border-[#1D63ED]/80 bg-white text-[#1D4ED8] shadow-[0_2px_6px_-2px_rgba(29,99,237,0.16)] hover:bg-[#EFF6FF] dark:border-[#3B82F6]/70 dark:bg-[#141C2E] dark:text-[#93C5FD] dark:hover:bg-[#1A2742]'
                   }`}
-                  fallback={<User className="h-3.5 w-3.5 shrink-0 text-[#C9145C]" />}
+                >
+                  <Wallet className="h-3.5 w-3.5 shrink-0" />
+                  <span className={view === 'wallet_topup' ? 'text-white/90' : 'text-[#64748B] dark:text-zinc-300'}>
+                    Wallet
+                  </span>
+                  <span className="tabular-nums font-black">{formatUsd(activeUser.walletBalanceUsd)}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="header-coins-btn"
+                  onClick={() => handleOpenProfile('overview')}
+                  className="hidden min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[#34D399] bg-white px-3.5 text-xs font-extrabold text-[#047857] whitespace-nowrap shadow-[0_2px_6px_-2px_rgba(16,185,129,0.14)] transition-colors hover:bg-[#ECFDF5] md:inline-flex dark:border-emerald-500/50 dark:bg-[#12221E] dark:text-[#6EE7B7] dark:hover:bg-[#17302A]"
+                >
+                  <CirclePlus className="h-3.5 w-3.5 shrink-0 text-[#059669] dark:text-[#34D399]" />
+                  <span className="text-[#64748B] dark:text-zinc-300">Coins</span>
+                  <span className="tabular-nums font-black">{computeRewardCoins(orders)}</span>
+                </button>
+
+                <HeaderAccountDropdown
+                  user={activeUser}
+                  isAdmin={isAdmin}
+                  isKm={locale === 'km'}
+                  onBrowseProducts={() => {
+                    if (view !== 'store') {
+                      setView('store');
+                      window.setTimeout(() => {
+                        document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                      }, 80);
+                    } else {
+                      document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                  onOpenHistory={() => setHistoryOpen(true)}
+                  onOpenAccount={() => handleOpenProfile('overview')}
+                  onOpenWalletTopUp={handleOpenWalletTopUp}
+                  onOpenRedeem={() => {
+                    if (view !== 'store') {
+                      setView('store');
+                      window.setTimeout(() => {
+                        document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' });
+                      }, 80);
+                    } else {
+                      document.getElementById('coupons')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                  onOpenCoins={() => handleOpenProfile('overview')}
+                  onOpenAdmin={() => {
+                    if (isAdmin) {
+                      setView('admin');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  onSignOut={() => {
+                    void handleSignOut();
+                  }}
                 />
-                <span className="hidden max-w-[120px] truncate sm:inline">
-                  {activeUser.displayName}
-                </span>
-                {isAdmin && (
-                  <VerifiedBadge
-                    className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
-                    tone="gold"
-                    title={locale === 'km' ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
-                  />
-                )}
-              </button>
+              </>
             ) : (
               <button
                 type="button"
                 data-testid="header-login-btn"
                 aria-label={t.nav.login}
                 onClick={() => setAuthModalOpen(true)}
-                className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#FF4D94] text-white shadow-[0_4px_12px_-4px_rgba(255,77,148,0.65)] transition-transform hover:brightness-105 active:scale-95 sm:h-auto sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:rounded-2xl sm:bg-[#18181B] sm:px-4 sm:text-xs sm:font-extrabold sm:shadow-none sm:hover:bg-[#27272A] dark:sm:bg-zinc-900 dark:sm:border dark:sm:border-white/15"
+                className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-white shadow-[0_4px_12px_-4px_rgba(29,99,237,0.55)] transition-transform hover:brightness-105 active:scale-95 sm:h-auto sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:rounded-full sm:bg-[#1D63ED] sm:from-[#1D63ED] sm:to-[#1D63ED] sm:px-4 sm:text-xs sm:font-extrabold sm:shadow-[0_6px_16px_-6px_rgba(29,99,237,0.55)]"
               >
                 <User className="h-4.5 w-4.5 shrink-0 sm:hidden" />
-                <LogIn className="hidden h-3.5 w-3.5 shrink-0 text-[#FF4D94] sm:inline-block" />
+                <LogIn className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
                 <span className="hidden sm:inline">{t.nav.login}</span>
               </button>
             )}
@@ -2351,7 +2409,7 @@ export default function App() {
             onBack={goHome}
             onOrderComplete={handleOrderComplete}
             onOpenLogin={() => setAuthModalOpen(true)}
-            onOpenDeposit={() => handleOpenProfile('deposit')}
+            onOpenDeposit={handleOpenWalletTopUp}
             onOpenHistory={() => setHistoryOpen(true)}
             onToast={showToast}
           />
@@ -2371,8 +2429,23 @@ export default function App() {
             onOrderComplete={handleOrderComplete}
             onOrderStatusChange={handleOrderStatusChange}
             onOpenHistory={() => setHistoryOpen(true)}
-            onOpenDeposit={() => handleOpenProfile('deposit')}
+            onOpenDeposit={handleOpenWalletTopUp}
             onOpenLogin={() => setAuthModalOpen(true)}
+          />
+        )}
+
+        {view === 'wallet_topup' && activeUser && (
+          <WalletTopUpPageView
+            user={activeUser}
+            transactions={transactions}
+            orderCount={orders.length}
+            vipRatePercent={Math.round(vipStatus.cashbackRate * 100)}
+            t={t}
+            onBack={goHome}
+            onOpenProfile={() => handleOpenProfile('overview')}
+            onDeposit={async (amt, method, paymentRef) => {
+              await handleDeposit(amt, method, undefined, undefined, paymentRef);
+            }}
           />
         )}
 
@@ -2409,6 +2482,7 @@ export default function App() {
               setView('telegram_market');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onOpenWalletTopUp={handleOpenWalletTopUp}
           />
         )}
 
@@ -2875,13 +2949,12 @@ export default function App() {
         onOpenProfile={() => handleOpenProfile('overview')}
       />
 
-      {/* Auth Modal (Gmail / Telegram) */}
+      {/* Auth Modal (Gmail / Phone / Telegram) */}
       <AuthModal
         open={authModalOpen}
         t={t}
         onClose={() => setAuthModalOpen(false)}
-        onGoogleLogin={handleGoogleLogin}
-        onTelegramLogin={handleTelegramLogin}
+        onMemberLogin={handleMemberLogin}
       />
 
       {/* Order History Drawer */}

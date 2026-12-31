@@ -53,6 +53,10 @@ import {
   type AiCommentLanguage,
   type AiCommentVibe,
 } from './server/aiComments.ts';
+import {
+  registerMemberAuthRoutes,
+  type MemberAuthAccount,
+} from './server/memberAuth.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -952,7 +956,12 @@ interface StoredUserOrder {
 }
 
 interface TelegramAuthAccount {
-  username: string; // normalized lowercase without @
+  username: string; // normalized lowercase without @ (or email:<addr> / phone:<e164>)
+  provider?: 'telegram' | 'email' | 'phone';
+  email?: string;
+  phoneE164?: string;
+  carrier?: string;
+  profileCompleted?: boolean;
   displayName: string;
   photoUrl: string;
   passwordSalt: string;
@@ -3340,18 +3349,69 @@ async function startServer() {
       return;
     }
     const hydrated = hydrateTelegramAccountState(account);
+    const detectedProvider =
+      account.provider ??
+      (account.username.startsWith('email:')
+        ? 'email'
+        : account.username.startsWith('phone:')
+          ? 'phone'
+          : 'telegram');
+    const cleanHandle =
+      detectedProvider === 'email'
+        ? account.email || account.username.replace(/^email:/, '')
+        : detectedProvider === 'phone'
+          ? account.phoneE164 || account.username.replace(/^phone:/, '')
+          : `@${account.username}`;
     res.json({
       ok: true,
       user: {
-        uid: `tg_${account.username}`,
+        uid:
+          detectedProvider === 'telegram'
+            ? `tg_${account.username}`
+            : account.username,
+        provider: detectedProvider,
         displayName: account.displayName,
-        handle: `@${account.username}`,
+        handle: cleanHandle,
         photoUrl: account.photoUrl,
         walletBalanceUsd: hydrated.walletBalanceUsd,
       },
       transactions: hydrated.transactions,
       orders: hydrated.orders,
     });
+  });
+
+  registerMemberAuthRoutes({
+    app,
+    dataDir: DATA_DIR,
+    accounts: tgAccounts as unknown as Map<string, MemberAuthAccount>,
+    tgChatLinks,
+    saveStore: saveTelegramAuthStore,
+    hashPasswordScrypt,
+    verifyPasswordScrypt,
+    hashOtpCode,
+    safeEqualHex,
+    createSessionToken: createSignedTelegramSessionToken,
+    verifySessionToken: verifyTelegramSessionToken,
+    isScopedRateLimited,
+    hydrateAccountState: (acc) =>
+      hydrateTelegramAccountState(acc as unknown as TelegramAuthAccount) as unknown as {
+        walletBalanceUsd: number;
+        transactions: Array<{
+          id: string;
+          type: 'deposit' | 'purchase';
+          method: 'khqr' | 'aba' | 'wallet';
+          amountUsd: number;
+          description: string;
+          createdAt: string;
+        }>;
+        orders: Array<Record<string, unknown>>;
+      },
+    getTelegramConfig,
+    getTelegramBotUsername,
+    telegramApiCall,
+    syncTelegramBotUpdatesOnce,
+    escapeHtml,
+    recordSecurityAlert: recordSecurityEventAndAlert,
   });
 
   app.post('/api/telegram/deposit', (req, res) => {
@@ -3545,7 +3605,13 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Photo URL is too long.' });
       return;
     }
-    if (rawPhoto && !/^https:\/\//i.test(rawPhoto) && !rawPhoto.startsWith('/api/telegram/avatar/') && !rawPhoto.startsWith('/assets/aistudio/')) {
+    if (
+      rawPhoto &&
+      !/^https:\/\//i.test(rawPhoto) &&
+      !rawPhoto.startsWith('/api/telegram/avatar/') &&
+      !rawPhoto.startsWith('/api/auth/avatar/') &&
+      !rawPhoto.startsWith('/assets/aistudio/')
+    ) {
       res.status(400).json({ ok: false, error: 'Photo URL must use https://' });
       return;
     }
