@@ -1398,7 +1398,7 @@ export default function App() {
     });
     setSelectedProduct(match);
     setView('topup');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     showToast(
       locale === 'km'
         ? `បានបំពេញកញ្ចប់ ${order.packageLabel} ឡើងវិញរួចរាល់!`
@@ -2305,7 +2305,7 @@ export default function App() {
       // ignore
     }
     setView('store');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleClearOrders = () => {
@@ -2323,7 +2323,7 @@ export default function App() {
     <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:bg-[#0E0E13] dark:text-zinc-100">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Clean Pure-White / Dark Luxury Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/96 backdrop-blur-md transition-colors duration-200 dark:border-[#242430] dark:bg-[#14141C]/95">
+      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white transition-colors duration-200 sm:bg-white/96 sm:backdrop-blur-md dark:border-[#242430] dark:bg-[#14141C] dark:sm:bg-[#14141C]/95">
         <div className="mx-auto flex h-[56px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
           {/* Zone 1: HD Logo (+ wordmark on sm+) */}
           <button
@@ -2929,20 +2929,20 @@ export default function App() {
                   {showPinnedTelegramMarketCard && (
                     <article
                       data-testid="product-card-tg-market-pinned"
-                      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#BAE6FD] bg-white p-1.5 shadow-[0_6px_18px_-12px_rgba(2,132,199,0.32)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#38BDF8] sm:p-2 dark:border-sky-500/40 dark:bg-[#141A24]"
+                      className="group relative flex min-w-0 flex-col overflow-hidden rounded-[10px] border border-[#BAE6FD] bg-white p-1.5 shadow-[0_4px_12px_-10px_rgba(2,132,199,0.28)] transition-[transform,border-color] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#38BDF8] sm:rounded-[12px] sm:p-2 dark:border-sky-500/40 dark:bg-[#141A24]"
                     >
                       <button
                         type="button"
                         onClick={() => {
                           setView('telegram_market');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          window.scrollTo({ top: 0, behavior: 'auto' });
                         }}
                         className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
                         aria-label="TG Gift & Fragment"
                       >
-                        <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#E0F5FF] via-[#BAE6FD] to-[#38BDF8] dark:from-[#123047] dark:via-[#0F273B] dark:to-[#0A1E2E]">
-                          <IconTelegramSpark className="h-12 w-12 drop-shadow-[0_6px_14px_rgba(2,132,199,0.35)] transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14" />
-                          <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-lg bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white shadow-xs sm:px-2 sm:text-[9.5px]">
+                        <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[7px] bg-gradient-to-br from-[#E0F5FF] via-[#BAE6FD] to-[#38BDF8] sm:rounded-[8px] dark:from-[#123047] dark:via-[#0F273B] dark:to-[#0A1E2E]">
+                          <IconTelegramSpark className="h-11 w-11 transition-transform duration-150 group-hover:scale-105 sm:h-14 sm:w-14" />
+                          <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-[6px] bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white sm:px-2 sm:text-[9.5px]">
                             <Pin className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                             <span>{locale === 'km' ? 'ខ្ទាស់' : 'Pinned'}</span>
                           </span>
@@ -2951,7 +2951,7 @@ export default function App() {
                           <h3 className="line-clamp-2 min-h-[2.3em] font-cute text-[10.5px] font-black leading-[1.2] text-[#0C4A6E] sm:text-[12.5px] dark:text-sky-100">
                             {locale === 'km' ? 'TG Gift & Fragment' : 'TG Gift & Fragment'}
                           </h3>
-                          <div className="mt-1.5 flex w-full items-center justify-center rounded-full bg-[#E0F2FE] px-2 py-1 font-cute text-[10px] font-extrabold text-[#0284C7] transition-colors group-hover:bg-[#0284C7] group-hover:text-white sm:mt-2 sm:py-1.5 sm:text-[11.5px] dark:bg-sky-500/20 dark:text-sky-300 dark:group-hover:bg-sky-500 dark:group-hover:text-white">
+                          <div className="mt-1.5 flex w-full items-center justify-center rounded-[6px] bg-[#E0F2FE] px-2 py-1 font-cute text-[10px] font-extrabold text-[#0284C7] transition-colors group-hover:bg-[#0284C7] group-hover:text-white sm:mt-2 sm:py-1.5 sm:text-[11.5px] dark:bg-sky-500/20 dark:text-sky-300 dark:group-hover:bg-sky-500 dark:group-hover:text-white">
                             TopUp
                           </div>
                         </div>
@@ -2971,12 +2971,12 @@ export default function App() {
                       <article
                         key={product.id}
                         data-testid={`product-card-${product.id}`}
-                        className={`group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white p-1.5 shadow-[0_6px_16px_-12px_rgba(15,23,42,0.12)] transition-all duration-150 hover:-translate-y-0.5 sm:p-2 dark:bg-[#171722] ${
+                        className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[10px] border bg-white p-1.5 shadow-[0_4px_12px_-10px_rgba(15,23,42,0.14)] transition-[transform,border-color] duration-150 ease-out hover:-translate-y-0.5 sm:rounded-[12px] sm:p-2 dark:bg-[#171722] ${
                           isTgItem
                             ? 'border-[#BAE6FD] hover:border-[#38BDF8] dark:border-sky-500/40'
                             : iceTier === 'red'
                               ? 'border-[#F5B7CF] hover:border-[#D81B68] dark:border-pink-500/35'
-                              : 'border-[#EFEFEF] hover:border-[#F3B7D0] dark:border-[#262634] dark:hover:border-pink-500/40'
+                              : 'border-[#E6EBF0] hover:border-[#F3B7D0] dark:border-[#262634] dark:hover:border-pink-500/40'
                         }`}
                       >
                         <button
@@ -2986,10 +2986,10 @@ export default function App() {
                             handleToggleWishlist(product.id, product.title);
                           }}
                           aria-label={isLiked ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`absolute top-2.5 left-2.5 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border backdrop-blur-sm transition-transform hover:scale-110 sm:top-3 sm:left-3 sm:h-6 sm:w-6 ${
+                          className={`absolute top-2.5 left-2.5 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full border transition-transform duration-150 hover:scale-110 sm:top-3 sm:left-3 sm:h-6 sm:w-6 ${
                             isLiked
-                              ? 'border-[#e11d48]/40 bg-white/95 text-[#e11d48]'
-                              : 'border-black/10 bg-white/85 text-[#64748b] hover:text-[#e11d48]'
+                              ? 'border-[#e11d48]/40 bg-white text-[#e11d48]'
+                              : 'border-black/10 bg-white/95 text-[#64748b] hover:text-[#e11d48]'
                           }`}
                         >
                           <Heart className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${isLiked ? 'fill-[#e11d48]' : ''}`} />
@@ -3000,18 +3000,18 @@ export default function App() {
                           className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94]"
                           aria-label={product.title}
                         >
-                          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-50 dark:bg-[#1E1E2B]">
+                          <div className="relative aspect-square w-full overflow-hidden rounded-[7px] bg-zinc-50 sm:rounded-[8px] dark:bg-[#1E1E2B]">
                             <ProductArtwork product={product} muted={isOut} square />
                             {(product.discountPercent ?? 0) > 0 ? (
                               <span
-                                className={`absolute top-0 right-0 rounded-bl-lg px-1.5 py-0.5 font-cute text-[8.5px] font-bold text-white shadow-xs sm:px-2 sm:text-[10px] ${
+                                className={`absolute top-0 right-0 rounded-bl-[6px] px-1.5 py-0.5 font-cute text-[8.5px] font-bold text-white sm:px-2 sm:text-[10px] ${
                                   iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
                                 }`}
                               >
                                 -{product.discountPercent}%
                               </span>
                             ) : isTgItem ? (
-                              <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-lg bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white shadow-xs sm:px-2 sm:text-[9.5px]">
+                              <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-[6px] bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white sm:px-2 sm:text-[9.5px]">
                                 <Pin className="h-2 w-2" />
                                 <span>{locale === 'km' ? 'ខ្ទាស់' : 'Pin'}</span>
                               </span>
@@ -3024,7 +3024,7 @@ export default function App() {
                             </h3>
 
                             <div
-                              className={`mt-1.5 flex w-full items-center justify-center gap-1 rounded-full px-1.5 py-1 font-cute text-[10px] font-extrabold tabular-nums transition-colors sm:mt-2 sm:py-1.5 sm:text-[11.5px] ${
+                              className={`mt-1.5 flex w-full items-center justify-center gap-1 rounded-[6px] px-1.5 py-1 font-cute text-[10px] font-extrabold tabular-nums transition-colors sm:mt-2 sm:py-1.5 sm:text-[11.5px] ${
                                 isOut
                                   ? 'bg-rose-50 text-[#9B2C4A] dark:bg-rose-950/40 dark:text-rose-300'
                                   : isTgItem

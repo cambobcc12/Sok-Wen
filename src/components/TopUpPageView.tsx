@@ -350,6 +350,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [shatteredPkgIds, setShatteredPkgIds] = useState<Record<string, boolean>>({});
   const [showBoostGuide, setShowBoostGuide] = useState(false);
+  const [showFullMobileDesc, setShowFullMobileDesc] = useState(false);
 
   const isKm = t.nav.home === 'ទំព័រដើម';
   const billingMode = product.billingMode ?? 'standard';
@@ -442,6 +443,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     setSelectedPackageId(defaultPkg?.id ?? '');
     setShatteredPkgIds(presetPkg ? { [presetPkg.id]: true } : {});
     setShowBoostGuide(false);
+    setShowFullMobileDesc(false);
     setPlayerId(reorderPreset?.playerId ?? '');
     setServerId(reorderPreset?.serverId ?? '');
     setQuantity(
@@ -456,7 +458,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     setCopiedField(null);
     setQrOpen(false);
     setStep('select');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [product, initialPromoCode, reorderPreset]);
 
   const onOrderStatusChangeRef = useRef(onOrderStatusChange);
@@ -953,20 +955,20 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
   return (
     <section
       aria-label={product.title}
-      className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8"
+      className="mx-auto max-w-[1200px] px-3 py-3 sm:px-6 sm:py-6"
     >
       {/* Back navigation bar + 3-step indicator */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-5 sm:gap-3">
         <button
           type="button"
           onClick={() => (step === 'pay' ? setStep('select') : onBack())}
-          className="btn-glass-top inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap dark:text-zinc-100"
+          className="btn-glass-top inline-flex min-h-[38px] w-fit cursor-pointer items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold text-[#7D1844] whitespace-nowrap sm:min-h-[42px] sm:rounded-xl sm:px-4 sm:text-sm dark:text-zinc-100"
         >
-          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
           <span>{step === 'pay' ? t.topup.editOrder : t.topup.backToGames}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 text-[10.5px] font-semibold sm:gap-2 sm:text-xs">
           {(
             [
               { id: 'select', label: t.topup.stepSelect },
@@ -980,12 +982,12 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             return (
               <span
                 key={s.id}
-                className={`rounded-xl px-3 py-1.5 whitespace-nowrap ${
+                className={`rounded-[6px] px-2 py-1 whitespace-nowrap sm:rounded-lg sm:px-2.5 sm:py-1.5 ${
                   isActive
-                    ? 'bg-[#D81B68] text-white shadow-sm'
+                    ? 'bg-[#D81B68] text-white shadow-xs'
                     : isDone
                       ? 'bg-[#FCE4EF] text-[#9B134C] dark:bg-pink-500/20 dark:text-pink-200'
-                      : 'bg-white/75 text-[#8F657B] dark:border dark:border-white/10 dark:bg-[#191922] dark:text-zinc-400'
+                      : 'bg-white text-[#8F657B] dark:border dark:border-white/10 dark:bg-[#191922] dark:text-zinc-400'
                 }`}
               >
                 {s.label}
@@ -1001,41 +1003,106 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
           onSubmit={handleProceedToPay}
           className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8"
         >
-          {/* Left column: HD Game Banner Card */}
-          <div className="space-y-5 lg:col-span-5">
-            <div
-              className={`relative rounded-[28px] border bg-white shadow-sm dark:bg-[#191922] ${
-                isProApp
-                  ? 'border-[#9AD3EE] shadow-[0_14px_30px_-18px_rgba(14,165,233,0.34)] dark:border-sky-400/30'
-                  : getIceBorderTier(product.discountPercent) === 'red'
+          {/* Left column: Compact horizontal product strip on mobile for Pro Apps, full card on desktop */}
+          <div className="space-y-3 sm:space-y-4 lg:col-span-5">
+            {isProApp ? (
+              <div className="relative rounded-[10px] border border-[#9AD3EE] bg-white shadow-[0_6px_18px_-14px_rgba(14,165,233,0.28)] dark:border-sky-400/30 dark:bg-[#191922]">
+                {/* Mobile compact strip (< lg): immediately shows packages above the fold */}
+                <div className="p-2.5 lg:hidden">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-[60px] w-[60px] shrink-0 overflow-hidden rounded-[8px] border border-[#E6F1FA] bg-zinc-50 dark:border-white/10 dark:bg-[#121622]">
+                      <ProductArtwork product={product} square compact />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                        <span className="truncate font-semibold text-[#7B4D66] dark:text-zinc-400">
+                          {product.publisher}
+                        </span>
+                        <span className="shrink-0 font-bold text-[#0E7250] dark:text-emerald-400">
+                          {t.catalog.inStock}
+                        </span>
+                      </div>
+                      <h1 className="mt-0.5 truncate font-display text-[17px] font-bold leading-tight text-[#0F172A] dark:text-zinc-100">
+                        {product.title}
+                      </h1>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B] dark:text-zinc-400">
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                          <ShieldCheck className="h-3 w-3 shrink-0 text-[#1D63ED] dark:text-sky-400" />
+                          <span className="truncate">{product.deliveryNote}</span>
+                        </span>
+                        {product.subtitle && (
+                          <button
+                            type="button"
+                            onClick={() => setShowFullMobileDesc((v) => !v)}
+                            className="shrink-0 cursor-pointer font-bold text-[#1D63ED] underline-offset-2 hover:underline dark:text-sky-300"
+                          >
+                            {showFullMobileDesc
+                              ? isKm ? 'លាក់' : 'Hide'
+                              : isKm ? 'ព័ត៌មាន' : 'Info'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {showFullMobileDesc && product.subtitle && (
+                    <p className="mt-2 border-t border-[#E6F1FA] pt-2 text-[11.5px] leading-[1.55] text-[#475569] dark:border-zinc-800 dark:text-zinc-300">
+                      {product.subtitle}
+                    </p>
+                  )}
+                </div>
+
+                {/* Desktop rich banner card (lg+) */}
+                <div className="hidden lg:block">
+                  <FrostCapSvg
+                    variant="panel"
+                    className="absolute -top-[8px] left-4 right-4 z-20 h-[16px] w-[calc(100%-32px)]"
+                  />
+                  <div className="overflow-hidden rounded-t-[9px]">
+                    <ProductArtwork product={product} />
+                  </div>
+                  <div className="p-4">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
+                      <span className="font-semibold">{product.publisher}</span>
+                      <span className="font-semibold text-[#0E7250] dark:text-emerald-400">{t.catalog.inStock}</span>
+                    </div>
+                    <h1 className="mt-1 font-display text-xl font-bold leading-[1.3] text-[#2A1121] dark:text-zinc-100">
+                      {product.title}
+                    </h1>
+                    <p className="mt-1 text-xs leading-[1.6] text-[#6E455C] dark:text-zinc-400">{product.subtitle}</p>
+                    <div className="mt-3 flex items-center gap-2 border-t border-[#E6F1FA] pt-3 text-xs text-[#6E455C] dark:border-zinc-800 dark:text-zinc-400">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-[#1D63ED] dark:text-sky-400" />
+                      <span>{product.deliveryNote} · {t.topup.safeNote}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                className={`relative rounded-[14px] border bg-white shadow-sm sm:rounded-[20px] dark:bg-[#191922] ${
+                  getIceBorderTier(product.discountPercent) === 'red'
                     ? 'border-[#F3B7D0] dark:border-pink-500/40'
                     : 'border-[#E8D7DF] dark:border-white/10'
-              }`}
-            >
-              {isProApp && (
-                <FrostCapSvg
-                  variant="panel"
-                  className="absolute -top-[12px] left-5 right-5 z-20 h-[22px] w-[calc(100%-40px)] drop-shadow-[0_4px_6px_rgba(56,189,248,0.28)]"
-                />
-              )}
-              <div className="overflow-hidden rounded-[27px]">
-                <ProductArtwork product={product} />
-              </div>
-              <div className="p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
-                  <span className="font-semibold">{product.publisher}</span>
-                  <span className="font-semibold text-[#0E7250] dark:text-emerald-400">{t.catalog.inStock}</span>
+                }`}
+              >
+                <div className="overflow-hidden rounded-t-[13px] sm:rounded-t-[19px]">
+                  <ProductArtwork product={product} />
                 </div>
-                <h1 className="mt-1.5 font-display text-2xl font-bold leading-[1.35] text-[#2A1121] dark:text-zinc-100">
-                  {product.title}
-                </h1>
-                <p className="mt-1 text-sm leading-[1.6] text-[#6E455C] dark:text-zinc-400">{product.subtitle}</p>
-                <div className="mt-4 flex items-center gap-2 border-t border-[#F7DCE8] pt-4 text-xs text-[#6E455C] dark:border-zinc-800 dark:text-zinc-400">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#C9145C] dark:text-[#ff70ab]" />
-                  <span>{product.deliveryNote} · {t.topup.safeNote}</span>
+                <div className="p-3.5 sm:p-5">
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
+                    <span className="font-semibold">{product.publisher}</span>
+                    <span className="font-semibold text-[#0E7250] dark:text-emerald-400">{t.catalog.inStock}</span>
+                  </div>
+                  <h1 className="mt-1 font-display text-xl font-bold leading-[1.3] text-[#2A1121] sm:text-2xl dark:text-zinc-100">
+                    {product.title}
+                  </h1>
+                  <p className="mt-1 text-xs leading-[1.55] text-[#6E455C] sm:text-sm dark:text-zinc-400">{product.subtitle}</p>
+                  <div className="mt-3 flex items-center gap-2 border-t border-[#F7DCE8] pt-3 text-xs text-[#6E455C] dark:border-zinc-800 dark:text-zinc-400">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#C9145C] dark:text-[#ff70ab]" />
+                    <span>{product.deliveryNote} · {t.topup.safeNote}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Sticky summary card on desktop */}
             <div className="hidden rounded-[24px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-white p-5 lg:block dark:border-zinc-800 dark:from-[#1b1620] dark:to-[#14141b]">
@@ -1084,33 +1151,43 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
             </div>
           </div>
 
-          {/* Right column: Cute Scooter Bird Mascot peeking from behind the top-up box */}
-          <div className="relative pt-16 sm:pt-20 lg:col-span-7 lg:pt-20">
+          {/* Right column: compact immediately-accessible form on mobile */}
+          <div className={`relative lg:col-span-7 ${isProApp ? 'pt-0 lg:pt-20' : 'pt-14 sm:pt-20 lg:pt-20'}`}>
             <div
-              className="pointer-events-none absolute top-0 left-4 z-0 flex items-end gap-2.5 sm:left-6"
+              className={`pointer-events-none absolute top-0 left-4 z-0 items-end gap-2.5 sm:left-6 ${
+                isProApp ? 'hidden lg:flex' : 'flex'
+              }`}
               aria-hidden="true"
             >
               <img
                 src={MASCOT_SCOOTER_URL}
                 alt=""
-                className="animate-mascot-bob h-24 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.18)] sm:h-28"
+                loading="lazy"
+                decoding="async"
+                className="h-20 w-auto object-contain sm:h-28"
               />
-              <div className="mb-12 rounded-2xl border border-[#F5CBD9] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#8C1D4E] shadow-[0_8px_20px_-10px_rgba(179,18,83,0.28)] sm:mb-14 sm:text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-pink-200">
+              <div className="mb-10 rounded-xl border border-[#F5CBD9] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#8C1D4E] shadow-xs sm:mb-14 sm:text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-pink-200">
                 {t.topup.duckGreeting}
               </div>
             </div>
 
-            <div className="relative z-10 space-y-6 rounded-[28px] border border-[#F3C4D8] bg-white p-5 shadow-[0_14px_34px_-20px_rgba(179,18,83,0.22)] sm:p-7 dark:border-zinc-800 dark:bg-[#14141b]">
+            <div
+              className={`relative z-10 border bg-white dark:bg-[#14141b] ${
+                isProApp
+                  ? 'space-y-4 rounded-[10px] border-[#CFE0EE] p-3 shadow-[0_8px_22px_-16px_rgba(14,116,178,0.2)] sm:space-y-5 sm:p-5 dark:border-zinc-800'
+                  : 'space-y-5 rounded-[14px] border-[#F3C4D8] p-3.5 shadow-[0_10px_24px_-18px_rgba(179,18,83,0.18)] sm:space-y-6 sm:rounded-[20px] sm:p-6 dark:border-zinc-800'
+              }`}
+            >
               {/* 1. Choose Package / Duration */}
               <div>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[#2A1121] dark:text-zinc-100">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-[14px] font-bold text-[#2A1121] sm:text-base dark:text-zinc-100">
                     1.{' '}
                     {isProApp || billingMode === 'monthly'
                       ? t.topup.chooseDuration
                       : `${t.topup.choosePackage} ${product.currencyUnit}`}
                   </h2>
-                  <span className="text-xs text-[#7B4D66] dark:text-zinc-400">
+                  <span className="text-[11px] text-[#7B4D66] sm:text-xs dark:text-zinc-400">
                     {t.catalog.packagesCount(product.packages.length)}
                   </span>
                 </div>
@@ -1593,35 +1670,35 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
 
               {/* 3. Quantity & Promo Code */}
               {isProApp ? (
-                <div className="space-y-4 border-t border-[#DBEAFE] pt-5 dark:border-zinc-800">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-sm font-extrabold text-[#0B3B8C] dark:text-sky-200">
-                      {t.topup.quantity}:
+                <div className="space-y-3 border-t border-[#DBEAFE] pt-3.5 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#0B3B8C] sm:text-sm dark:text-sky-200">
+                      {t.topup.quantity}
                     </span>
-                    <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         aria-label="Decrease quantity"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
                       >
                         <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
                       </button>
-                      <span className="flex h-9 min-w-[52px] items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-2 font-display text-[15px] font-black text-[#0B3B8C] tabular-nums dark:border-zinc-700 dark:bg-[#191922] dark:text-white">
+                      <span className="flex h-8 min-w-[44px] items-center justify-center rounded-[6px] border border-[#CBD5E1] bg-white px-2 font-display text-sm font-black text-[#0B3B8C] tabular-nums dark:border-zinc-700 dark:bg-[#191922] dark:text-white">
                         {quantity}
                       </span>
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.min(20, q + 1))}
                         aria-label="Increase quantity"
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[6px] border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
                       >
                         <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="flex gap-2">
                     <label htmlFor="promo-code-input" className="sr-only">
                       {t.topup.promoLabel}
                     </label>
@@ -1630,26 +1707,26 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder={isKm ? 'កូដបញ្ចុះតម្លៃ (COUPON CODE)' : 'COUPON CODE'}
-                      className="min-h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9]/85 px-4 font-mono text-xs font-bold tracking-wider uppercase text-[#0F172A] placeholder:font-sans placeholder:tracking-wider placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-zinc-700 dark:bg-[#191922] dark:text-white dark:placeholder:text-zinc-500"
+                      placeholder={isKm ? 'កូដបញ្ចុះតម្លៃ (COUPON)' : 'COUPON CODE'}
+                      className="min-h-[40px] min-w-0 flex-1 rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 font-mono text-xs font-bold tracking-wider uppercase text-[#0F172A] placeholder:font-sans placeholder:tracking-wider placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-zinc-700 dark:bg-[#191922] dark:text-white dark:placeholder:text-zinc-500"
                     />
                     <button
                       type="button"
                       onClick={() => setAppliedPromoInput(promoInput)}
-                      className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#D81B68] px-4 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(29,99,237,0.55)] transition-all hover:brightness-105 active:scale-[0.99]"
+                      className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] bg-[#1D63ED] px-4 text-xs font-extrabold text-white whitespace-nowrap transition-colors hover:bg-[#1D4ED8] active:scale-[0.98]"
                     >
                       <Tag className="h-3.5 w-3.5" />
                       <span>{t.topup.applyPromo}</span>
                     </button>
-                    {pricing.promoError && (
-                      <p className="text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
-                    )}
-                    {pricing.appliedCode && !pricing.promoError && (
-                      <p className="text-xs font-semibold text-[#0D7A56] dark:text-emerald-400">
-                        {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
-                      </p>
-                    )}
                   </div>
+                  {pricing.promoError && (
+                    <p className="text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
+                  )}
+                  {pricing.appliedCode && !pricing.promoError && (
+                    <p className="text-xs font-semibold text-[#0D7A56] dark:text-emerald-400">
+                      {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="grid gap-4 border-t border-[#F7DCE8] pt-5 sm:grid-cols-2 dark:border-zinc-800">

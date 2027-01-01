@@ -18,7 +18,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -31,6 +30,15 @@ body {
   overflow-x: clip;
   max-width: 100vw;
   background-color: #ffffff;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 html.dark {
@@ -1086,10 +1094,7 @@ html.dark ::-webkit-scrollbar-thumb {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation:
-    brandShimmerSweep 2.8s linear infinite,
-    brandTextGlowFloat 2.4s ease-in-out infinite;
-  will-change: background-position, transform, filter;
+  animation: brandShimmerSweep 3.8s linear infinite;
 }
 
 html.dark .brand-shimmer-text,
@@ -1110,14 +1115,11 @@ html.dark .brand-shimmer-text,
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation:
-    brandShimmerSweep 2.8s linear infinite,
-    brandTextGlowFloatDark 2.4s ease-in-out infinite;
-  will-change: background-position, transform, filter;
+  animation: brandShimmerSweep 3.8s linear infinite;
 }
 
 .brand-logo-glow {
-  animation: brandLogoAura 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 2px 5px rgba(255, 45, 135, 0.25));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1156,14 +1158,11 @@ html.dark .brand-shimmer-text,
 /* Sakura Frosted Ice Edition — exclusively for Pro Apps duration selector */
 .pro-frost-panel {
   position: relative;
-  background: linear-gradient(155deg, rgba(240, 250, 255, 0.94) 0%, rgba(255, 255, 255, 0.92) 48%, rgba(255, 241, 247, 0.92) 100%);
-  border: 1.5px solid rgba(125, 211, 252, 0.62);
+  background: linear-gradient(155deg, #f2faff 0%, #ffffff 52%, #fff5f9 100%);
+  border: 1px solid #b6dff6;
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 rgba(186, 230, 253, 0.4),
-    0 18px 36px -22px rgba(14, 116, 178, 0.28),
-    0 8px 22px -16px rgba(216, 27, 104, 0.16);
-  backdrop-filter: blur(12px);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 18px -14px rgba(14, 116, 178, 0.22);
 }
 
 html.dark .pro-frost-panel {

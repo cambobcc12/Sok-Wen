@@ -291,7 +291,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
 
           <div className="relative z-10 flex flex-col items-center gap-1 px-1.5 text-center sm:gap-1.5 sm:px-2">
             <div
-              className={`flex items-center justify-center border border-white/90 bg-white/92 shadow-[0_8px_20px_-8px_rgba(140,20,70,0.38)] backdrop-blur-sm ${
+              className={`flex items-center justify-center border border-white/90 bg-white/95 shadow-[0_4px_12px_-6px_rgba(140,20,70,0.3)] ${
                 compact
                   ? 'h-7 w-7 rounded-lg'
                   : 'h-9 w-9 rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl'
