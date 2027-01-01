@@ -354,6 +354,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   onClearInitialPost,
 }) => {
   const [posts, setPosts] = useState<AnnouncementPost[]>([]);
+  const [serverEngagement, setServerEngagement] = useState<
+    Record<string, { likeDelta: number; commentDelta: number; likedByMe: boolean }>
+  >({});
   const [loading, setLoading] = useState(true);
   const [tagFilter, setTagFilter] = useState<'all' | AnnouncementTag>('all');
   const [activePostId, setActivePostId] = useState<string | null>(initialPostId ?? null);
@@ -424,48 +427,99 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     return () => unsub();
   }, [onPostCountChange]);
 
-  // Sync whether the signed-in user liked each visible post (one-time get per post, no listeners)
+  // Sync whether the signed-in user liked each visible post (Firestore for Google users + server API for all members)
   useEffect(() => {
-    const uid = auth.currentUser?.uid;
-    if (!uid || posts.length === 0) {
+    if (posts.length === 0) {
       setLikedPostIds({});
+      setServerEngagement({});
       return;
     }
     let cancelled = false;
+    const uid = auth.currentUser?.uid;
+    const postIds = posts.slice(0, 30).map((p) => p.id);
+
     void (async () => {
-      const next: Record<string, boolean> = {};
-      await Promise.all(
-        posts.slice(0, 30).map(async (p) => {
-          try {
-            const snap = await getDoc(doc(db, 'announcements', p.id, 'likes', uid));
-            if (snap.exists()) next[p.id] = true;
-          } catch {
-            // ignore single-item check errors
+      try {
+        const headers: Record<string, string> = {};
+        if (auth.currentUser) {
+          const tok = await auth.currentUser.getIdToken().catch(() => '');
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+        }
+        const res = await fetch(
+          `/api/announcements/engagement?postIds=${encodeURIComponent(postIds.join(','))}`,
+          { credentials: 'include', headers },
+        );
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as {
+            ok?: boolean;
+            summary?: Record<string, { likeDelta: number; commentDelta: number; likedByMe: boolean }>;
+          };
+          if (data.ok && data.summary) {
+            setServerEngagement(data.summary);
+            const serverLiked: Record<string, boolean> = {};
+            for (const [pid, info] of Object.entries(data.summary)) {
+              if (info.likedByMe) serverLiked[pid] = true;
+            }
+            setLikedPostIds((prev) => ({ ...prev, ...serverLiked }));
           }
-        }),
-      );
-      if (!cancelled) setLikedPostIds(next);
+        }
+      } catch {
+        // non-blocking
+      }
     })();
+
+    if (uid) {
+      void (async () => {
+        const next: Record<string, boolean> = {};
+        await Promise.all(
+          posts.slice(0, 30).map(async (p) => {
+            try {
+              const snap = await getDoc(doc(db, 'announcements', p.id, 'likes', uid));
+              if (snap.exists()) next[p.id] = true;
+            } catch {
+              // ignore single-item check errors
+            }
+          }),
+        );
+        if (!cancelled) setLikedPostIds((prev) => ({ ...prev, ...next }));
+      })();
+    } else if (!user) {
+      setLikedPostIds({});
+    }
     return () => {
       cancelled = true;
     };
   }, [user?.uid, posts.length]);
 
+  const mergedPosts = useMemo(
+    () =>
+      posts.map((p) => {
+        const extra = serverEngagement[p.id];
+        if (!extra) return p;
+        return {
+          ...p,
+          likeCount: p.likeCount + Math.max(0, extra.likeDelta),
+          commentCount: p.commentCount + Math.max(0, extra.commentDelta),
+        };
+      }),
+    [posts, serverEngagement],
+  );
+
   const activePost = useMemo(
-    () => (activePostId ? posts.find((p) => p.id === activePostId) ?? null : null),
-    [posts, activePostId],
+    () => (activePostId ? mergedPosts.find((p) => p.id === activePostId) ?? null : null),
+    [mergedPosts, activePostId],
   );
 
   const commentDrawerPost = useMemo(
     () =>
-      commentDrawerPostId ? posts.find((p) => p.id === commentDrawerPostId) ?? null : null,
-    [posts, commentDrawerPostId],
+      commentDrawerPostId ? mergedPosts.find((p) => p.id === commentDrawerPostId) ?? null : null,
+    [mergedPosts, commentDrawerPostId],
   );
 
   const filteredPosts = useMemo(() => {
-    if (tagFilter === 'all') return posts;
-    return posts.filter((p) => p.tag === tagFilter);
-  }, [posts, tagFilter]);
+    if (tagFilter === 'all') return mergedPosts;
+    return mergedPosts.filter((p) => p.tag === tagFilter);
+  }, [mergedPosts, tagFilter]);
 
   const openFullPost = useCallback((postId: string) => {
     setActivePostId(postId);
@@ -529,8 +583,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   };
 
   const handleToggleLike = async (post: AnnouncementPost) => {
-    const uid = auth.currentUser?.uid;
-    if (!user || !uid) {
+    if (!user) {
       onToast(isKm ? 'សូមចូលគណនីជាមុនដើម្បីចុចបេះដូង។' : 'Please sign in to like posts.');
       onOpenLogin();
       return;
@@ -538,8 +591,50 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
     if (likingId === post.id) return;
     setLikingId(post.id);
     const alreadyLiked = Boolean(likedPostIds[post.id]);
+    const uid = auth.currentUser?.uid;
     // Optimistic UI update
     setLikedPostIds((prev) => ({ ...prev, [post.id]: !alreadyLiked }));
+
+    // Email / Phone / Telegram member path (zero login loop!)
+    if (!uid) {
+      try {
+        const res = await fetch(`/api/announcements/${encodeURIComponent(post.id)}/like`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          liked?: boolean;
+          likeDelta?: number;
+        };
+        if (!res.ok || !data.ok) {
+          setLikedPostIds((prev) => ({ ...prev, [post.id]: alreadyLiked }));
+          if (res.status === 401) {
+            onToast(isKm ? 'សម័យចូលគណនីបានផុតកំណត់។ សូមចូលម្តងទៀត។' : 'Session expired. Please sign in again.');
+            onOpenLogin();
+          } else {
+            onToast(isKm ? 'មិនអាចចុចបេះដូងបានទេ។' : 'Could not update like.');
+          }
+          return;
+        }
+        setLikedPostIds((prev) => ({ ...prev, [post.id]: Boolean(data.liked) }));
+        setServerEngagement((prev) => ({
+          ...prev,
+          [post.id]: {
+            likeDelta: Number(data.likeDelta ?? 0),
+            commentDelta: prev[post.id]?.commentDelta ?? 0,
+            likedByMe: Boolean(data.liked),
+          },
+        }));
+      } catch {
+        setLikedPostIds((prev) => ({ ...prev, [post.id]: alreadyLiked }));
+        onToast(isKm ? 'មិនអាចចុចបេះដូងបានទេ។ សូមសាកម្តងទៀត។' : 'Could not update like. Please retry.');
+      } finally {
+        setLikingId(null);
+      }
+      return;
+    }
+
     try {
       const batch = writeBatch(db);
       const likeRef = doc(db, 'announcements', post.id, 'likes', uid);

@@ -4046,7 +4046,343 @@ async function startServer() {
       totalMembers: tgAccounts.size,
       verifiedCount,
       adminBadgeCount,
+      persistentDiskConfigured: Boolean(CONFIGURED_PERSISTENT_DIR),
     });
+  });
+
+  // ---- Announcement Engagement Store (comments, replies, post likes, comment likes) ----
+  // Enables Email / Phone / Telegram cookie-authenticated members to like, comment, and reply
+  // without ever being forced into a Firebase Google login loop.
+  interface StoredAnnouncementComment {
+    id: string;
+    postId: string;
+    authorUid: string;
+    authorName: string;
+    authorPhotoUrl: string;
+    isOwner: boolean;
+    isAdminVerified?: boolean;
+    parentId?: string;
+    replyToName?: string;
+    likeCount: number;
+    likedBy: string[];
+    text: string;
+    createdAtIso: string;
+  }
+
+  interface StoredPostEngagement {
+    likedBy: string[];
+    comments: StoredAnnouncementComment[];
+  }
+
+  const ENGAGEMENT_FILE = path.resolve(DATA_DIR, 'announcements-engagement.json');
+  const engagementStore = new Map<string, StoredPostEngagement>();
+
+  const loadEngagementStore = () => {
+    try {
+      if (!fs.existsSync(ENGAGEMENT_FILE)) return;
+      const raw = fs.readFileSync(ENGAGEMENT_FILE, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, StoredPostEngagement>;
+      if (parsed && typeof parsed === 'object') {
+        for (const [postId, entry] of Object.entries(parsed)) {
+          if (!/^[a-zA-Z0-9_-]{4,64}$/.test(postId) || !entry || typeof entry !== 'object') continue;
+          engagementStore.set(postId, {
+            likedBy: Array.isArray(entry.likedBy) ? entry.likedBy.filter((x) => typeof x === 'string') : [],
+            comments: Array.isArray(entry.comments) ? entry.comments : [],
+          });
+        }
+      }
+    } catch (err) {
+      console.error('Could not load announcements-engagement.json:', err);
+    }
+  };
+
+  const saveEngagementStore = () => {
+    try {
+      if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+      }
+      const obj: Record<string, StoredPostEngagement> = {};
+      for (const [k, v] of Array.from(engagementStore.entries()).slice(-120)) {
+        obj[k] = v;
+      }
+      const tmp = `${ENGAGEMENT_FILE}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8');
+      fs.renameSync(tmp, ENGAGEMENT_FILE);
+    } catch (err) {
+      console.error('Could not save announcements-engagement.json:', err);
+    }
+  };
+
+  loadEngagementStore();
+
+  const getOrCreatePostEngagement = (postId: string): StoredPostEngagement => {
+    const existing = engagementStore.get(postId);
+    if (existing) return existing;
+    const fresh: StoredPostEngagement = { likedBy: [], comments: [] };
+    engagementStore.set(postId, fresh);
+    return fresh;
+  };
+
+  const isValidAnnouncementIdParam = (raw: string): boolean => /^[a-zA-Z0-9_-]{4,64}$/.test(raw);
+
+  const resolveOptionalActor = async (req: express.Request): Promise<{
+    uid: string;
+    displayName: string;
+    photoUrl: string;
+    isOwner: boolean;
+    isAdminVerified: boolean;
+  } | null> => {
+    const fbCheck = await verifyFirebaseUserToken(req);
+    if (fbCheck.ok) {
+      const email = fbCheck.email.trim().toLowerCase();
+      const isOwner = Boolean(fbCheck.emailVerified && ADMIN_ALLOWLIST.has(email));
+      const matched = email ? tgAccounts.get(`email:${email}`) : undefined;
+      return {
+        uid: `fb:${fbCheck.uid}`,
+        displayName: (matched?.displayName || email.split('@')[0] || 'Member').slice(0, 80),
+        photoUrl: (matched?.photoUrl || '').slice(0, 500),
+        isOwner,
+        isAdminVerified: matched?.verifiedRole === 'admin',
+      };
+    }
+    const cookieCheck = verifyTelegramSessionToken(req);
+    if (cookieCheck.ok) {
+      const acc = tgAccounts.get(cookieCheck.username);
+      if (!acc) return null;
+      const email = (acc.email || acc.username.replace(/^email:/, '')).trim().toLowerCase();
+      const isOwner = Boolean(acc.provider === 'email' && ADMIN_ALLOWLIST.has(email));
+      return {
+        uid: `m:${acc.username}`,
+        displayName: (acc.displayName || acc.username || 'Member').slice(0, 80),
+        photoUrl: (acc.photoUrl || '').slice(0, 500),
+        isOwner,
+        isAdminVerified: acc.verifiedRole === 'admin',
+      };
+    }
+    return null;
+  };
+
+  app.get('/api/announcements/engagement', async (req, res) => {
+    const rawIds = String(req.query?.postIds ?? '').trim();
+    const postIds = rawIds
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => isValidAnnouncementIdParam(s))
+      .slice(0, 40);
+    const actor = await resolveOptionalActor(req);
+    const summary: Record<string, { likeDelta: number; commentDelta: number; likedByMe: boolean }> = {};
+    for (const pid of postIds) {
+      const entry = engagementStore.get(pid);
+      if (!entry) {
+        summary[pid] = { likeDelta: 0, commentDelta: 0, likedByMe: false };
+      } else {
+        summary[pid] = {
+          likeDelta: entry.likedBy.length,
+          commentDelta: entry.comments.length,
+          likedByMe: Boolean(actor && entry.likedBy.includes(actor.uid)),
+        };
+      }
+    }
+    res.json({ ok: true, summary });
+  });
+
+  app.get('/api/announcements/:postId/engagement', async (req, res) => {
+    const postId = String(req.params.postId ?? '').trim();
+    if (!isValidAnnouncementIdParam(postId)) {
+      res.status(400).json({ ok: false, error: 'Invalid post ID' });
+      return;
+    }
+    const actor = await resolveOptionalActor(req);
+    const entry = engagementStore.get(postId);
+    const comments = (entry?.comments ?? []).map((c) => ({
+      id: c.id,
+      postId: c.postId,
+      authorUid: c.authorUid,
+      authorName: c.authorName,
+      authorPhotoUrl: c.authorPhotoUrl,
+      isOwner: Boolean(c.isOwner),
+      isAdminVerified: Boolean(c.isAdminVerified),
+      parentId: c.parentId,
+      replyToName: c.replyToName,
+      likeCount: c.likedBy.length,
+      text: c.text,
+      createdAtIso: c.createdAtIso,
+    }));
+    const likedCommentIds = actor
+      ? (entry?.comments ?? []).filter((c) => c.likedBy.includes(actor.uid)).map((c) => c.id)
+      : [];
+    res.json({
+      ok: true,
+      postId,
+      actorUid: actor?.uid ?? null,
+      postLikeDelta: entry?.likedBy.length ?? 0,
+      postCommentDelta: entry?.comments.length ?? 0,
+      postLikedByMe: Boolean(actor && entry?.likedBy.includes(actor.uid)),
+      likedCommentIds,
+      comments,
+    });
+  });
+
+  app.post('/api/announcements/:postId/like', async (req, res) => {
+    const postId = String(req.params.postId ?? '').trim();
+    if (!isValidAnnouncementIdParam(postId)) {
+      res.status(400).json({ ok: false, error: 'Invalid post ID' });
+      return;
+    }
+    const actor = await resolveOptionalActor(req);
+    if (!actor) {
+      res.status(401).json({ ok: false, error: 'Please sign in first.' });
+      return;
+    }
+    const entry = getOrCreatePostEngagement(postId);
+    const idx = entry.likedBy.indexOf(actor.uid);
+    let liked = false;
+    if (idx >= 0) {
+      entry.likedBy.splice(idx, 1);
+      liked = false;
+    } else {
+      entry.likedBy.push(actor.uid);
+      liked = true;
+    }
+    saveEngagementStore();
+    res.json({ ok: true, liked, likeDelta: entry.likedBy.length });
+  });
+
+  app.post('/api/announcements/:postId/comments', async (req, res) => {
+    const postId = String(req.params.postId ?? '').trim();
+    if (!isValidAnnouncementIdParam(postId)) {
+      res.status(400).json({ ok: false, error: 'Invalid post ID' });
+      return;
+    }
+    const actor = await resolveOptionalActor(req);
+    if (!actor) {
+      res.status(401).json({ ok: false, error: 'Please sign in first.' });
+      return;
+    }
+    const rate = securityLimiter.check(`cmt:${actor.uid}`, {
+      maxRequests: 15,
+      windowMs: 60 * 1000,
+    });
+    if (!rate.allowed) {
+      res.status(429).json({ ok: false, error: 'Slow down — too many comments.' });
+      return;
+    }
+    const text = String(req.body?.text ?? '').trim().slice(0, 1200);
+    if (!text) {
+      res.status(400).json({ ok: false, error: 'Comment text is required.' });
+      return;
+    }
+    const parentIdRaw = typeof req.body?.parentId === 'string' ? req.body.parentId.trim() : '';
+    const parentId = parentIdRaw && isValidAnnouncementIdParam(parentIdRaw) ? parentIdRaw : undefined;
+    const replyToName =
+      typeof req.body?.replyToName === 'string' && req.body.replyToName.trim()
+        ? req.body.replyToName.trim().slice(0, 80)
+        : undefined;
+    const idRaw = typeof req.body?.id === 'string' ? req.body.id.trim() : '';
+    const commentId =
+      idRaw && /^[a-zA-Z0-9_-]{6,64}$/.test(idRaw)
+        ? idRaw
+        : `cmt_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
+
+    const entry = getOrCreatePostEngagement(postId);
+    const created: StoredAnnouncementComment = {
+      id: commentId,
+      postId,
+      authorUid: actor.uid,
+      authorName: actor.displayName,
+      authorPhotoUrl: actor.photoUrl,
+      isOwner: actor.isOwner,
+      isAdminVerified: actor.isAdminVerified,
+      parentId,
+      replyToName,
+      likeCount: 0,
+      likedBy: [],
+      text,
+      createdAtIso: new Date().toISOString(),
+    };
+    entry.comments = [created, ...entry.comments].slice(0, 400);
+    saveEngagementStore();
+    res.json({
+      ok: true,
+      comment: {
+        id: created.id,
+        postId: created.postId,
+        authorUid: created.authorUid,
+        authorName: created.authorName,
+        authorPhotoUrl: created.authorPhotoUrl,
+        isOwner: created.isOwner,
+        isAdminVerified: created.isAdminVerified,
+        parentId: created.parentId,
+        replyToName: created.replyToName,
+        likeCount: 0,
+        text: created.text,
+        createdAtIso: created.createdAtIso,
+      },
+      commentDelta: entry.comments.length,
+    });
+  });
+
+  app.post('/api/announcements/:postId/comments/:commentId/like', async (req, res) => {
+    const postId = String(req.params.postId ?? '').trim();
+    const commentId = String(req.params.commentId ?? '').trim();
+    if (!isValidAnnouncementIdParam(postId) || !isValidAnnouncementIdParam(commentId)) {
+      res.status(400).json({ ok: false, error: 'Invalid ID' });
+      return;
+    }
+    const actor = await resolveOptionalActor(req);
+    if (!actor) {
+      res.status(401).json({ ok: false, error: 'Please sign in first.' });
+      return;
+    }
+    const entry = engagementStore.get(postId);
+    const target = entry?.comments.find((c) => c.id === commentId);
+    if (!target) {
+      res.status(404).json({ ok: false, error: 'Comment not found' });
+      return;
+    }
+    const idx = target.likedBy.indexOf(actor.uid);
+    let liked = false;
+    if (idx >= 0) {
+      target.likedBy.splice(idx, 1);
+      liked = false;
+    } else {
+      target.likedBy.push(actor.uid);
+      liked = true;
+    }
+    target.likeCount = target.likedBy.length;
+    saveEngagementStore();
+    res.json({ ok: true, liked, likeCount: target.likeCount });
+  });
+
+  app.delete('/api/announcements/:postId/comments/:commentId', async (req, res) => {
+    const postId = String(req.params.postId ?? '').trim();
+    const commentId = String(req.params.commentId ?? '').trim();
+    if (!isValidAnnouncementIdParam(postId) || !isValidAnnouncementIdParam(commentId)) {
+      res.status(400).json({ ok: false, error: 'Invalid ID' });
+      return;
+    }
+    const actor = await resolveOptionalActor(req);
+    if (!actor) {
+      res.status(401).json({ ok: false, error: 'Please sign in first.' });
+      return;
+    }
+    const entry = engagementStore.get(postId);
+    if (!entry) {
+      res.status(404).json({ ok: false, error: 'Post engagement not found' });
+      return;
+    }
+    const target = entry.comments.find((c) => c.id === commentId);
+    if (!target) {
+      res.status(404).json({ ok: false, error: 'Comment not found' });
+      return;
+    }
+    if (target.authorUid !== actor.uid && !actor.isOwner) {
+      res.status(403).json({ ok: false, error: 'Not allowed to delete this comment.' });
+      return;
+    }
+    entry.comments = entry.comments.filter((c) => c.id !== commentId);
+    saveEngagementStore();
+    res.json({ ok: true, commentDelta: entry.comments.length });
   });
 
   // Protected Admin Members List / Search

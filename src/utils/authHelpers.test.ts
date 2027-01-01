@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeBadgeDocId,
+  computeProPlanCoins,
   computeRewardCoins,
   computeWalletBonusPreview,
   defaultNameFromEmail,
@@ -8,10 +10,12 @@ import {
   isSafeAvatarUrl,
   isValidEmailAddress,
   mergeUserBadgeAndAvatar,
+  normalizeBadgeIdentifier,
   normalizePhoneE164,
   resolveAccountBadgeKind,
   validatePasswordPair,
 } from './authHelpers';
+import { mergeAnnouncementComments } from './announcements';
 
 test('email validation accepts standard Gmail/Email addresses and rejects invalid ones', () => {
   assert.equal(isValidEmailAddress('sakura.fan@gmail.com'), true);
@@ -119,4 +123,54 @@ test('mergeUserBadgeAndAvatar preserves server verified badge and uploaded avata
   assert.equal(overlayCleared.verifiedRole, null);
   assert.equal(overlayCleared.photoUrl, '/api/auth/avatar/fresh.webp');
 });
+
+test('computeProPlanCoins mirrors reward coins formula honestly', () => {
+  assert.equal(computeProPlanCoins(2.49), 24);
+  assert.equal(computeProPlanCoins(10), 100);
+  assert.equal(computeProPlanCoins(0), 0);
+  assert.equal(computeProPlanCoins(-5), 0);
+  assert.equal(computeProPlanCoins(Number.NaN), 0);
+});
+
+test('normalizeBadgeIdentifier and computeBadgeDocId produce deterministic non-PII Firestore IDs', async () => {
+  assert.equal(normalizeBadgeIdentifier('email:Bong93613@Gmail.com'), 'bong93613@gmail.com');
+  assert.equal(normalizeBadgeIdentifier('  Bong93613@gmail.com  '), 'bong93613@gmail.com');
+  assert.equal(normalizeBadgeIdentifier('tg:SakuraFan'), 'tg:@sakurafan');
+  assert.equal(normalizeBadgeIdentifier('@SakuraFan'), 'tg:@sakurafan');
+  assert.equal(normalizeBadgeIdentifier('phone:+855 12 345 678'), 'phone:+85512345678');
+
+  const id1 = await computeBadgeDocId('Bong93613@Gmail.com');
+  const id2 = await computeBadgeDocId('email:bong93613@gmail.com');
+  assert.equal(id1, id2);
+  assert.match(id1, /^vb_[a-f0-9]{32}$/);
+  assert.equal(id1.includes('bong'), false);
+  assert.equal(await computeBadgeDocId('   '), '');
+});
+
+test('mergeAnnouncementComments deduplicates by id, keeps higher likeCount, and sorts newest first', () => {
+  const base = {
+    postId: 'post_1',
+    authorUid: 'u1',
+    authorName: 'Dara',
+    authorPhotoUrl: '',
+    isOwner: false,
+    text: 'Nice promo!',
+  };
+  const merged = mergeAnnouncementComments(
+    [
+      { ...base, id: 'cmt_old', likeCount: 1, createdAtIso: '2026-01-01T10:00:00.000Z' },
+      { ...base, id: 'cmt_shared', likeCount: 2, createdAtIso: '2026-01-01T11:00:00.000Z' },
+    ],
+    [
+      { ...base, id: 'cmt_shared', likeCount: 5, createdAtIso: '2026-01-01T11:00:00.000Z' },
+      { ...base, id: 'cmt_new', likeCount: 0, createdAtIso: '2026-01-01T12:00:00.000Z' },
+    ],
+  );
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].id, 'cmt_new');
+  assert.equal(merged[1].id, 'cmt_shared');
+  assert.equal(merged[1].likeCount, 5);
+  assert.equal(merged[2].id, 'cmt_old');
+});
+
 

@@ -896,5 +896,32 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Validation blueprint: Permanent non-PII VerifiedBadge (hashed doc ID, zero email/phone stored)
+    function isValidVerifiedBadge(data, badgeId) {
+      return data.keys().hasAll(['id', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'role', 'updatedAt'])
+        && data.id is string
+        && data.id == badgeId
+        && data.id.matches('^vb_[a-f0-9]{16,40}$')
+        && data.role is string
+        && data.role in ['admin', 'verified']
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Exact-ID lookup only (no listing/scraping); writable strictly by allowlisted verified owners.
+    match /verifiedBadges/{badgeId} {
+      allow get: if isValidId(badgeId) && badgeId.matches('^vb_[a-f0-9]{16,40}$');
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(badgeId)
+        && isValidVerifiedBadge(incoming(), badgeId);
+      allow update: if isAdmin()
+        && isValidId(badgeId)
+        && isValidVerifiedBadge(incoming(), badgeId)
+        && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(badgeId);
+    }
   }
 }

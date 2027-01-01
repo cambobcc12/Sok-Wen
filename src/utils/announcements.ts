@@ -30,6 +30,7 @@ export interface AnnouncementComment {
   authorName: string;
   authorPhotoUrl: string;
   isOwner: boolean;
+  isAdminVerified?: boolean;
   isSample?: boolean;
   parentId?: string;
   replyToName?: string;
@@ -380,3 +381,30 @@ export function generateCommentId(): string {
   const rand = Math.random().toString(36).slice(2, 10);
   return `cmt_${ts}_${rand}`;
 }
+
+/**
+ * Merges Firestore real-time comments with authenticated server-persisted member comments
+ * (from Email/Phone/Telegram sessions) deduplicated by id.
+ */
+export function mergeAnnouncementComments(
+  primary: AnnouncementComment[],
+  supplement: AnnouncementComment[],
+): AnnouncementComment[] {
+  const byId = new Map<string, AnnouncementComment>();
+  for (const c of primary) {
+    if (c && c.id) byId.set(c.id, c);
+  }
+  for (const c of supplement) {
+    if (!c || !c.id) continue;
+    const existing = byId.get(c.id);
+    if (!existing) {
+      byId.set(c.id, c);
+    } else if ((c.likeCount ?? 0) > (existing.likeCount ?? 0)) {
+      byId.set(c.id, { ...existing, likeCount: c.likeCount });
+    }
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso),
+  );
+}
+

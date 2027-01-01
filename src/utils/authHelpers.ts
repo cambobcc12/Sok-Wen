@@ -284,3 +284,71 @@ export function mergeUserBadgeAndAvatar<
   };
 }
 
+/**
+ * Computes honest reward coins earned for a Pro App plan price.
+ * Matches computeRewardCoins: 10 coins per $1 USD spent.
+ */
+export function computeProPlanCoins(priceUsd: number): number {
+  if (!Number.isFinite(priceUsd) || priceUsd <= 0) return 0;
+  return Math.floor(priceUsd * 10);
+}
+
+/**
+ * Normalizes an email, phone, or Telegram handle into a canonical lookup key
+ * so Firestore verifiedBadges documents match consistently across providers.
+ */
+export function normalizeBadgeIdentifier(raw: string): string {
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned) return '';
+  if (cleaned.startsWith('email:')) return cleaned.slice(6).trim();
+  if (cleaned.startsWith('phone:')) {
+    const digits = cleaned.slice(6).replace(/\D/g, '');
+    return digits ? `phone:+${digits}` : '';
+  }
+  if (cleaned.startsWith('tg:')) {
+    const handle = cleaned.slice(3).replace(/^@+/, '').trim();
+    return handle ? `tg:@${handle}` : '';
+  }
+  if (cleaned.includes('@') && cleaned.includes('.')) {
+    return cleaned;
+  }
+  if (cleaned.startsWith('@')) {
+    const handle = cleaned.slice(1).trim();
+    return handle ? `tg:@${handle}` : '';
+  }
+  if (/^\+?\d{7,15}$/.test(cleaned.replace(/[\s-]/g, ''))) {
+    const digits = cleaned.replace(/\D/g, '');
+    return digits ? `phone:+${digits}` : '';
+  }
+  return cleaned;
+}
+
+/**
+ * Produces a deterministic, non-PII Firestore document ID (`vb_<32 hex>`)
+ * from any normalized account identifier using SHA-256.
+ */
+export async function computeBadgeDocId(rawIdentifier: string): Promise<string> {
+  const normalized = normalizeBadgeIdentifier(rawIdentifier);
+  if (!normalized) return '';
+  const data = new TextEncoder().encode(`sakura_badge_v1:${normalized}`);
+  if (typeof globalThis.crypto?.subtle?.digest === 'function') {
+    const buf = await globalThis.crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+    return `vb_${hex.slice(0, 32)}`;
+  }
+  // Safe deterministic fallback for non-secure contexts
+  let h1 = 0xdeadbeef ^ data.length;
+  let h2 = 0x41c6ce57 ^ data.length;
+  for (let i = 0; i < data.length; i += 1) {
+    const ch = data[i];
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const part1 = (h1 >>> 0).toString(16).padStart(8, '0');
+  const part2 = (h2 >>> 0).toString(16).padStart(8, '0');
+  return `vb_${part1}${part2}${part1}${part2}`;
+}
+
+

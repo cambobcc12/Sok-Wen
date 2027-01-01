@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   BadgeCheck,
   Eye,
   Loader2,
@@ -13,7 +14,9 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
+import { computeBadgeDocId, normalizeBadgeIdentifier } from '../utils/authHelpers';
 import {
   AdminCrownBadge,
   FlagCambodia,
@@ -46,6 +49,7 @@ interface AdminStatsPayload {
   totalMembers: number;
   verifiedCount: number;
   adminBadgeCount: number;
+  persistentDiskConfigured?: boolean;
 }
 
 interface AdminMembersTabProps {
@@ -121,6 +125,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
           totalMembers: Number(statsData.totalMembers ?? 0),
           verifiedCount: Number(statsData.verifiedCount ?? 0),
           adminBadgeCount: Number(statsData.adminBadgeCount ?? 0),
+          persistentDiskConfigured: statsData.persistentDiskConfigured !== false,
         });
         setMembers(Array.isArray(membersData.members) ? membersData.members : []);
       } catch (err) {
@@ -152,6 +157,21 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
     }
     setVerifying(true);
     setErrorMsg(null);
+    const persistCloudBadge = async (identifiers: string[], nextRole: 'admin' | 'verified' | null) => {
+      const seen = new Set<string>();
+      for (const raw of identifiers) {
+        const docId = await computeBadgeDocId(raw);
+        if (!docId || seen.has(docId)) continue;
+        seen.add(docId);
+        const ref = doc(db, 'verifiedBadges', docId);
+        if (nextRole) {
+          await setDoc(ref, { id: docId, role: nextRole, updatedAt: serverTimestamp() });
+        } else {
+          await deleteDoc(ref);
+        }
+      }
+    };
+
     try {
       const headers = await getAuthHeaders();
       const res = await fetch('/api/admin/members/verify', {
@@ -164,10 +184,38 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
         error?: string;
         member?: AdminMemberRecord;
       };
+      const isDirectHandle =
+        (clean.includes('@') && clean.includes('.')) ||
+        clean.startsWith('@') ||
+        /^\+?\d{7,15}$/.test(clean.replace(/[\s-]/g, '')) ||
+        clean.startsWith('email:') ||
+        clean.startsWith('phone:') ||
+        clean.startsWith('tg:');
+
       if (!res.ok || !data.ok || !data.member) {
+        // Still allow permanently verifying Google-only users in Firestore when an exact email/phone/@handle is entered
+        if (res.status === 404 && isDirectHandle && auth.currentUser) {
+          await persistCloudBadge([clean], role);
+          setVerifyTarget('');
+          const normalized = normalizeBadgeIdentifier(clean);
+          onToast?.(
+            isKm
+              ? `បានរក្សាទុកសញ្ញាផ្ទៀងផ្ទាត់អចិន្ត្រៃយ៍លើ Cloud សម្រាប់ ${normalized} រួចរាល់!`
+              : `Saved permanent Cloud badge for ${normalized}!`,
+          );
+          return;
+        }
         setErrorMsg(data.error || 'Could not update verification badge.');
         return;
       }
+
+      // Mirror permanently into Firestore so badges survive Render restarts forever
+      try {
+        await persistCloudBadge([clean, data.member.handle, data.member.key], role);
+      } catch (cloudErr) {
+        console.warn('Could not mirror badge to Firestore:', cloudErr);
+      }
+
       setMembers((prev) => {
         const exists = prev.some((m) => m.key === data.member!.key);
         if (!exists) return [data.member!, ...prev];
@@ -177,8 +225,8 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
       const roleLabel =
         role === 'admin'
           ? isKm
-            ? 'សញ្ញា Admin (មាស)'
-            : 'Admin Gold Badge'
+            ? 'សញ្ញា Admin (មកុដ)'
+            : 'Admin Crown Badge'
           : role === 'verified'
             ? isKm
               ? 'សញ្ញា Verified (ខៀវ)'
@@ -376,6 +424,27 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
           </div>
         </div>
       </div>
+
+      {stats?.persistentDiskConfigured === false && (
+        <div
+          data-testid="persistent-disk-warning"
+          className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div>
+            <p className="font-extrabold">
+              {isKm
+                ? 'សំខាន់សម្រាប់ Server Render៖ មិនទាន់បានភ្ជាប់ Persistent Disk ទេ'
+                : 'Render Storage Notice: No Persistent Disk configured'}
+            </p>
+            <p className="mt-0.5 font-medium text-amber-900/90">
+              {isKm
+                ? 'សញ្ញា Verified / Admin ឥឡូវត្រូវបានរក្សាទុកអចិន្ត្រៃយ៍លើ Cloud (Firestore) ហើយ! ប៉ុន្តែសម្រាប់កាបូបលុយសមាជិក Email/ទូរសព្ទ/Telegram សូមភ្ជាប់ Render Persistent Disk (/var/data) និងដាក់ env: PERSISTENT_DATA_DIR=/var/data + SESSION_SECRET ដើម្បីកុំឱ្យទឹកប្រាក់ត្រឡប់ទៅដើមពេល Server Restart។'
+                : 'Verified / Admin badges are now permanently stored in Firestore. For Email/Phone/Telegram wallets to survive restarts, mount a Persistent Disk (/var/data) and set PERSISTENT_DATA_DIR=/var/data and SESSION_SECRET.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {errorMsg && (
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700">

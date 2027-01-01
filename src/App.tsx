@@ -84,7 +84,7 @@ import {
   HeaderThemeDropdown,
 } from './components/HeaderDropdowns';
 import { WalletTopUpPageView } from './components/WalletTopUpPageView';
-import { computeRewardCoins } from './utils/authHelpers';
+import { computeBadgeDocId, computeRewardCoins } from './utils/authHelpers';
 import {
   AbaRealLogo,
   FlagCambodia,
@@ -600,16 +600,20 @@ export default function App() {
   );
   const [telegramSessionToken, setTelegramSessionToken] = useState<string | null>(null);
   const [memberCookieReady, setMemberCookieReady] = useState<boolean>(false);
+  const [sessionRestored, setSessionRestored] = useState<boolean>(false);
   const [serverBadgeOverlay, setServerBadgeOverlay] = useState<ServerBadgeOverlay | null>(null);
+  const [cloudBadgeRole, setCloudBadgeRole] = useState<'admin' | 'verified' | null>(null);
   const activeUser = useMemo<UserProfileData | null>(() => {
+    const applyCloudBadge = (u: UserProfileData): UserProfileData =>
+      cloudBadgeRole ? { ...u, verifiedRole: cloudBadgeRole } : u;
     if (firebaseUser) {
-      return mergeUserBadgeAndAvatar(firebaseUser, telegramUser, serverBadgeOverlay);
+      return applyCloudBadge(mergeUserBadgeAndAvatar(firebaseUser, telegramUser, serverBadgeOverlay));
     }
     if (telegramUser) {
-      return mergeUserBadgeAndAvatar(telegramUser, null, serverBadgeOverlay);
+      return applyCloudBadge(mergeUserBadgeAndAvatar(telegramUser, null, serverBadgeOverlay));
     }
     return null;
-  }, [firebaseUser, telegramUser, serverBadgeOverlay]);
+  }, [firebaseUser, telegramUser, serverBadgeOverlay, cloudBadgeRole]);
 
   const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
     safeReadJson<OrderRecord[]>(STORAGE_ORDERS_KEY, []),
@@ -943,6 +947,8 @@ export default function App() {
         if (Array.isArray(data.orders)) setLocalOrders(data.orders);
       } catch {
         // Keep existing cached view on transient network hiccup
+      } finally {
+        if (!cancelled) setSessionRestored(true);
       }
     };
     void restoreSession();
@@ -950,6 +956,42 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Load permanent Owner-assigned badge from Firestore verifiedBadges/{hash}
+  // so badges survive Render restarts & page reloads forever.
+  useEffect(() => {
+    const handle = (firebaseUser?.email || telegramUser?.email || '').trim();
+    const uidFallback = (telegramUser?.uid || '').trim();
+    if (!handle && !uidFallback) {
+      setCloudBadgeRole(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const candidates = [handle, uidFallback].filter(Boolean);
+        for (const raw of candidates) {
+          const badgeId = await computeBadgeDocId(raw);
+          if (!badgeId) continue;
+          const snap = await getDoc(doc(db, 'verifiedBadges', badgeId));
+          if (cancelled) return;
+          if (snap.exists()) {
+            const r = snap.data()?.role;
+            if (r === 'admin' || r === 'verified') {
+              setCloudBadgeRole(r);
+              return;
+            }
+          }
+        }
+        if (!cancelled) setCloudBadgeRole(null);
+      } catch {
+        // Non-blocking fallback to server badge overlay
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser?.email, telegramUser?.email, telegramUser?.uid]);
 
   // Anonymous live visitor heartbeat for Admin website stats (no PII)
   useEffect(() => {
@@ -2141,24 +2183,17 @@ export default function App() {
       }
     }
 
-    setLocalOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
-    if (isWalletPay && telegramUser) {
-      const deducted = applyWalletDeduction(telegramUser.walletBalanceUsd, order.totalUsd);
-      if (deducted !== null) {
-        setTelegramUser({ ...telegramUser, walletBalanceUsd: deducted });
-        setLocalTx((prev) => [
-          {
-            id: txId,
-            type: 'purchase',
-            method: 'wallet',
-            amountUsd: order.totalUsd,
-            description: txDesc,
-            createdAt: order.createdAt,
-          },
-          ...prev,
-        ]);
-      }
+    // Never fake a local-only wallet deduction when not backed by Firebase or server session cookie.
+    if (isWalletPay) {
+      showToast(
+        locale === 'km'
+          ? 'សម័យចូលគណនីកំពុងផ្ទៀងផ្ទាត់ ឬបានផុតកំណត់។ សូម Refresh ទំព័រ ឬចូលគណនីម្តងទៀតដើម្បីទូទាត់ដោយកាបូប។'
+          : 'Session not verified yet or expired. Please refresh or sign in again to pay with Wallet.',
+      );
+      return;
     }
+
+    setLocalOrders((prev) => [order, ...prev.filter((o) => o.id !== order.id)]);
     void notifyTelegramNewOrder(order);
   };
 
@@ -2466,7 +2501,9 @@ export default function App() {
                   <span className={view === 'wallet_topup' ? 'text-white/90' : 'text-[#64748B] dark:text-zinc-300'}>
                     Wallet
                   </span>
-                  <span className="tabular-nums font-black">{formatUsd(activeUser.walletBalanceUsd)}</span>
+                  <span className="tabular-nums font-black">
+                    {!firebaseUser && !sessionRestored ? '…' : formatUsd(activeUser.walletBalanceUsd)}
+                  </span>
                 </button>
 
                 <button
@@ -3037,7 +3074,7 @@ export default function App() {
                 snowEnabled={christmasSnowEnabled}
                 defaultAuthor={activeUser?.displayName ?? ''}
                 productTitles={storefrontProducts.map((p) => p.title)}
-                isGoogleSignedIn={Boolean(firebaseUser)}
+                isGoogleSignedIn={Boolean(activeUser)}
                 isOwner={isAdmin}
                 ownerPhotoUrl={activeUser?.photoUrl ?? ''}
                 onRequestSignIn={() => setAuthModalOpen(true)}

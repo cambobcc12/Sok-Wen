@@ -28,12 +28,13 @@ import {
   ANNOUNCEMENT_LIMITS,
   formatAnnouncementTime,
   generateCommentId,
+  mergeAnnouncementComments,
   type AnnouncementComment,
   type AnnouncementPost,
 } from '../utils/announcements';
 import { formatCompactCount } from '../utils/communityPresets';
 import type { UserProfileData } from '../utils/storeLogic';
-import { OwnerBadge } from './BrandLogo';
+import { AdminCrownBadge, OwnerBadge } from './BrandLogo';
 import { SafeAvatar } from './SafeAvatar';
 
 interface CommentDrawerProps {
@@ -63,7 +64,9 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
   onOpenLogin,
   onToast,
 }) => {
-  const [comments, setComments] = useState<AnnouncementComment[]>([]);
+  const [firestoreComments, setFirestoreComments] = useState<AnnouncementComment[]>([]);
+  const [serverComments, setServerComments] = useState<AnnouncementComment[]>([]);
+  const [serverActorUid, setServerActorUid] = useState<string | null>(null);
   const [displayLimit, setDisplayLimit] = useState(200);
   const [loading, setLoading] = useState(false);
   const [sortMode, setSortMode] = useState<'top' | 'new'>('top');
@@ -94,15 +97,18 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     };
   }, [open, onClose]);
 
-  // Real-time comments stream only while the drawer is open for a single post
+  // Real-time Firestore comments stream + authenticated server member comments stream
   useEffect(() => {
     if (!open || !post?.id) {
-      setComments([]);
+      setFirestoreComments([]);
+      setServerComments([]);
+      setServerActorUid(null);
       setReplyTarget(null);
       setDisplayLimit(200);
       return;
     }
     const postId = post.id;
+    let cancelled = false;
     setLoading(true);
     const q = query(
       collection(db, 'announcements', postId, 'comments'),
@@ -132,7 +138,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
             createdAtIso: docToIso(data.createdAt),
           };
         });
-        setComments(list);
+        setFirestoreComments(list);
         setLoading(false);
       },
       (err) => {
@@ -140,14 +146,56 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
         handleFirestoreError(err, OperationType.LIST, `announcements/${postId}/comments`);
       },
     );
-    return () => unsub();
-  }, [open, post?.id, displayLimit]);
 
-  // Sync per-comment like markers for the signed-in user (one-time get per comment)
+    void (async () => {
+      try {
+        const headers: Record<string, string> = {};
+        if (auth.currentUser) {
+          const tok = await auth.currentUser.getIdToken().catch(() => '');
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+        }
+        const res = await fetch(`/api/announcements/${encodeURIComponent(postId)}/engagement`, {
+          credentials: 'include',
+          headers,
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          actorUid?: string | null;
+          comments?: AnnouncementComment[];
+          likedCommentIds?: string[];
+        };
+        if (!data.ok || cancelled) return;
+        setServerActorUid(data.actorUid ?? null);
+        setServerComments(Array.isArray(data.comments) ? data.comments : []);
+        if (Array.isArray(data.likedCommentIds) && data.likedCommentIds.length > 0) {
+          setLikedIds((prev) => {
+            const next = { ...prev };
+            for (const id of data.likedCommentIds!) next[id] = true;
+            return next;
+          });
+        }
+      } catch {
+        // non-blocking supplement
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [open, post?.id, displayLimit, user?.uid]);
+
+  const comments = useMemo(
+    () => mergeAnnouncementComments(firestoreComments, serverComments),
+    [firestoreComments, serverComments],
+  );
+
+  // Sync per-comment like markers for Firebase-authenticated user (one-time get per comment)
   useEffect(() => {
     const uid = auth.currentUser?.uid;
-    if (!open || !post?.id || !uid || comments.length === 0) {
-      if (!uid) setLikedIds({});
+    if (!open || !post?.id || !uid || firestoreComments.length === 0) {
+      if (!user) setLikedIds({});
       return;
     }
     let cancelled = false;
@@ -155,7 +203,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     void (async () => {
       const next: Record<string, boolean> = {};
       await Promise.all(
-        comments.slice(0, 80).map(async (c) => {
+        firestoreComments.slice(0, 80).map(async (c) => {
           try {
             const snap = await getDoc(
               doc(db, 'announcements', postId, 'comments', c.id, 'likes', uid),
@@ -166,12 +214,12 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
           }
         }),
       );
-      if (!cancelled) setLikedIds(next);
+      if (!cancelled) setLikedIds((prev) => ({ ...prev, ...next }));
     })();
     return () => {
       cancelled = true;
     };
-  }, [open, post?.id, user?.uid, comments.length]);
+  }, [open, post?.id, user?.uid, firestoreComments.length]);
 
   // Group into top-level comments and replies keyed by root parentId
   const { rootComments, repliesByParent } = useMemo(() => {
@@ -201,8 +249,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
 
   const handleToggleCommentLike = async (comment: AnnouncementComment) => {
     if (!post) return;
-    const uid = auth.currentUser?.uid;
-    if (!user || !uid) {
+    if (!user) {
       onToast(isKm ? 'សូមចូលគណនីជាមុនដើម្បីចុចបេះដូងមតិ។' : 'Sign in to like comments.');
       onOpenLogin();
       return;
@@ -210,7 +257,46 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     if (likingId === comment.id) return;
     setLikingId(comment.id);
     const already = Boolean(likedIds[comment.id]);
+    const isServerComment = serverComments.some((sc) => sc.id === comment.id);
+    const uid = auth.currentUser?.uid;
+
     setLikedIds((prev) => ({ ...prev, [comment.id]: !already }));
+    if (isServerComment || !uid) {
+      try {
+        const headers: Record<string, string> = {};
+        if (auth.currentUser) {
+          const tok = await auth.currentUser.getIdToken().catch(() => '');
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+        }
+        const res = await fetch(
+          `/api/announcements/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(comment.id)}/like`,
+          { method: 'POST', credentials: 'include', headers },
+        );
+        if (!res.ok) {
+          setLikedIds((prev) => ({ ...prev, [comment.id]: already }));
+          onToast(isKm ? 'មិនអាចចុចបេះដូងបានទេ។' : 'Could not update comment like.');
+          return;
+        }
+        const data = (await res.json()) as { ok?: boolean; liked?: boolean; likeCount?: number };
+        if (data.ok) {
+          setLikedIds((prev) => ({ ...prev, [comment.id]: Boolean(data.liked) }));
+          setServerComments((prev) =>
+            prev.map((sc) =>
+              sc.id === comment.id && typeof data.likeCount === 'number'
+                ? { ...sc, likeCount: data.likeCount }
+                : sc,
+            ),
+          );
+        }
+      } catch {
+        setLikedIds((prev) => ({ ...prev, [comment.id]: already }));
+        onToast(isKm ? 'មិនអាចចុចបេះដូងបានទេ។' : 'Could not update comment like.');
+      } finally {
+        setLikingId(null);
+      }
+      return;
+    }
+
     try {
       const batch = writeBatch(db);
       const likeRef = doc(db, 'announcements', post.id, 'comments', comment.id, 'likes', uid);
@@ -235,8 +321,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!post) return;
-    const uid = auth.currentUser?.uid;
-    if (!user || !uid) {
+    if (!user) {
       onToast(isKm ? 'សូមចូលគណនីដើម្បីបញ្ចេញមតិ។' : 'Please sign in to comment.');
       onOpenLogin();
       return;
@@ -244,8 +329,61 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
     const clean = text.trim().slice(0, ANNOUNCEMENT_LIMITS.MAX_COMMENT);
     if (!clean || submitting) return;
     setSubmitting(true);
+    const uid = auth.currentUser?.uid;
+    const commentId = generateCommentId();
+
+    // Email / Phone / Telegram member path (works without Firebase Google Auth — zero login loop!)
+    if (!uid) {
+      try {
+        const res = await fetch(
+          `/api/announcements/${encodeURIComponent(post.id)}/comments`,
+          {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: commentId,
+              text: clean,
+              parentId: replyTarget?.parentId,
+              replyToName: replyTarget?.replyToName,
+            }),
+          },
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          comment?: AnnouncementComment;
+        };
+        if (!res.ok || !data.ok || !data.comment) {
+          onToast(
+            res.status === 401
+              ? isKm
+                ? 'សម័យចូលគណនីបានផុតកំណត់។ សូមចូលម្តងទៀត។'
+                : 'Session expired. Please sign in again.'
+              : data.error || (isKm ? 'មិនអាចផ្ញើមតិបានទេ។' : 'Could not post comment.'),
+          );
+          if (res.status === 401) onOpenLogin();
+          return;
+        }
+        setServerComments((prev) => [data.comment!, ...prev]);
+        if (replyTarget) {
+          setExpandedParents((prev) => ({ ...prev, [replyTarget.parentId]: true }));
+        }
+        setText('');
+        setReplyTarget(null);
+        onToast(isKm ? 'បានផ្ញើមតិរួចរាល់!' : 'Comment posted!');
+        if (!replyTarget) {
+          scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch {
+        onToast(isKm ? 'មិនអាចផ្ញើមតិបានទេ។ សូមសាកម្តងទៀត។' : 'Could not post comment.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     try {
-      const commentId = generateCommentId();
       const batch = writeBatch(db);
       const cmtRef = doc(db, 'announcements', post.id, 'comments', commentId);
       const postRef = doc(db, 'announcements', post.id);
@@ -289,6 +427,29 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
 
   const handleDelete = async (comment: AnnouncementComment) => {
     if (!post) return;
+    const isServerComment = serverComments.some((sc) => sc.id === comment.id);
+    if (isServerComment) {
+      try {
+        const headers: Record<string, string> = {};
+        if (auth.currentUser) {
+          const tok = await auth.currentUser.getIdToken().catch(() => '');
+          if (tok) headers.Authorization = `Bearer ${tok}`;
+        }
+        const res = await fetch(
+          `/api/announcements/${encodeURIComponent(post.id)}/comments/${encodeURIComponent(comment.id)}`,
+          { method: 'DELETE', credentials: 'include', headers },
+        );
+        if (!res.ok) {
+          onToast(isKm ? 'មិនអាចលុបមតិបានទេ។' : 'Could not delete comment.');
+          return;
+        }
+        setServerComments((prev) => prev.filter((sc) => sc.id !== comment.id));
+        onToast(isKm ? 'បានលុបមតិ។' : 'Comment deleted.');
+      } catch {
+        onToast(isKm ? 'មិនអាចលុបមតិបានទេ។' : 'Could not delete comment.');
+      }
+      return;
+    }
     try {
       const batch = writeBatch(db);
       batch.delete(doc(db, 'announcements', post.id, 'comments', comment.id));
@@ -320,7 +481,9 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
   const renderCommentRow = (cmt: AnnouncementComment, isReply = false, rootId = cmt.id) => {
     const liked = Boolean(likedIds[cmt.id]);
     const canDelete =
-      isAdmin || Boolean(auth.currentUser?.uid && cmt.authorUid === auth.currentUser.uid);
+      isAdmin ||
+      Boolean(auth.currentUser?.uid && cmt.authorUid === auth.currentUser.uid) ||
+      Boolean(serverActorUid && cmt.authorUid === serverActorUid);
 
     return (
       <div
@@ -332,8 +495,10 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
           alt={cmt.authorName}
           className={`${isReply ? 'h-7 w-7' : 'h-9 w-9'} shrink-0 rounded-full object-cover ${
             cmt.isOwner
-              ? 'ring-2 ring-[#F59E0B]'
-              : 'ring-1 ring-[#EAC0D4] dark:ring-white/15'
+              ? 'ring-2 ring-[#1D63ED]'
+              : cmt.isAdminVerified
+                ? 'ring-2 ring-violet-500'
+                : 'ring-1 ring-[#EAC0D4] dark:ring-white/15'
           }`}
           fallback={
             <div
@@ -349,7 +514,11 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
             <span className="truncate text-[12px] font-extrabold text-[#2A1121] dark:text-zinc-100">
               {cmt.authorName}
             </span>
-            {cmt.isOwner && <OwnerBadge className="px-1.5 py-0 text-[9px]" />}
+            {cmt.isOwner ? (
+              <OwnerBadge className="px-1.5 py-0 text-[9px]" />
+            ) : cmt.isAdminVerified ? (
+              <AdminCrownBadge className="h-3.5 w-3.5" title="Verified Admin" />
+            ) : null}
           </div>
 
           <p className="mt-0.5 whitespace-pre-wrap break-words text-[13.5px] leading-[1.45] text-[#2F1B26] dark:text-zinc-200">

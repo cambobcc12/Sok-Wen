@@ -754,6 +754,28 @@
         }
       },
       "required": ["userId", "createdAt"]
+    },
+    "VerifiedBadge": {
+      "title": "VerifiedBadge",
+      "description": "Permanent non-PII verified badge record keyed by SHA-256 hash of normalized account handle; writable strictly by verified allowlisted owners",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "pattern": "^vb_[a-f0-9]{16,40}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "verified"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "role", "updatedAt"]
     }
   },
   "firestore": {
@@ -804,6 +826,10 @@
     "/announcements/{postId}/comments/{commentId}/likes/{userId}": {
       "schema": { "$ref": "#/entities/AnnouncementCommentLike" },
       "description": "Per-user atomic like marker synced with parent comment likeCount"
+    },
+    "/verifiedBadges/{badgeId}": {
+      "schema": { "$ref": "#/entities/VerifiedBadge" },
+      "description": "Permanent non-PII admin-assigned verified/admin badge markers readable by exact hashed ID only (no listing)"
     }
   }
 }

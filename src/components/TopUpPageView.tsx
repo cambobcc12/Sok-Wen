@@ -1592,69 +1592,130 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
               </div>
 
               {/* 3. Quantity & Promo Code */}
-              <div className="grid gap-4 border-t border-[#F7DCE8] pt-5 sm:grid-cols-2 dark:border-zinc-800">
-                <div>
-                  <span className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300">
-                    {t.topup.quantity}
-                  </span>
-                  <div className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-1 dark:border-white/15 dark:bg-[#191922]">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      aria-label="Decrease quantity"
-                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-9 text-center font-display text-base font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
-                      {quantity}
+              {isProApp ? (
+                <div className="space-y-4 border-t border-[#DBEAFE] pt-5 dark:border-zinc-800">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm font-extrabold text-[#0B3B8C] dark:text-sky-200">
+                      {t.topup.quantity}:
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                      aria-label="Increase quantity"
-                      className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        aria-label="Decrease quantity"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
+                      >
+                        <Minus className="h-3.5 w-3.5 stroke-[2.5]" />
+                      </button>
+                      <span className="flex h-9 min-w-[52px] items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-2 font-display text-[15px] font-black text-[#0B3B8C] tabular-nums dark:border-zinc-700 dark:bg-[#191922] dark:text-white">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                        aria-label="Increase quantity"
+                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-2 border-[#1D63ED] bg-white text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] active:scale-95 dark:border-sky-400 dark:bg-[#141C2E] dark:text-sky-200 dark:hover:bg-[#1D2D4D]"
+                      >
+                        <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <label
-                    htmlFor="promo-code-input"
-                    className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
-                  >
-                    {t.topup.promoLabel}
-                  </label>
-                  <div className="flex gap-2">
+                  <div className="space-y-2.5">
+                    <label htmlFor="promo-code-input" className="sr-only">
+                      {t.topup.promoLabel}
+                    </label>
                     <input
                       id="promo-code-input"
                       type="text"
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder={t.topup.promoPlaceholder}
-                      className="min-h-[46px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 font-mono text-xs uppercase text-[#2A1121] placeholder:font-sans placeholder:normal-case placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#191922] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#ff4d94] dark:focus:bg-[#1b1b26] dark:focus:ring-[#ff4d94]/25"
+                      placeholder={isKm ? 'កូដបញ្ចុះតម្លៃ (COUPON CODE)' : 'COUPON CODE'}
+                      className="min-h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F1F5F9]/85 px-4 font-mono text-xs font-bold tracking-wider uppercase text-[#0F172A] placeholder:font-sans placeholder:tracking-wider placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-zinc-700 dark:bg-[#191922] dark:text-white dark:placeholder:text-zinc-500"
                     />
                     <button
                       type="button"
                       onClick={() => setAppliedPromoInput(promoInput)}
-                      className="btn-hd-secondary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-[#7D1844] whitespace-nowrap dark:text-pink-200"
+                      className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#D81B68] px-4 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(29,99,237,0.55)] transition-all hover:brightness-105 active:scale-[0.99]"
                     >
                       <Tag className="h-3.5 w-3.5" />
                       <span>{t.topup.applyPromo}</span>
                     </button>
+                    {pricing.promoError && (
+                      <p className="text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
+                    )}
+                    {pricing.appliedCode && !pricing.promoError && (
+                      <p className="text-xs font-semibold text-[#0D7A56] dark:text-emerald-400">
+                        {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
+                      </p>
+                    )}
                   </div>
-                  {pricing.promoError && (
-                    <p className="mt-1 text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
-                  )}
-                  {pricing.appliedCode && !pricing.promoError && (
-                    <p className="mt-1 text-xs font-medium text-[#0D7A56] dark:text-emerald-400">
-                      {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
-                    </p>
-                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="grid gap-4 border-t border-[#F7DCE8] pt-5 sm:grid-cols-2 dark:border-zinc-800">
+                  <div>
+                    <span className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300">
+                      {t.topup.quantity}
+                    </span>
+                    <div className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-1 dark:border-white/15 dark:bg-[#191922]">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        aria-label="Decrease quantity"
+                        className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-9 text-center font-display text-base font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                        aria-label="Increase quantity"
+                        className="btn-hd-secondary flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844] dark:text-zinc-100"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="promo-code-input"
+                      className="mb-1.5 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
+                    >
+                      {t.topup.promoLabel}
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="promo-code-input"
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => setPromoInput(e.target.value)}
+                        placeholder={t.topup.promoPlaceholder}
+                        className="min-h-[46px] min-w-0 flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 font-mono text-xs uppercase text-[#2A1121] placeholder:font-sans placeholder:normal-case placeholder:text-[#A47B90] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#191922] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#ff4d94] dark:focus:bg-[#1b1b26] dark:focus:ring-[#ff4d94]/25"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setAppliedPromoInput(promoInput)}
+                        className="btn-hd-secondary inline-flex min-h-[46px] shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl px-4 text-xs font-semibold text-[#7D1844] whitespace-nowrap dark:text-pink-200"
+                      >
+                        <Tag className="h-3.5 w-3.5" />
+                        <span>{t.topup.applyPromo}</span>
+                      </button>
+                    </div>
+                    {pricing.promoError && (
+                      <p className="mt-1 text-xs font-medium text-[#B91C1C] dark:text-red-400">{pricing.promoError}</p>
+                    )}
+                    {pricing.appliedCode && !pricing.promoError && (
+                      <p className="mt-1 text-xs font-medium text-[#0D7A56] dark:text-emerald-400">
+                        {t.topup.savedText(pricing.appliedCode, formatUsd(pricing.discountUsd))}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Mobile/Tablet summary & submit button */}
               <div className="rounded-2xl border border-[#F4D0E0] bg-[#FFF2F7] p-4 lg:hidden dark:border-pink-500/25 dark:bg-[#1c1622]">
