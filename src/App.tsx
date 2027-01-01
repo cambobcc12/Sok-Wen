@@ -6,6 +6,7 @@ import {
   CirclePlus,
   Clock,
   Crown,
+  Download,
   Gift,
   Heart,
   LogIn,
@@ -113,6 +114,8 @@ import { CouponCenterSection } from './components/CouponCenterSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
 import { RichStoreFooter } from './components/RichStoreFooter';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { usePWAInstall } from './hooks/usePWAInstall';
 import {
   IconHeartPlump,
   IconLuckyWheel,
@@ -512,6 +515,7 @@ function mergeCatalogWithOverrides(
 }
 
 export default function App() {
+  const pwaInstall = usePWAInstall();
   const [locale, setLocale] = useState<Locale>(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_LOCALE_KEY);
@@ -1267,6 +1271,43 @@ export default function App() {
       setToastMessage((current) => (current === message ? null : current));
     }, 2800);
   };
+
+  const handleDirectInstallApp = useCallback(async () => {
+    if (pwaInstall.isInstalled) {
+      showToast(
+        locale === 'km'
+          ? 'Sakura TopUp ត្រូវបានដំឡើងរួចហើយ!'
+          : 'Sakura TopUp is already installed!'
+      );
+      return;
+    }
+
+    const outcome = await pwaInstall.install();
+    if (outcome === 'accepted') {
+      showToast(
+        locale === 'km'
+          ? 'បានដំឡើង Sakura TopUp រួចរាល់!'
+          : 'Sakura TopUp installed successfully!'
+      );
+      return;
+    }
+
+    if (outcome === 'unavailable') {
+      if (pwaInstall.isIOS) {
+        showToast(
+          locale === 'km'
+            ? 'ចុចប៊ូតុង Share រួចជ្រើស Add to Home Screen'
+            : 'Tap Share, then Add to Home Screen'
+        );
+      } else {
+        showToast(
+          locale === 'km'
+            ? 'ចុចរូបតំណាងដំឡើង (⊕) លើរបារអាសយដ្ឋាន Browser'
+            : 'Click the install icon (⊕) in your browser address bar'
+        );
+      }
+    }
+  }, [locale, pwaInstall]);
 
   const storefrontProducts = useMemo(
     () => products.filter((item) => !item.deleted && !item.locked && item.id !== 'love-gift-card'),
@@ -2423,8 +2464,24 @@ export default function App() {
             </a>
           </nav>
 
-          {/* Zone 3: Compact actions (mobile: gift + circle profile/login + menu; desktop: language + login + menu) */}
+          {/* Zone 3: Compact actions (mobile: gift + install + circle profile/login + menu; desktop: language + install + login + menu) */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* One-tap direct Install App icon (triggers native browser install prompt immediately) */}
+            {!pwaInstall.isInstalled && pwaInstall.isInstallable && (
+              <button
+                type="button"
+                data-testid="header-install-app-btn"
+                title={locale === 'km' ? 'ដំឡើង App ភ្លាមៗ' : 'Install App'}
+                aria-label={locale === 'km' ? 'ដំឡើង App ភ្លាមៗ' : 'Install App'}
+                onClick={() => {
+                  void handleDirectInstallApp();
+                }}
+                className="flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] text-[#0066FF] transition-colors hover:bg-[#0066FF] hover:text-white sm:h-[38px] sm:w-[38px] sm:rounded-[10px] dark:border-[#1E3A8A] dark:bg-[#111C2D] dark:text-[#60A5FA] dark:hover:bg-[#0066FF] dark:hover:text-white"
+              >
+                <Download className="h-[18px] w-[18px]" />
+              </button>
+            )}
+
             {/* Mobile quick coupons/gift shortcut */}
             <button
               type="button"
@@ -3255,7 +3312,13 @@ export default function App() {
         }}
         onOpenSpin={() => setSpinOpen(true)}
         onOpenProfile={() => handleOpenProfile('overview')}
+        isAppInstalled={pwaInstall.isInstalled}
+        onInstallApp={() => {
+          void handleDirectInstallApp();
+        }}
       />
+
+      <OfflineIndicator isKm={locale === 'km'} />
 
       {/* Auth Modal (Gmail / Phone / Telegram) */}
       <AuthModal

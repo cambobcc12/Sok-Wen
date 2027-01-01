@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Clock, Monitor, Moon, QrCode, Sun, X } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, Clock, Download, Monitor, Moon, Sun } from 'lucide-react';
 import { CambodiaBankStrip } from './CambodiaBankLogos';
 import { SakuraLogoMark, SakuraWordmark } from './BrandLogo';
 import type { BankLogoItem } from '../utils/storeLogic';
@@ -23,6 +23,8 @@ interface RichStoreFooterProps {
   onOpenTelegramMarket: () => void;
   onOpenSpin: () => void;
   onOpenProfile: () => void;
+  isAppInstalled?: boolean;
+  onInstallApp?: () => void;
 }
 
 
@@ -43,13 +45,14 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   onOpenTelegramMarket,
   onOpenSpin,
   onOpenProfile,
+  isAppInstalled = false,
+  onInstallApp,
 }) => {
 
   const safeFacebookUrl =
     facebookUrl && /^https:\/\/(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.watch)\//i.test(facebookUrl.trim())
       ? facebookUrl.trim()
       : 'https://www.facebook.com/';
-  const [showQrModal, setShowQrModal] = useState(false);
 
   return (
     <footer className="mt-0 bg-[#141418] text-zinc-300">
@@ -184,56 +187,58 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
             </ul>
           </div>
 
-          {/* Col 4: Download App + Follow Us (LootBar style) */}
+          {/* Col 4: Direct One-Tap Install App + Follow Us */}
           <div className="col-span-2 md:col-span-1">
             <h3 className="font-display text-sm font-extrabold text-white">
-              {isKm ? 'ទាញយក App' : 'Download App'}
+              {isKm ? 'ដំឡើង App' : 'Install App'}
             </h3>
-            <div className="mt-3.5 flex flex-wrap items-center gap-2 lg:flex-nowrap">
-              <a
-                href="#top"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setShowQrModal(true);
-                }}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-black px-2.5 text-white transition-colors hover:border-white/35"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-white" aria-hidden="true">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.99 1.01-3.15-.98.04-2.17.65-2.87 1.48-.63.73-1.18 1.91-1.03 3.04 1.1.09 2.22-.55 2.89-1.37z" />
-                </svg>
-                <span className="leading-none">
-                  <span className="block text-[8px] font-medium text-zinc-400">Download on the</span>
-                  <span className="block text-[11px] font-bold">App Store</span>
-                </span>
-              </a>
-
-              <a
-                href="#top"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setShowQrModal(true);
-                }}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-black px-2.5 text-white transition-colors hover:border-white/35"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
-                  <path d="M3 20.5V3.5c0-.6.3-1.1.8-1.3l10.4 9.8-10.4 9.8c-.5-.2-.8-.7-.8-1.3z" fill="#32BBFF" />
-                  <path d="M14.2 12L17.9 8.5 5.4 1.4C4.9 1.1 4.2 1.2 3.8 1.6L14.2 12z" fill="#32D74B" />
-                  <path d="M14.2 12L3.8 22.4c.4.4 1.1.5 1.6.2l12.5-7.1L14.2 12z" fill="#FF3B30" />
-                  <path d="M21 10.6l-3.1-2.1-3.7 3.5 3.7 3.5 3.1-2.1c.9-.6.9-2.2 0-2.8z" fill="#FFD60A" />
-                </svg>
-                <span className="leading-none">
-                  <span className="block text-[8px] font-medium text-zinc-400">GET IT ON</span>
-                  <span className="block text-[11px] font-bold">Google Play</span>
-                </span>
-              </a>
-
+            <div className="mt-3.5">
               <button
                 type="button"
-                onClick={() => setShowQrModal(true)}
-                aria-label={isKm ? 'ស្កេន QR ទាញយក' : 'Show QR'}
-                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-black text-zinc-200 transition-colors hover:border-white/40 hover:text-white"
+                data-testid="footer-install-app-btn"
+                aria-label={
+                  isAppInstalled
+                    ? isKm
+                      ? 'បានដំឡើង Sakura TopUp រួចហើយ'
+                      : 'Sakura TopUp installed'
+                    : isKm
+                      ? 'ដំឡើង Sakura TopUp App ភ្លាមៗ'
+                      : 'Install Sakura TopUp App'
+                }
+                onClick={() => onInstallApp?.()}
+                className={`group inline-flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-2.5 py-2 text-left transition-colors ${
+                  isAppInstalled
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-white/15 bg-black text-white hover:border-[#0066FF] hover:bg-[#0B1528]'
+                }`}
               >
-                <QrCode className="h-5 w-5" />
+                <img
+                  src="/pwa-192x192.png"
+                  alt="Sakura TopUp App"
+                  className="h-9 w-9 shrink-0 rounded-[8px] object-cover ring-1 ring-white/15"
+                />
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-[12px] font-extrabold text-white whitespace-nowrap">
+                    SakuraTopup
+                  </span>
+                  <span
+                    className={`mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-bold whitespace-nowrap ${
+                      isAppInstalled ? 'text-emerald-400' : 'text-[#60A5FA]'
+                    }`}
+                  >
+                    {isAppInstalled ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3 shrink-0" />
+                        <span>{isKm ? 'បានដំឡើងរួច' : 'Installed'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-3 w-3 shrink-0 transition-transform group-hover:translate-y-0.5" />
+                        <span>{isKm ? 'ដំឡើង App' : 'Install App'}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
               </button>
             </div>
 
@@ -322,44 +327,6 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
           <span className="shrink-0">© 2026 Sakura TopUp</span>
         </div>
       </div>
-
-      {/* Clean Inline QR App Modal */}
-      {showQrModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
-          onClick={() => setShowQrModal(false)}
-        >
-          <div
-            className="relative w-full max-w-xs rounded-3xl border-2 border-[#E5E5E5] bg-white p-5 text-center text-[#2F2F2F] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setShowQrModal(false)}
-              aria-label="Close"
-              className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-zinc-100 text-zinc-600 hover:bg-zinc-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <SakuraLogoMark size={40} className="mx-auto" />
-            <h3 className="mt-2 font-display text-base font-extrabold">
-              {isKm ? 'ដំឡើង Sakura TopUp លើទូរស័ព្ទ' : 'Install Sakura TopUp App'}
-            </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#6B6B6B]">
-              {isKm
-                ? 'បើក Safari / Chrome រួចចុច "Add to Home Screen" ដើម្បីប្រើលឿនដូច App ពិតៗ!'
-                : 'Open in Safari / Chrome and tap "Add to Home Screen" to use it like a native app!'}
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowQrModal(false)}
-              className="btn-hd-primary mt-4 inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center rounded-2xl text-xs font-extrabold text-white"
-            >
-              {isKm ? 'យល់ព្រម' : 'Got it'}
-            </button>
-          </div>
-        </div>
-      )}
     </footer>
   );
 };
