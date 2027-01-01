@@ -294,6 +294,61 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidSystemNotice(n) {
+      return n is map
+        && n.keys().hasAll([
+          'enabled',
+          'revision',
+          'type',
+          'titleKm',
+          'titleEn',
+          'messageKm',
+          'messageEn',
+          'showChannelBtn',
+          'channelUrl',
+          'showAdminBtn',
+          'showUpdateBtn',
+          'appVersion'
+        ])
+        && n.keys().hasOnly([
+          'enabled',
+          'revision',
+          'type',
+          'titleKm',
+          'titleEn',
+          'messageKm',
+          'messageEn',
+          'showChannelBtn',
+          'channelUrl',
+          'showAdminBtn',
+          'showUpdateBtn',
+          'appVersion'
+        ])
+        && n.enabled is bool
+        && n.revision is string
+        && n.revision.size() >= 1
+        && n.revision.size() <= 64
+        && n.revision.matches('^[a-zA-Z0-9_-]+$')
+        && n.type is string
+        && n.type in ['info', 'warning', 'update', 'maintenance']
+        && n.titleKm is string
+        && n.titleKm.size() <= 120
+        && n.titleEn is string
+        && n.titleEn.size() <= 120
+        && n.messageKm is string
+        && n.messageKm.size() <= 800
+        && n.messageEn is string
+        && n.messageEn.size() <= 800
+        && n.showChannelBtn is bool
+        && n.channelUrl is string
+        && n.channelUrl.size() <= 200
+        && (n.channelUrl == '' || n.channelUrl.matches('^https://(t|telegram)\\.me/.*'))
+        && n.showAdminBtn is bool
+        && n.showUpdateBtn is bool
+        && n.appVersion is string
+        && n.appVersion.size() <= 32;
+    }
+
     // Validation blueprint: Public SiteConfig
     function isValidSiteConfig(data) {
       return data.keys().hasAll([
@@ -319,6 +374,7 @@ service cloud.firestore {
           'promoCodes',
           'customTelegramGifts',
           'christmasSnowEnabled',
+          'systemNotice',
           'updatedAt'
         ])
         && data.footerSafetyKm is string
@@ -342,6 +398,7 @@ service cloud.firestore {
         && (!('promoCodes' in data) || (data.promoCodes is list && data.promoCodes.size() <= 30 && (data.promoCodes.size() == 0 || data.promoCodes[0] is map)))
         && (!('customTelegramGifts' in data) || (data.customTelegramGifts is list && data.customTelegramGifts.size() <= 50 && (data.customTelegramGifts.size() == 0 || data.customTelegramGifts[0] is map)))
         && (!('christmasSnowEnabled' in data) || data.christmasSnowEnabled is bool)
+        && (!('systemNotice' in data) || isValidSystemNotice(data.systemNotice))
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }

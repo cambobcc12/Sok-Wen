@@ -370,6 +370,10 @@
         "christmasSnowEnabled": {
           "type": "boolean"
         },
+        "systemNotice": {
+          "type": "object",
+          "description": "Admin-controlled broadcast/maintenance/update popup pushed to all users and installed PWAs"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

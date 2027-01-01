@@ -142,6 +142,73 @@ export const DEFAULT_BANK_LOGOS: BankLogoItem[] = [
   { id: 'prince', name: 'Prince Bank', imageUrl: '', active: true },
 ];
 
+export type SystemNoticeType = 'info' | 'warning' | 'update' | 'maintenance';
+
+export interface SystemNotice {
+  enabled: boolean;
+  revision: string;
+  type: SystemNoticeType;
+  titleKm: string;
+  titleEn: string;
+  messageKm: string;
+  messageEn: string;
+  showChannelBtn: boolean;
+  channelUrl: string;
+  showAdminBtn: boolean;
+  showUpdateBtn: boolean;
+  appVersion: string;
+}
+
+export const DEFAULT_SYSTEM_NOTICE: SystemNotice = {
+  enabled: false,
+  revision: 'rev_initial',
+  type: 'info',
+  titleKm: '',
+  titleEn: '',
+  messageKm: '',
+  messageEn: '',
+  showChannelBtn: true,
+  channelUrl: 'https://t.me/sakuratopup_kh',
+  showAdminBtn: true,
+  showUpdateBtn: false,
+  appVersion: 'v1.0',
+};
+
+export function sanitizeTelegramLink(raw: string): string {
+  const trimmed = String(raw || '').trim().slice(0, 200);
+  if (!trimmed) return '';
+  return /^https:\/\/(t|telegram)\.me\/.*/i.test(trimmed) ? trimmed : '';
+}
+
+export function normalizeSystemNotice(raw: unknown, fallbackTelegramUrl = ''): SystemNotice {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      ...DEFAULT_SYSTEM_NOTICE,
+      channelUrl: sanitizeTelegramLink(fallbackTelegramUrl) || DEFAULT_SYSTEM_NOTICE.channelUrl,
+    };
+  }
+  const src = raw as Record<string, unknown>;
+  const rawType = String(src.type ?? 'info');
+  const type: SystemNoticeType =
+    rawType === 'warning' || rawType === 'update' || rawType === 'maintenance' ? rawType : 'info';
+  const rawChannel = sanitizeTelegramLink(String(src.channelUrl ?? ''));
+  const fallbackChannel = sanitizeTelegramLink(fallbackTelegramUrl);
+  return {
+    enabled: src.enabled === true,
+    revision: String(src.revision ?? 'rev_initial').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'rev_initial',
+    type,
+    titleKm: String(src.titleKm ?? '').slice(0, 120),
+    titleEn: String(src.titleEn ?? '').slice(0, 120),
+    messageKm: String(src.messageKm ?? '').slice(0, 800),
+    messageEn: String(src.messageEn ?? '').slice(0, 800),
+    showChannelBtn: src.showChannelBtn !== false,
+    channelUrl: rawChannel || fallbackChannel,
+    showAdminBtn: src.showAdminBtn !== false,
+    showUpdateBtn: src.showUpdateBtn === true,
+    appVersion: String(src.appVersion ?? 'v1.0').trim().slice(0, 32) || 'v1.0',
+  };
+}
+
 export interface SiteConfig {
   footerSafetyKm: string;
   footerSafetyEn: string;
@@ -155,6 +222,7 @@ export interface SiteConfig {
   promoCodes?: PromoCodeRule[];
   customTelegramGifts?: CustomTelegramGift[];
   christmasSnowEnabled?: boolean;
+  systemNotice?: SystemNotice;
 }
 
 export interface OrderRecord {

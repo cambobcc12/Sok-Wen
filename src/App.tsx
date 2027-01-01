@@ -74,7 +74,10 @@ import {
   type ProductItem,
   type PromoBanner,
   type PromoCodeRule,
+  normalizeSystemNotice,
+  DEFAULT_SYSTEM_NOTICE,
   type SiteConfig,
+  type SystemNotice,
   type UserProfileData,
   type WalletTransaction,
 } from './utils/storeLogic';
@@ -115,7 +118,9 @@ import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
 import { RichStoreFooter } from './components/RichStoreFooter';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { SystemNoticeModal } from './components/SystemNoticeModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
+import { useAppUpdate } from './hooks/useAppUpdate';
 import {
   IconHeartPlump,
   IconLuckyWheel,
@@ -475,6 +480,11 @@ function serializeSiteConfigForFirestore(config: SiteConfig): Record<string, unk
     promoCodes: cleanPromoCodes,
     customTelegramGifts: cleanCustomGifts,
     christmasSnowEnabled: config.christmasSnowEnabled !== false,
+    ...(config.systemNotice
+      ? {
+          systemNotice: normalizeSystemNotice(config.systemNotice, config.telegramUrl),
+        }
+      : {}),
     updatedAt: serverTimestamp(),
   };
 }
@@ -516,6 +526,15 @@ function mergeCatalogWithOverrides(
 
 export default function App() {
   const pwaInstall = usePWAInstall();
+  const appUpdate = useAppUpdate();
+  const [dismissedNoticeRev, setDismissedNoticeRev] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('sakura_seen_notice_rev_v1') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [dismissedSwUpdate, setDismissedSwUpdate] = useState(false);
   const [locale, setLocale] = useState<Locale>(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_LOCALE_KEY);
@@ -885,6 +904,9 @@ export default function App() {
               ? (cfg.customTelegramGifts as CustomTelegramGift[])
               : [],
             christmasSnowEnabled: cfg.christmasSnowEnabled !== false,
+            systemNotice: cfg.systemNotice
+              ? normalizeSystemNotice(cfg.systemNotice, String(cfg.telegramUrl ?? DEFAULT_SITE_CONFIG.telegramUrl))
+              : DEFAULT_SITE_CONFIG.systemNotice,
           });
         }
       } catch (err) {
@@ -3319,6 +3341,74 @@ export default function App() {
       />
 
       <OfflineIndicator isKm={locale === 'km'} />
+
+      {(() => {
+        const cloudNotice = siteConfig.systemNotice;
+        const showCloudNotice =
+          Boolean(cloudNotice?.enabled) &&
+          Boolean((cloudNotice?.titleKm || cloudNotice?.titleEn || '').trim()) &&
+          cloudNotice?.revision !== dismissedNoticeRev &&
+          view !== 'admin';
+
+        const swFallbackNotice: SystemNotice = {
+          ...DEFAULT_SYSTEM_NOTICE,
+          enabled: true,
+          revision: 'sw_update',
+          type: 'update',
+          titleKm: 'មានកំណែអាប់ដេត App ថ្មី!',
+          titleEn: 'New App Update Available!',
+          messageKm:
+            'យើងបានអាប់ដេតប្រព័ន្ធរួចរាល់ហើយ។ ចុចប៊ូតុងខាងក្រោមដើម្បីដំឡើងកំណែថ្មីភ្លាមៗ!',
+          messageEn:
+            'A newer version of Sakura TopUp is ready. Tap below to update right now!',
+          showChannelBtn: false,
+          showAdminBtn: false,
+          showUpdateBtn: true,
+          appVersion: cloudNotice?.appVersion || 'New',
+        };
+
+        const activeNotice = showCloudNotice
+          ? cloudNotice!
+          : appUpdate.needRefresh && !dismissedSwUpdate && view !== 'admin'
+            ? swFallbackNotice
+            : null;
+
+        if (!activeNotice) return null;
+
+        return (
+          <SystemNoticeModal
+            open
+            notice={activeNotice}
+            isKm={locale === 'km'}
+            adminTelegramUrl={siteConfig.telegramUrl}
+            adminTelegramHandle={siteConfig.telegramHandle}
+            onClose={() => {
+              if (showCloudNotice && cloudNotice?.revision) {
+                setDismissedNoticeRev(cloudNotice.revision);
+                try {
+                  window.localStorage.setItem('sakura_seen_notice_rev_v1', cloudNotice.revision);
+                } catch {
+                  // ignore
+                }
+              } else {
+                setDismissedSwUpdate(true);
+              }
+            }}
+            onUpdateApp={async () => {
+              if (cloudNotice?.revision) {
+                setDismissedNoticeRev(cloudNotice.revision);
+                try {
+                  window.localStorage.setItem('sakura_seen_notice_rev_v1', cloudNotice.revision);
+                } catch {
+                  // ignore
+                }
+              }
+              setDismissedSwUpdate(true);
+              await appUpdate.applyUpdate();
+            }}
+          />
+        );
+      })()}
 
       {/* Auth Modal (Gmail / Phone / Telegram) */}
       <AuthModal

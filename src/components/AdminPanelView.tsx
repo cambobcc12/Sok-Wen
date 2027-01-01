@@ -58,6 +58,7 @@ import { AdminBankLogosSection } from './AdminBankLogosSection';
 import { AdminAnalyticsCard } from './AdminAnalyticsCard';
 import { AdminEngagementTool } from './AdminEngagementTool';
 import { AdminMembersTab } from './AdminMembersTab';
+import { AdminSystemBroadcastCard } from './AdminSystemBroadcastCard';
 import { isVipCardKind, resolvePackageKind } from '../utils/platformAnalytics';
 import { PackageArtIcon } from './PackageBadgeIcons';
 import { processPackageIconUpload } from '../utils/imageBgRemove';
@@ -1615,6 +1616,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {/* TAB 2: HERO BANNERS FILE UPLOAD & FOOTER TEXT */}
       {tab === 'site' && (
         <div className="mt-6 space-y-6">
+          <AdminSystemBroadcastCard
+            siteConfig={siteConfig}
+            isKm={isKm}
+            saving={saving}
+            onSaveSiteConfig={onSaveSiteConfig}
+            onToast={onToast ?? (() => {})}
+          />
           <div className="rounded-[26px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold text-[#0F172A]">
@@ -1838,7 +1846,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               type="button"
               disabled={saving}
               onClick={() => {
-                void onSaveSiteConfig(draftSite);
+                void onSaveSiteConfig({
+                  ...draftSite,
+                  systemNotice: siteConfig.systemNotice,
+                });
               }}
               className="btn-hd-primary mt-5 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-6 text-sm font-bold text-white disabled:opacity-60"
             >
