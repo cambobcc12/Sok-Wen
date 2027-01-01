@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import {
+  AdminCrownBadge,
   FlagCambodia,
   OwnerBadge,
   TelegramLogoSvg,
@@ -364,12 +365,12 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
             </div>
           </div>
 
-          <div className="col-span-2 rounded-2xl border border-amber-200 bg-amber-50/75 p-3 sm:col-span-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-800">
-              <VerifiedBadge tone="gold" className="h-3.5 w-3.5" />
+          <div className="col-span-2 rounded-2xl border border-violet-200 bg-violet-50/75 p-3 sm:col-span-1">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-violet-800">
+              <AdminCrownBadge className="h-3.5 w-3.5" />
               <span>{isKm ? 'បានផ្ទៀងផ្ទាត់' : 'Verified / Admin'}</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-black text-amber-900 tabular-nums">
+            <div className="mt-1 font-display text-2xl font-black text-violet-900 tabular-nums">
               {stats ? stats.verifiedCount : '—'}
             </div>
           </div>
@@ -432,10 +433,10 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                 disabled={verifying}
                 data-testid="admin-grant-admin-btn"
                 onClick={() => void handleAssignRole(verifyTarget, 'admin')}
-                className="flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-60"
+                className="flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-violet-300 bg-gradient-to-r from-sky-50 via-violet-50 to-pink-50 px-3 text-xs font-extrabold text-violet-900 transition-colors hover:from-sky-100 hover:via-violet-100 hover:to-pink-100 disabled:opacity-60"
               >
-                <VerifiedBadge tone="gold" className="h-4 w-4" />
-                <span>{isKm ? 'សញ្ញា Admin' : 'Admin Badge'}</span>
+                <AdminCrownBadge className="h-4 w-4" />
+                <span>{isKm ? 'Admin មកុដ' : 'Admin Crown'}</span>
               </button>
 
               <button
@@ -450,18 +451,18 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[11px] font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1 font-bold text-amber-800">
-                <OwnerBadge />
+              <OwnerBadge />
+              <span>= {isKm ? 'ម្ចាស់វេបសាយ (ខៀវ)' : 'Owner'}</span>
+              <span className="mx-1 text-slate-300">|</span>
+              <span className="inline-flex items-center gap-1 font-bold text-violet-800">
+                <AdminCrownBadge className="h-3.5 w-3.5" />
+                <span>{isKm ? 'Admin (មកុដ)' : 'Admin'}</span>
               </span>
-              <span>=</span>
-              <span>{isKm ? 'ម្ចាស់/Admin' : 'Official Admin'}</span>
               <span className="mx-1 text-slate-300">|</span>
               <span className="inline-flex items-center gap-1 font-bold text-sky-700">
                 <VerifiedBadge tone="blue" className="h-3.5 w-3.5" />
                 <span>Verified</span>
               </span>
-              <span>=</span>
-              <span>{isKm ? 'សមាជិកពិត' : 'Verified Member'}</span>
             </div>
           </div>
         </div>
@@ -651,11 +652,13 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                     telegramHandle={m.provider === 'telegram' ? m.handle : null}
                     alt={m.displayName}
                     className={`h-10 w-10 shrink-0 rounded-full object-cover ${
-                      m.verifiedRole === 'admin'
-                        ? 'ring-2 ring-amber-400'
-                        : m.verifiedRole === 'verified'
-                          ? 'ring-2 ring-sky-400'
-                          : 'ring-1 ring-slate-200'
+                      m.isAdminEmail
+                        ? 'ring-2 ring-blue-500'
+                        : m.verifiedRole === 'admin'
+                          ? 'ring-2 ring-violet-500'
+                          : m.verifiedRole === 'verified'
+                            ? 'ring-2 ring-sky-400'
+                            : 'ring-1 ring-slate-200'
                     }`}
                     fallback={
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#D81B68] text-xs font-black text-white">
@@ -669,8 +672,10 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                       <span className="truncate font-display text-sm font-extrabold text-slate-900">
                         {m.displayName}
                       </span>
-                      {m.verifiedRole === 'admin' ? (
-                        <VerifiedBadge tone="gold" className="h-4 w-4" title="Verified Admin" />
+                      {m.isAdminEmail ? (
+                        <VerifiedBadge tone="blue" className="h-4 w-4" title="Verified Owner" />
+                      ) : m.verifiedRole === 'admin' ? (
+                        <AdminCrownBadge className="h-4.5 w-4.5" title="Verified Admin" />
                       ) : m.verifiedRole === 'verified' ? (
                         <VerifiedBadge tone="blue" className="h-4 w-4" title="Verified Account" />
                       ) : null}
@@ -712,12 +717,12 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                     onClick={() => void handleAssignRole(m.key, m.verifiedRole === 'admin' ? null : 'admin')}
                     className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                       m.verifiedRole === 'admin'
-                        ? 'border-amber-300 bg-amber-100 text-amber-900'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50'
+                        ? 'border-violet-300 bg-violet-100 text-violet-900'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-violet-50'
                     }`}
                   >
-                    <VerifiedBadge tone="gold" className="h-3.5 w-3.5" />
-                    <span>{m.verifiedRole === 'admin' ? (isKm ? 'ដក Admin' : 'Remove Admin') : 'Admin'}</span>
+                    <AdminCrownBadge className="h-3.5 w-3.5" />
+                    <span>{m.verifiedRole === 'admin' ? (isKm ? 'ដក Admin' : 'Remove Admin') : (isKm ? 'មកុដ Admin' : 'Admin')}</span>
                   </button>
 
                   <button

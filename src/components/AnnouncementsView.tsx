@@ -380,6 +380,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
   const [editorMode, setEditorMode] = useState<'split' | 'edit' | 'preview'>('split');
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [composerError, setComposerError] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Keep activePostId synced when deep-linked
@@ -874,16 +876,26 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
   const handleDeletePost = async (post: AnnouncementPost) => {
     if (!isAdmin) return;
+    setDeletingPostId(post.id);
     try {
       // Best-effort remove comments subcollection docs before deleting parent
-      const cmts = await getDocs(query(collection(db, 'announcements', post.id, 'comments'), limit(100)));
-      await Promise.all(cmts.docs.map((d) => deleteDoc(d.ref)));
+      try {
+        const cmts = await getDocs(query(collection(db, 'announcements', post.id, 'comments'), limit(100)));
+        if (!cmts.empty) {
+          await Promise.all(cmts.docs.map((d) => deleteDoc(d.ref)));
+        }
+      } catch (cmtErr) {
+        console.warn('Comment cleanup skipped before post delete:', cmtErr);
+      }
       await deleteDoc(doc(db, 'announcements', post.id));
-      onToast(isKm ? 'បានលុបព័ត៌មាន។' : 'Post deleted.');
+      setConfirmDeleteId(null);
+      onToast(isKm ? 'បានលុបព័ត៌មានរួចរាល់!' : 'Post deleted.');
       if (activePostId === post.id) closeFullPost();
     } catch (err) {
       onToast(isKm ? 'មិនអាចលុបព័ត៌មានបានទេ។' : 'Could not delete post.');
       console.error('Delete post error:', err);
+    } finally {
+      setDeletingPostId(null);
     }
   };
 
@@ -967,7 +979,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             <SafeAvatar
               src={user?.photoUrl}
               alt={user?.displayName || 'Owner'}
-              className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#F59E0B]"
+              className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
               fallback={
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
                   <Megaphone className="h-5 w-5" />
@@ -1360,25 +1372,53 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           </button>
 
           {isAdmin && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => openEditComposer(activePost)}
+                data-testid="reader-edit-btn"
+                onClick={() => {
+                  setConfirmDeleteId(null);
+                  openEditComposer(activePost);
+                }}
                 className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#7D1844]"
               >
                 <Pencil className="h-3.5 w-3.5" />
-                <span>{isKm ? 'កែប្រែ' : 'Edit'}</span>
+                <span>{isKm ? 'កែសម្រួល' : 'Edit'}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void handleDeletePost(activePost);
-                }}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 text-xs font-bold text-[#B91C1C] hover:bg-[#FEE2E2] dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-300"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{isKm ? 'លុប' : 'Delete'}</span>
-              </button>
+              {confirmDeleteId === activePost.id ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-testid="reader-confirm-delete-btn"
+                    disabled={deletingPostId === activePost.id}
+                    onClick={() => {
+                      void handleDeletePost(activePost);
+                    }}
+                    className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#DC2626] px-3.5 text-xs font-extrabold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+                  >
+                    {deletingPostId === activePost.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    <span>{isKm ? 'បញ្ជាក់លុប' : 'Confirm'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deletingPostId === activePost.id}
+                    onClick={() => setConfirmDeleteId(null)}
+                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                  >
+                    {isKm ? 'បោះបង់' : 'Cancel'}
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="reader-delete-btn"
+                  onClick={() => setConfirmDeleteId(activePost.id)}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 text-xs font-bold text-[#B91C1C] hover:bg-[#FEE2E2] dark:border-red-500/40 dark:bg-red-950/35 dark:text-red-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{isKm ? 'លុប' : 'Delete'}</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1390,7 +1430,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               <SafeAvatar
                 src={activePost.authorPhotoUrl}
                 alt={activePost.authorName}
-                className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#F59E0B]"
+                className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
                 fallback={
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
                     <Megaphone className="h-5 w-5" />
@@ -1645,7 +1685,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <SafeAvatar
                       src={post.authorPhotoUrl}
                       alt={post.authorName}
-                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#F59E0B]"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
                       fallback={
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
                           <Megaphone className="h-4.5 w-4.5" />
@@ -1746,13 +1786,78 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => openFullPost(post.id)}
-                    className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl bg-[#FFF0F6] px-3 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFE0EC] dark:bg-[#2B1726] dark:text-[#FF85B8]"
-                  >
-                    <span>{isKm ? 'អានពេញមួយផ្ទាំង' : 'Read full post'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    {isAdmin && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid={`edit-announcement-btn-${post.id}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteId(null);
+                            openEditComposer(post);
+                          }}
+                          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3 text-xs font-extrabold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE] dark:border-sky-500/35 dark:bg-sky-950/40 dark:text-sky-300"
+                        >
+                          <Pencil className="h-3.5 w-3.5 shrink-0" />
+                          <span>{isKm ? 'កែសម្រួល' : 'Edit'}</span>
+                        </button>
+                        {confirmDeleteId === post.id ? (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`confirm-delete-announcement-btn-${post.id}`}
+                              disabled={deletingPostId === post.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleDeletePost(post);
+                              }}
+                              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl bg-[#DC2626] px-3 text-xs font-extrabold text-white hover:bg-[#B91C1C] disabled:opacity-60"
+                            >
+                              {deletingPostId === post.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                              )}
+                              <span>{isKm ? 'បញ្ជាក់លុប' : 'Confirm'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingPostId === post.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmDeleteId(null);
+                              }}
+                              className="inline-flex min-h-[36px] cursor-pointer items-center rounded-xl border border-[#CBD5E1] bg-white px-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                            >
+                              {isKm ? 'បោះបង់' : 'Cancel'}
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid={`delete-announcement-btn-${post.id}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setConfirmDeleteId(post.id);
+                            }}
+                            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] px-3 text-xs font-extrabold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2] dark:border-red-500/35 dark:bg-red-950/40 dark:text-red-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>{isKm ? 'លុប' : 'Delete'}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => openFullPost(post.id)}
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl bg-[#FFF0F6] px-3 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFE0EC] dark:bg-[#2B1726] dark:text-[#FF85B8]"
+                    >
+                      <span>{isKm ? 'អានពេញមួយផ្ទាំង' : 'Read full post'}</span>
+                    </button>
+                  </div>
                 </div>
               </article>
             );

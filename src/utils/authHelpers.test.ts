@@ -7,7 +7,9 @@ import {
   detectCambodiaCarrier,
   isSafeAvatarUrl,
   isValidEmailAddress,
+  mergeUserBadgeAndAvatar,
   normalizePhoneE164,
+  resolveAccountBadgeKind,
   validatePasswordPair,
 } from './authHelpers';
 
@@ -74,3 +76,47 @@ test('safe avatar URLs and default names behave predictably', () => {
   assert.equal(isSafeAvatarUrl('javascript:alert(1)'), false);
   assert.equal(defaultNameFromEmail('dara.sok@gmail.com'), 'Dara Sok');
 });
+
+test('resolveAccountBadgeKind assigns owner blue, admin crown, and verified blue cleanly', () => {
+  assert.equal(resolveAccountBadgeKind({ isOwner: true, verifiedRole: 'admin' }), 'owner');
+  assert.equal(resolveAccountBadgeKind({ isOwner: true, verifiedRole: null }), 'owner');
+  assert.equal(resolveAccountBadgeKind({ isOwner: false, verifiedRole: 'admin' }), 'admin');
+  assert.equal(resolveAccountBadgeKind({ isOwner: false, verifiedRole: 'verified' }), 'verified');
+  assert.equal(resolveAccountBadgeKind({ isOwner: false, verifiedRole: null }), null);
+});
+
+test('mergeUserBadgeAndAvatar preserves server verified badge and uploaded avatar on matching emails', () => {
+  const fb = {
+    email: 'Bong93613@gmail.com',
+    displayName: 'Bong kh',
+    photoUrl: '',
+    verifiedRole: null as 'admin' | 'verified' | null,
+  };
+  const member = {
+    email: 'bong93613@gmail.com',
+    displayName: 'BONG93613',
+    photoUrl: '/api/auth/avatar/bong.webp',
+    verifiedRole: 'admin' as const,
+  };
+  const merged = mergeUserBadgeAndAvatar(fb, member);
+  assert.equal(merged.verifiedRole, 'admin');
+  assert.equal(merged.photoUrl, '/api/auth/avatar/bong.webp');
+
+  const otherMember = {
+    email: 'someoneelse@gmail.com',
+    photoUrl: '/api/auth/avatar/other.webp',
+    verifiedRole: 'verified' as const,
+  };
+  const nonMerged = mergeUserBadgeAndAvatar(fb, otherMember);
+  assert.equal(nonMerged.verifiedRole, null);
+  assert.equal(nonMerged.photoUrl, '');
+
+  const overlayCleared = mergeUserBadgeAndAvatar(fb, member, {
+    email: 'bong93613@gmail.com',
+    verifiedRole: null,
+    photoUrl: '/api/auth/avatar/fresh.webp',
+  });
+  assert.equal(overlayCleared.verifiedRole, null);
+  assert.equal(overlayCleared.photoUrl, '/api/auth/avatar/fresh.webp');
+});
+

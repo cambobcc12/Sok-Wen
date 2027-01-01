@@ -17,7 +17,8 @@ import {
 import type { ThemeMode } from '../utils/platformAnalytics';
 import type { UserProfileData } from '../utils/storeLogic';
 import { SafeAvatar } from './SafeAvatar';
-import { VerifiedBadge } from './BrandLogo';
+import { AdminCrownBadge, VerifiedBadge } from './BrandLogo';
+import { resolveAccountBadgeKind } from '../utils/authHelpers';
 
 interface HeaderThemeDropdownProps {
   themeMode: ThemeMode;
@@ -187,7 +188,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border text-xs font-extrabold whitespace-nowrap transition-colors sm:h-[40px] sm:w-auto sm:rounded-full sm:pr-3 sm:pl-1.5 ${
           isAdmin
-            ? 'border-[#F59E0B]/70 bg-gradient-to-r from-[#FFFBEB] via-[#EFF6FF] to-[#FFF0F6] text-[#1E3A8A] shadow-[0_3px_10px_-4px_rgba(245,158,11,0.5)] dark:border-[#F59E0B]/60 dark:from-[#261E10] dark:via-[#172033] dark:to-[#281523] dark:text-white'
+            ? 'border-[#3B82F6]/70 bg-gradient-to-r from-[#EFF6FF] via-white to-[#FFF0F6] text-[#1E3A8A] shadow-[0_3px_10px_-4px_rgba(29,99,237,0.45)] dark:border-[#3B82F6]/60 dark:from-[#122242] dark:via-[#172033] dark:to-[#281523] dark:text-white'
             : 'border-[#CBD5E1] bg-white text-[#1E3A8A] shadow-[0_2px_6px_-2px_rgba(15,23,42,0.1)] hover:border-[#93C5FD] hover:bg-[#F8FAFF] dark:border-[#2E344A] dark:bg-[#171A26] dark:text-zinc-100 dark:hover:border-[#3B82F6]/60'
         }`}
       >
@@ -196,7 +197,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
           telegramHandle={user.provider === 'telegram' ? user.email : null}
           alt={user.displayName}
           className={`h-7 w-7 shrink-0 rounded-full object-cover ${
-            isAdmin ? 'ring-2 ring-[#F59E0B]' : 'ring-1 ring-[#BFDBFE] dark:ring-sky-500/40'
+            isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'ring-1 ring-[#BFDBFE] dark:ring-sky-500/40'
           }`}
           fallback={
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-[12px] font-black text-white">
@@ -207,19 +208,36 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
         <span className="hidden max-w-[104px] truncate uppercase tracking-wide sm:inline">
           {shortName}
         </span>
-        {(isAdmin || user.verifiedRole === 'admin') ? (
-          <VerifiedBadge
-            className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
-            tone="gold"
-            title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
-          />
-        ) : user.verifiedRole === 'verified' ? (
-          <VerifiedBadge
-            className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block"
-            tone="blue"
-            title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'}
-          />
-        ) : null}
+        {(() => {
+          const badge = resolveAccountBadgeKind({ isOwner: isAdmin, verifiedRole: user.verifiedRole });
+          if (badge === 'owner') {
+            return (
+              <VerifiedBadge
+                className="hidden h-4 w-4 shrink-0 sm:inline-block"
+                tone="blue"
+                title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'}
+              />
+            );
+          }
+          if (badge === 'admin') {
+            return (
+              <AdminCrownBadge
+                className="hidden h-4 w-4 shrink-0 sm:inline-block"
+                title={isKm ? 'Admin បានផ្ទៀងផ្ទាត់' : 'Verified Admin'}
+              />
+            );
+          }
+          if (badge === 'verified') {
+            return (
+              <VerifiedBadge
+                className="hidden h-4 w-4 shrink-0 sm:inline-block"
+                tone="blue"
+                title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'}
+              />
+            );
+          }
+          return null;
+        })()}
         <ChevronDown
           className={`hidden h-3.5 w-3.5 shrink-0 text-[#1D63ED] transition-transform sm:inline-block dark:text-[#60A5FA] ${
             open ? 'rotate-180' : ''
@@ -240,7 +258,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
               telegramHandle={user.provider === 'telegram' ? user.email : null}
               alt={user.displayName}
               className={`h-11 w-11 shrink-0 rounded-full object-cover shadow-xs ${
-                isAdmin ? 'ring-2 ring-[#F59E0B]' : 'ring-2 ring-white dark:ring-[#2A3046]'
+                isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'ring-2 ring-white dark:ring-[#2A3046]'
               }`}
               fallback={
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-base font-black text-white shadow-xs">
@@ -253,11 +271,19 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
                 <span className="truncate font-display text-[14px] font-extrabold text-[#1E3A8A] dark:text-white">
                   {user.displayName}
                 </span>
-                {(isAdmin || user.verifiedRole === 'admin') ? (
-                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="gold" title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'} />
-                ) : user.verifiedRole === 'verified' ? (
-                  <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="blue" title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'} />
-                ) : null}
+                {(() => {
+                  const badge = resolveAccountBadgeKind({ isOwner: isAdmin, verifiedRole: user.verifiedRole });
+                  if (badge === 'owner') {
+                    return <VerifiedBadge className="h-4 w-4 shrink-0" tone="blue" title={isKm ? 'ម្ចាស់វេបសាយផ្លូវការ' : 'Verified Owner'} />;
+                  }
+                  if (badge === 'admin') {
+                    return <AdminCrownBadge className="h-4 w-4 shrink-0" title={isKm ? 'Admin បានផ្ទៀងផ្ទាត់' : 'Verified Admin'} />;
+                  }
+                  if (badge === 'verified') {
+                    return <VerifiedBadge className="h-4 w-4 shrink-0" tone="blue" title={isKm ? 'គណនីបានផ្ទៀងផ្ទាត់' : 'Verified Account'} />;
+                  }
+                  return null;
+                })()}
               </div>
               <div className="truncate text-[11.5px] font-medium text-[#64748B] dark:text-zinc-400">
                 {user.email}

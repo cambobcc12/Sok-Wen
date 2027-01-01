@@ -1350,18 +1350,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {emailIsAdmin && (
                       <div
                         data-testid="auth-admin-recognized-card"
-                        className="space-y-2.5 rounded-2xl border border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-white to-[#FFF0F6] p-3.5 dark:border-[#F59E0B]/40 dark:from-[#261E10] dark:via-[#171A26] dark:to-[#281523]"
+                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF0F6] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
                       >
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <VerifiedBadge tone="gold" className="h-4.5 w-4.5" title="Verified Admin" />
+                          <VerifiedBadge tone="blue" className="h-4.5 w-4.5" title="Verified Owner" />
                           <OwnerBadge />
-                          <span className="text-xs font-extrabold text-[#92400E] dark:text-amber-200">
-                            {isKm ? 'គណនី Admin ផ្លូវការ' : 'Official Admin Account'}
+                          <span className="text-xs font-extrabold text-[#1E40AF] dark:text-sky-200">
+                            {isKm ? 'គណនីម្ចាស់វេបសាយផ្លូវការ' : 'Official Owner Account'}
                           </span>
                         </div>
-                        <p className="text-[11.5px] font-medium leading-relaxed text-[#78350F] dark:text-amber-100/90">
+                        <p className="text-[11.5px] font-medium leading-relaxed text-[#1E3A8A] dark:text-sky-100/90">
                           {isKm
-                            ? 'Gmail នេះត្រូវបានស្គាល់ជាម្ចាស់វេបសាយរួចហើយ។ ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់ Admin ដោយ Google ភ្លាមៗ!'
+                            ? 'Gmail នេះត្រូវបានស្គាល់ជាម្ចាស់វេបសាយរួចហើយ។ ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់ Owner ដោយ Google ភ្លាមៗ!'
                             : 'This email is already authorized as a store owner. Verify with Google below to access the Admin Panel.'}
                         </p>
                         {onAdminGoogleLogin && (
@@ -1385,7 +1385,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 setAdminGoogleLoading(false);
                               }
                             }}
-                            className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/70 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#FFFBEB] disabled:opacity-60 dark:border-[#F59E0B]/50 dark:bg-[#1E2334] dark:text-white dark:hover:bg-[#2A261A]"
+                            className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#3B82F6]/65 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#EFF6FF] disabled:opacity-60 dark:border-[#3B82F6]/50 dark:bg-[#1E2334] dark:text-white dark:hover:bg-[#1E2D4A]"
                           >
                             {adminGoogleLoading ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -1475,13 +1475,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {emailIsAdmin && (
                       <div
                         data-testid="auth-admin-recognized-card"
-                        className="space-y-2.5 rounded-2xl border border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-white to-[#FFF0F6] p-3.5 dark:border-[#F59E0B]/40 dark:from-[#261E10] dark:via-[#171A26] dark:to-[#281523]"
+                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF0F6] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
                       >
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <VerifiedBadge tone="gold" className="h-4.5 w-4.5" title="Verified Admin" />
+                          <VerifiedBadge tone="blue" className="h-4.5 w-4.5" title="Verified Owner" />
                           <OwnerBadge />
-                          <span className="text-xs font-extrabold text-[#92400E] dark:text-amber-200">
-                            {isKm ? 'គណនី Admin ផ្លូវការ' : 'Official Admin Account'}
+                          <span className="text-xs font-extrabold text-[#1E40AF] dark:text-sky-200">
+                            {isKm ? 'គណនីម្ចាស់វេបសាយផ្លូវការ' : 'Official Owner Account'}
                           </span>
                         </div>
                         {onAdminGoogleLogin && (
@@ -1505,7 +1505,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                 setAdminGoogleLoading(false);
                               }
                             }}
-                            className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/70 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#FFFBEB] disabled:opacity-60 dark:border-[#F59E0B]/50 dark:bg-[#1E2334] dark:text-white"
+                            className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#3B82F6]/65 bg-white px-4 text-xs font-extrabold text-[#1E3A8A] shadow-sm transition-all hover:bg-[#EFF6FF] disabled:opacity-60 dark:border-[#3B82F6]/50 dark:bg-[#1E2334] dark:text-white dark:hover:bg-[#1E2D4A]"
                           >
                             {adminGoogleLoading ? (
                               <Loader2 className="h-4 w-4 animate-spin" />

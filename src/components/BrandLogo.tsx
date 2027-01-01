@@ -204,51 +204,139 @@ export const AbaKhqrCombinedLogo: React.FC<{ className?: string }> = ({
 );
 
 /**
- * Authentic Telegram-style scalloped Verified checkmark SVG — zero emojis.
+ * Authentic scalloped Verified checkmark SVG — zero emojis.
+ * Uses React.useId() so multiple badges never collide on gradient IDs.
  */
 export const VerifiedBadge: React.FC<{
   className?: string;
   tone?: 'blue' | 'gold';
   title?: string;
-}> = ({ className = 'h-4 w-4', tone = 'blue', title = 'Verified' }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className={`shrink-0 ${className}`}
-    role="img"
-    aria-label={title}
-  >
-    <title>{title}</title>
-    {tone === 'gold' && (
+}> = ({ className = 'h-4 w-4', tone = 'blue', title = 'Verified' }) => {
+  const gradId = React.useId();
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 ${className}`}
+      role="img"
+      aria-label={title}
+    >
+      <title>{title}</title>
       <defs>
-        <linearGradient id="sakuraVerifiedGold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FBBF24" />
-          <stop offset="55%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#D97706" />
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          {tone === 'gold' ? (
+            <>
+              <stop offset="0%" stopColor="#FBBF24" />
+              <stop offset="55%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#D97706" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="50%" stopColor="#1D9BF0" />
+              <stop offset="100%" stopColor="#1D4ED8" />
+            </>
+          )}
         </linearGradient>
       </defs>
-    )}
-    <path
-      fill={tone === 'gold' ? 'url(#sakuraVerifiedGold)' : '#2AABEE'}
-      d="M12 1.6l2.2 1.85 2.86-.24 1.07 2.67 2.58 1.24-.35 2.85 1.64 2.35-1.64 2.35.35 2.85-2.58 1.24-1.07 2.67-2.86-.24L12 22.4l-2.2-1.85-2.86.24-1.07-2.67-2.58-1.24.35-2.85L2 12l1.64-2.35-.35-2.85 2.58-1.24L6.94 2.89l2.86.24L12 1.6z"
-    />
-    <path
-      d="M8.3 12.2l2.45 2.55 5.15-5.3"
-      fill="none"
-      stroke="#FFFFFF"
-      strokeWidth="2.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
+      <path
+        fill={`url(#${gradId})`}
+        d="M12 1.6l2.2 1.85 2.86-.24 1.07 2.67 2.58 1.24-.35 2.85 1.64 2.35-1.64 2.35.35 2.85-2.58 1.24-1.07 2.67-2.86-.24L12 22.4l-2.2-1.85-2.86.24-1.07-2.67-2.58-1.24.35-2.85L2 12l1.64-2.35-.35-2.85 2.58-1.24L6.94 2.89l2.86.24L12 1.6z"
+      />
+      <path
+        d="M8.3 12.2l2.45 2.55 5.15-5.3"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="2.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
+/**
+ * Distinct SakuraTopup Crown Badge for Owner-verified Admin accounts.
+ * Faceted 8-point cushion-diamond crest in Sapphire -> Royal Violet -> Sakura Magenta
+ * with a beveled inner rim and a crisp white 3-point royal crown & floating diamond gem.
+ * Deliberately distinct from Telegram's flat sky-blue scalloped badge.
+ */
+export const AdminCrownBadge: React.FC<{
+  className?: string;
+  title?: string;
+}> = ({ className = 'h-4 w-4', title = 'Verified Admin' }) => {
+  const gradId = React.useId();
+  const shineId = React.useId();
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`shrink-0 drop-shadow-[0_1px_3px_rgba(124,58,237,0.35)] ${className}`}
+      role="img"
+      aria-label={title}
+    >
+      <title>{title}</title>
+      <defs>
+        <linearGradient id={gradId} x1="12%" y1="0%" x2="88%" y2="100%">
+          <stop offset="0%" stopColor="#0284C7" />
+          <stop offset="48%" stopColor="#6D28D9" />
+          <stop offset="100%" stopColor="#EC4899" />
+        </linearGradient>
+        <linearGradient id={shineId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+        </linearGradient>
+      </defs>
+      {/* Faceted royal cushion-octagon crest (NOT a round scallop) */}
+      <path
+        fill={`url(#${gradId})`}
+        d="M12 1.2L15.4 3.4L19.6 4.4L20.6 8.6L22.8 12L20.6 15.4L19.6 19.6L15.4 20.6L12 22.8L8.6 20.6L4.4 19.6L3.4 15.4L1.2 12L3.4 8.6L4.4 4.4L8.6 3.4Z"
+      />
+      {/* Crisp subtle beveled inner border */}
+      <path
+        fill="none"
+        stroke={`url(#${shineId})`}
+        strokeWidth="1.05"
+        strokeLinejoin="round"
+        d="M12 2.9L14.7 4.65L18.15 5.85L19.35 9.3L21.1 12L19.35 14.7L18.15 18.15L14.7 19.35L12 21.1L9.3 19.35L5.85 18.15L4.65 14.7L2.9 12L4.65 9.3L5.85 5.85L9.3 4.65Z"
+      />
+      {/* Tiny floating royal diamond spark above center crown tip */}
+      <path
+        fill="#FFFFFF"
+        d="M12 5.45L13.1 6.85L12 8.25L10.9 6.85Z"
+      />
+      {/* Sharp stylized 3-point white crown silhouette */}
+      <path
+        fill="#FFFFFF"
+        d="M6.45 15.85L5.95 9.45L9.35 12.1L12 8.95L14.65 12.1L18.05 9.45L17.55 15.85Z"
+      />
+      {/* Clean detached crown base bar */}
+      <rect x="6.95" y="16.4" width="10.1" height="1.55" rx="0.78" fill="#FFFFFF" />
+    </svg>
+  );
+};
+
+/**
+ * Distinct pill tag pairing the unique SakuraTopup AdminCrownBadge with an ADMIN label.
+ */
+export const AdminCrownTag: React.FC<{ className?: string; label?: string }> = ({
+  className = '',
+  label = 'ADMIN',
+}) => (
+  <span
+    data-testid="verified-admin-crown-badge"
+    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#0369A1] via-[#6D28D9] to-[#DB2777] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_3px_10px_-3px_rgba(109,40,217,0.52)] ring-1 ring-white/40 ${className}`}
+  >
+    <AdminCrownBadge className="h-3.5 w-3.5" title="Verified Admin" />
+    <span>{label}</span>
+  </span>
 );
 
 /**
- * Distinct Owner / Admin badge pairing the crisp scalloped Verified checkmark with a luxury OWNER tag.
+ * Official Owner badge pairing the crisp BLUE scalloped Verified checkmark with a royal blue OWNER tag.
  */
 export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' }) => (
   <span
     data-testid="owner-badge"
-    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#D97706] via-[#E11D48] to-[#9333EA] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_3px_10px_-3px_rgba(217,119,6,0.58)] ring-1 ring-white/40 ${className}`}
+    className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#0284C7] via-[#1D63ED] to-[#1E40AF] px-2 py-0.5 font-display text-[10px] font-black tracking-wider text-white shadow-[0_3px_10px_-3px_rgba(29,99,237,0.55)] ring-1 ring-white/45 ${className}`}
   >
     <svg
       viewBox="0 0 24 24"
@@ -263,7 +351,7 @@ export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' })
       <path
         d="M8.3 12.2l2.45 2.55 5.15-5.3"
         fill="none"
-        stroke="#D97706"
+        stroke="#1D63ED"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -272,6 +360,7 @@ export const OwnerBadge: React.FC<{ className?: string }> = ({ className = '' })
     <span>OWNER</span>
   </span>
 );
+
 
 /**
  * Clean royal-blue rounded-square wallet icon badge with crisp white vector wallet mark.

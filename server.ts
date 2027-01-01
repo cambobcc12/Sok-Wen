@@ -3589,6 +3589,55 @@ async function startServer() {
     });
   });
 
+  // Sync the signed-in caller's authoritative badge & avatar (Firebase ID token or HttpOnly session cookie)
+  app.get('/api/auth/my-badge', async (req, res) => {
+    let matchedAccount: TelegramAuthAccount | undefined;
+    let verifiedEmail = '';
+
+    const fbCheck = await verifyFirebaseUserToken(req);
+    if (fbCheck.ok) {
+      verifiedEmail = fbCheck.email.trim().toLowerCase();
+      if (verifiedEmail) {
+        matchedAccount = tgAccounts.get(`email:${verifiedEmail}`);
+        if (!matchedAccount) {
+          for (const acc of tgAccounts.values()) {
+            if ((acc.email || '').trim().toLowerCase() === verifiedEmail) {
+              matchedAccount = acc;
+              break;
+            }
+          }
+        }
+      }
+      const isOwnerEmail = Boolean(fbCheck.emailVerified && ADMIN_ALLOWLIST.has(verifiedEmail));
+      res.json({
+        ok: true,
+        email: verifiedEmail,
+        isOwnerEmail,
+        verifiedRole: matchedAccount?.verifiedRole ?? (isOwnerEmail ? 'admin' : null),
+        photoUrl: matchedAccount?.photoUrl || '',
+        displayName: matchedAccount?.displayName || '',
+      });
+      return;
+    }
+
+    const cookieCheck = verifyTelegramSessionToken(req);
+    if (!cookieCheck.ok) {
+      res.json({ ok: true, email: '', isOwnerEmail: false, verifiedRole: null, photoUrl: '', displayName: '' });
+      return;
+    }
+    matchedAccount = tgAccounts.get(cookieCheck.username);
+    const email = (matchedAccount?.email || matchedAccount?.username.replace(/^email:/, '') || '').trim().toLowerCase();
+    const isOwnerEmail = Boolean(matchedAccount?.provider === 'email' && ADMIN_ALLOWLIST.has(email));
+    res.json({
+      ok: true,
+      email,
+      isOwnerEmail,
+      verifiedRole: matchedAccount?.verifiedRole ?? (isOwnerEmail ? 'admin' : null),
+      photoUrl: matchedAccount?.photoUrl || '',
+      displayName: matchedAccount?.displayName || '',
+    });
+  });
+
   registerMemberAuthRoutes({
     app,
     dataDir: DATA_DIR,

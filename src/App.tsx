@@ -141,6 +141,10 @@ import {
   buildCommunityPurchaseFields,
   computeBuyerKey,
 } from './utils/communityLogic';
+import {
+  mergeUserBadgeAndAvatar,
+  type ServerBadgeOverlay,
+} from './utils/authHelpers';
 
 const STORAGE_LOCALE_KEY = 'sakura_topup_locale_v1';
 const STORAGE_THEME_KEY = 'sakura_theme_mode_v1';
@@ -596,7 +600,16 @@ export default function App() {
   );
   const [telegramSessionToken, setTelegramSessionToken] = useState<string | null>(null);
   const [memberCookieReady, setMemberCookieReady] = useState<boolean>(false);
-  const activeUser = firebaseUser ?? telegramUser;
+  const [serverBadgeOverlay, setServerBadgeOverlay] = useState<ServerBadgeOverlay | null>(null);
+  const activeUser = useMemo<UserProfileData | null>(() => {
+    if (firebaseUser) {
+      return mergeUserBadgeAndAvatar(firebaseUser, telegramUser, serverBadgeOverlay);
+    }
+    if (telegramUser) {
+      return mergeUserBadgeAndAvatar(telegramUser, null, serverBadgeOverlay);
+    }
+    return null;
+  }, [firebaseUser, telegramUser, serverBadgeOverlay]);
 
   const [localOrders, setLocalOrders] = useState<OrderRecord[]>(() =>
     safeReadJson<OrderRecord[]>(STORAGE_ORDERS_KEY, []),
@@ -976,6 +989,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setFirebaseUser(null);
+        setServerBadgeOverlay(null);
         setCloudOrders([]);
         setCloudTx([]);
         return;
@@ -1026,6 +1040,35 @@ export default function App() {
           walletBalanceUsd: 0,
         });
         return;
+      }
+
+      // Sync authoritative server-assigned badge & uploaded avatar for this Firebase account
+      try {
+        const idToken = await fbUser.getIdToken();
+        const badgeRes = await fetch('/api/auth/my-badge', {
+          method: 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (badgeRes.ok) {
+          const badgeJson = (await badgeRes.json()) as {
+            ok?: boolean;
+            email?: string;
+            verifiedRole?: 'admin' | 'verified' | null;
+            photoUrl?: string;
+            displayName?: string;
+          };
+          if (badgeJson.ok) {
+            setServerBadgeOverlay({
+              email: badgeJson.email || fbUser.email || '',
+              verifiedRole: badgeJson.verifiedRole ?? null,
+              photoUrl: badgeJson.photoUrl || '',
+              displayName: badgeJson.displayName || '',
+            });
+          }
+        }
+      } catch {
+        // Silent fallback keeps profile usable even on transient network hiccups
       }
 
       // Load recent orders (bounded, path-scoped to authenticated user)
@@ -1410,6 +1453,7 @@ export default function App() {
     setTelegramUser(null);
     setTelegramSessionToken(null);
     setMemberCookieReady(false);
+    setServerBadgeOverlay(null);
     setLocalOrders([]);
     setLocalTx([]);
     setView('store');

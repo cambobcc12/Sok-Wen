@@ -30,12 +30,14 @@ import {
 import { SafeAvatar } from './SafeAvatar';
 import {
   AbaKhqrCombinedLogo,
+  AdminCrownTag,
   GoogleLogoSvg,
   OwnerBadge,
   PaymentLogo,
   TelegramLogoSvg,
   VerifiedBadge,
 } from './BrandLogo';
+import { resolveAccountBadgeKind } from '../utils/authHelpers';
 import { DeliveryStatusTrack } from './DeliveryStatusTrack';
 import { QrPaymentOverlay, type KhqrOrderDraft } from './QrPaymentOverlay';
 import { VipReferralCard } from './VipReferralCard';
@@ -285,8 +287,10 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       <div
         className={`overflow-hidden rounded-[24px] border p-4 sm:rounded-[30px] sm:p-8 ${
           isAdmin
-            ? 'border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-[#FFF0F6] to-[#F3E8FF] shadow-[0_18px_46px_-20px_rgba(245,158,11,0.45)] dark:border-[#F59E0B]/50 dark:from-[#261E10] dark:via-[#241322] dark:to-[#1B142E]'
-            : 'border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] dark:border-[#3A2434] dark:from-[#1F131D] dark:via-[#221520] dark:to-[#291726]'
+            ? 'border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-[#FFF0F6] to-[#EDE9FE] shadow-[0_18px_46px_-20px_rgba(29,99,237,0.38)] dark:border-[#3B82F6]/45 dark:from-[#12203A] dark:via-[#241322] dark:to-[#1B142E]'
+            : user.verifiedRole === 'admin'
+              ? 'border-[#8B5CF6]/55 bg-gradient-to-br from-[#EFF6FF] via-[#F5F3FF] to-[#FDF2F8] shadow-[0_18px_46px_-20px_rgba(109,40,217,0.32)] dark:border-[#8B5CF6]/45 dark:from-[#141E38] dark:via-[#1F1534] dark:to-[#291525]'
+              : 'border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] dark:border-[#3A2434] dark:from-[#1F131D] dark:via-[#221520] dark:to-[#291726]'
         }`}
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
@@ -297,15 +301,19 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               alt={user.displayName}
               className={`h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md sm:h-20 sm:w-20 ${
                 isAdmin
-                  ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB] dark:ring-offset-[#261E10]'
-                  : 'border-2 border-white'
+                  ? 'border-2 border-[#DBEAFE] ring-2 ring-[#1D63ED] ring-offset-2 ring-offset-[#EFF6FF] dark:ring-offset-[#12203A]'
+                  : user.verifiedRole === 'admin'
+                    ? 'border-2 border-[#EDE9FE] ring-2 ring-[#7C3AED] ring-offset-2 ring-offset-[#F5F3FF] dark:ring-offset-[#1F1534]'
+                    : 'border-2 border-white'
               }`}
               fallback={
                 <div
                   className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20 dark:bg-[#23192B] dark:text-[#FF85B8] ${
                     isAdmin
-                      ? 'border-2 border-[#FEF3C7] ring-2 ring-[#F59E0B] ring-offset-2 ring-offset-[#FFFBEB] dark:ring-offset-[#261E10]'
-                      : 'border-2 border-white dark:border-white/20'
+                      ? 'border-2 border-[#DBEAFE] ring-2 ring-[#1D63ED] ring-offset-2 ring-offset-[#EFF6FF] dark:ring-offset-[#12203A]'
+                      : user.verifiedRole === 'admin'
+                        ? 'border-2 border-[#EDE9FE] ring-2 ring-[#7C3AED] ring-offset-2 ring-offset-[#F5F3FF] dark:ring-offset-[#1F1534]'
+                        : 'border-2 border-white dark:border-white/20'
                   }`}
                 >
                   {user.provider === 'telegram' ? (
@@ -345,17 +353,27 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <h1 className="truncate font-display text-xl font-bold text-[#2A1121] sm:text-2xl dark:text-white">
                   {user.displayName}
                 </h1>
-                {(isAdmin || user.verifiedRole === 'admin') ? (
-                  <OwnerBadge />
-                ) : user.verifiedRole === 'verified' ? (
-                  <span
-                    data-testid="verified-member-badge"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8] ring-1 ring-[#93C5FD]/60 dark:bg-sky-500/15 dark:text-sky-200"
-                  >
-                    <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="blue" />
-                    <span>{isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verified'}</span>
-                  </span>
-                ) : null}
+                {(() => {
+                  const badge = resolveAccountBadgeKind({ isOwner: isAdmin, verifiedRole: user.verifiedRole });
+                  if (badge === 'owner') {
+                    return <OwnerBadge />;
+                  }
+                  if (badge === 'admin') {
+                    return <AdminCrownTag label="ADMIN" />;
+                  }
+                  if (badge === 'verified') {
+                    return (
+                      <span
+                        data-testid="verified-member-badge"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1D4ED8] ring-1 ring-[#93C5FD]/60 dark:bg-sky-500/15 dark:text-sky-200"
+                      >
+                        <VerifiedBadge className="h-3.5 w-3.5 shrink-0" tone="blue" />
+                        <span>{isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verified'}</span>
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 <p className="truncate text-xs text-[#6E455C] dark:text-zinc-300">{user.email}</p>
@@ -439,7 +457,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   telegramHandle={user.provider === 'telegram' ? user.email : null}
                   alt={draftName || user.displayName}
                   className={`h-16 w-16 rounded-2xl object-cover shadow-sm ${
-                    isAdmin ? 'ring-2 ring-[#F59E0B]' : 'border-2 border-[#F3C4D8]'
+                    isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'border-2 border-[#F3C4D8]'
                   }`}
                   fallback={
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#F3C4D8] bg-[#FFF0F6] text-[#C9145C]">

@@ -212,3 +212,75 @@ export const PROFILE_AVATAR_PRESETS = [
   { id: 'star', label: 'Star', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=GoldenStar' },
   { id: 'cyber', label: 'Cyber', url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=CyberKhmer' },
 ] as const;
+
+export type AccountBadgeKind = 'owner' | 'admin' | 'verified' | null;
+
+/**
+ * Single source of truth mapping user status to visual badge:
+ * - Official store Owner -> 'owner' (blue verified checkmark / blue OWNER pill)
+ * - Admin-verified account -> 'admin' (unique SakuraTopup crown crest)
+ * - Verified member -> 'verified' (blue verified checkmark)
+ */
+export function resolveAccountBadgeKind(params: {
+  isOwner?: boolean;
+  verifiedRole?: 'admin' | 'verified' | null;
+}): AccountBadgeKind {
+  if (params.isOwner) return 'owner';
+  if (params.verifiedRole === 'admin') return 'admin';
+  if (params.verifiedRole === 'verified') return 'verified';
+  return null;
+}
+
+export interface ServerBadgeOverlay {
+  email?: string;
+  verifiedRole?: 'admin' | 'verified' | null;
+  photoUrl?: string;
+  displayName?: string;
+}
+
+/**
+ * Merges a Firebase profile with a matching email member session or server badge overlay
+ * so badges and uploaded avatars never vanish when switching between Home and Account views.
+ */
+export function mergeUserBadgeAndAvatar<
+  T extends {
+    email: string;
+    photoUrl: string;
+    displayName: string;
+    verifiedRole?: 'admin' | 'verified' | null;
+  },
+>(primary: T, fallbackMember: ServerBadgeOverlay | null | undefined, serverOverlay?: ServerBadgeOverlay | null): T {
+  const primaryEmail = normalizeEmailInput(primary.email);
+  const memberMatches =
+    Boolean(fallbackMember) &&
+    Boolean(primaryEmail) &&
+    normalizeEmailInput(fallbackMember?.email ?? '') === primaryEmail;
+  const overlayMatches =
+    Boolean(serverOverlay) &&
+    (!serverOverlay?.email || normalizeEmailInput(serverOverlay.email) === primaryEmail);
+
+  const matchedOverlay = overlayMatches ? serverOverlay : null;
+  const matchedMember = memberMatches ? fallbackMember : null;
+
+  const mergedRole: 'admin' | 'verified' | null =
+    matchedOverlay && matchedOverlay.verifiedRole !== undefined
+      ? matchedOverlay.verifiedRole
+      : primary.verifiedRole ?? matchedMember?.verifiedRole ?? null;
+
+  const primaryPhoto = primary.photoUrl.trim();
+  const overlayPhoto = (matchedOverlay?.photoUrl ?? '').trim();
+  const memberPhoto = (matchedMember?.photoUrl ?? '').trim();
+
+  // Prefer explicit photo on primary; fall back to matching member/server uploaded avatar
+  const mergedPhoto =
+    primaryPhoto ||
+    (overlayPhoto && isSafeAvatarUrl(overlayPhoto) ? overlayPhoto : '') ||
+    (memberPhoto && isSafeAvatarUrl(memberPhoto) ? memberPhoto : '');
+
+  return {
+    ...primary,
+    photoUrl: mergedPhoto,
+    verifiedRole: mergedRole,
+  };
+}
+
