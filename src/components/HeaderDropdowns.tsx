@@ -188,7 +188,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border text-xs font-extrabold whitespace-nowrap transition-colors sm:h-[40px] sm:w-auto sm:rounded-full sm:pr-3 sm:pl-1.5 ${
           isAdmin
-            ? 'border-[#3B82F6]/70 bg-gradient-to-r from-[#EFF6FF] via-white to-[#FFF0F6] text-[#1E3A8A] shadow-[0_3px_10px_-4px_rgba(29,99,237,0.45)] dark:border-[#3B82F6]/60 dark:from-[#122242] dark:via-[#172033] dark:to-[#281523] dark:text-white'
+            ? 'border-[#3B82F6]/70 bg-gradient-to-r from-[#EFF6FF] via-white to-[#EFF6FF] text-[#1E3A8A] shadow-[0_3px_10px_-4px_rgba(29,99,237,0.45)] dark:border-[#3B82F6]/60 dark:from-[#122242] dark:via-[#172033] dark:to-[#281523] dark:text-white'
             : 'border-[#CBD5E1] bg-white text-[#1E3A8A] shadow-[0_2px_6px_-2px_rgba(15,23,42,0.1)] hover:border-[#93C5FD] hover:bg-[#F8FAFF] dark:border-[#2E344A] dark:bg-[#171A26] dark:text-zinc-100 dark:hover:border-[#3B82F6]/60'
         }`}
       >
@@ -200,7 +200,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
             isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'ring-1 ring-[#BFDBFE] dark:ring-sky-500/40'
           }`}
           fallback={
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-[12px] font-black text-white">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-[12px] font-black text-white">
               {initial}
             </span>
           }
@@ -252,7 +252,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
           className="absolute right-0 mt-2.5 z-50 w-[264px] overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white shadow-[0_22px_52px_-16px_rgba(15,23,42,0.28)] dark:border-[#2B3044] dark:bg-[#171A26] dark:shadow-[0_22px_52px_-16px_rgba(0,0,0,0.72)]"
         >
           {/* User Identity Header */}
-          <div className="flex items-center gap-3 border-b border-[#F1F5F9] bg-gradient-to-br from-[#EFF6FF]/75 via-white to-[#FFF0F6]/70 px-4 py-3.5 dark:border-[#262B3D] dark:from-[#1B253A]/70 dark:via-[#171A26] dark:to-[#291726]/65">
+          <div className="flex items-center gap-3 border-b border-[#F1F5F9] bg-gradient-to-br from-[#EFF6FF]/75 via-white to-[#EFF6FF]/70 px-4 py-3.5 dark:border-[#262B3D] dark:from-[#1B253A]/70 dark:via-[#171A26] dark:to-[#291726]/65">
             <SafeAvatar
               src={user.photoUrl}
               telegramHandle={user.provider === 'telegram' ? user.email : null}
@@ -261,7 +261,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
                 isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'ring-2 ring-white dark:ring-[#2A3046]'
               }`}
               fallback={
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-base font-black text-white shadow-xs">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-base font-black text-white shadow-xs">
                   {initial}
                 </span>
               }
@@ -315,12 +315,12 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
               onClick={() => run(onOpenWalletTopUp)}
               className="flex min-h-[41px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-bold text-[#1D4ED8] transition-colors hover:bg-[#EFF6FF] dark:text-[#60A5FA] dark:hover:bg-[#1E293B]"
             >
-              <Plus className="h-4.5 w-4.5 shrink-0 text-[#D81B68] dark:text-[#FF85B8]" />
+              <Plus className="h-4.5 w-4.5 shrink-0 text-[#0052CC] dark:text-[#60A5FA]" />
               <span>{isKm ? 'ដាក់លុយកាបូប' : 'Add Balance'}</span>
             </button>
 
             <button type="button" role="menuitem" onClick={() => run(onOpenRedeem)} className={menuItemClass}>
-              <Gift className="h-4.5 w-4.5 shrink-0 text-[#D81B68] dark:text-[#FF85B8]" />
+              <Gift className="h-4.5 w-4.5 shrink-0 text-[#0052CC] dark:text-[#60A5FA]" />
               <span>{isKm ? 'ប្តូរកូដកូប៉ុង' : 'Redeem Code'}</span>
             </button>
 

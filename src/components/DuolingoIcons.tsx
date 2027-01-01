@@ -13,12 +13,12 @@ export const IconLuckyWheel: React.FC<IconProps> = ({ className = 'h-5 w-5' }) =
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
     <circle cx="16" cy="17" r="12.5" fill="#E2E8F0" />
     <circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="1.6" />
-    <path d="M16 4 A12 12 0 0 1 28 16 L16 16 Z" fill="#FF4D94" />
+    <path d="M16 4 A12 12 0 0 1 28 16 L16 16 Z" fill="#0066FF" />
     <path d="M28 16 A12 12 0 0 1 16 28 L16 16 Z" fill="#FFD43B" />
     <path d="M16 28 A12 12 0 0 1 4 16 L16 16 Z" fill="#58CC02" />
     <path d="M4 16 A12 12 0 0 1 16 4 L16 16 Z" fill="#38BDF8" />
     <circle cx="16" cy="16" r="4.2" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1.2" />
-    <circle cx="16" cy="16" r="2.2" fill="#FF4D94" />
+    <circle cx="16" cy="16" r="2.2" fill="#0066FF" />
     <path d="M13 2.2 H19 L16 7.5 Z" fill="#FF4B4B" stroke="#FFFFFF" strokeWidth="1" strokeLinejoin="round" />
   </svg>
 );
@@ -49,7 +49,7 @@ export const IconVipCrown: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => 
     <circle cx="16" cy="6.5" r="2.6" fill="#FFEC99" stroke="#E69500" strokeWidth="1.2" />
     <circle cx="3.8" cy="10.5" r="2.2" fill="#FFEC99" stroke="#E69500" strokeWidth="1.2" />
     <circle cx="28.2" cy="10.5" r="2.2" fill="#FFEC99" stroke="#E69500" strokeWidth="1.2" />
-    <circle cx="16" cy="18.2" r="2.3" fill="#FF4D94" />
+    <circle cx="16" cy="18.2" r="2.3" fill="#0066FF" />
     <circle cx="9.8" cy="19" r="1.6" fill="#FFFFFF" opacity="0.9" />
     <circle cx="22.2" cy="19" r="1.6" fill="#FFFFFF" opacity="0.9" />
   </svg>
@@ -60,8 +60,8 @@ export const IconShoppingBag: React.FC<IconProps> = ({ className = 'h-5 w-5' }) 
     <path d="M11 11 V8.5 A5 5 0 0 1 21 8.5 V11" stroke="#FDE047" strokeWidth="3" strokeLinecap="round" fill="none" />
     <rect x="5" y="10" width="22" height="18" rx="5.5" fill="#FFFFFF" />
     <path d="M5 18 H27 V22.5 A5.5 5.5 0 0 1 21.5 28 H10.5 A5.5 5.5 0 0 1 5 22.5 Z" fill="#FCE7F3" />
-    <circle cx="12" cy="14" r="1.8" fill="#FF4D94" />
-    <circle cx="20" cy="14" r="1.8" fill="#FF4D94" />
+    <circle cx="12" cy="14" r="1.8" fill="#0066FF" />
+    <circle cx="20" cy="14" r="1.8" fill="#0066FF" />
     <path d="M16 17.5 L17.3 20.1 L20.2 20.5 L18.1 22.5 L18.6 25.3 L16 24 L13.4 25.3 L13.9 22.5 L11.8 20.5 L14.7 20.1 Z" fill="#FFD43B" />
   </svg>
 );
@@ -70,8 +70,8 @@ export const IconHeartPlump: React.FC<IconProps> = ({ className = 'h-5 w-5' }) =
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
     <path
       d="M16 27.5 C16 27.5 4.5 20.6 4.5 12 C4.5 7.9 7.8 5 11.5 5 C13.8 5 15.2 6.2 16 7.8 C16.8 6.2 18.2 5 20.5 5 C24.2 5 27.5 7.9 27.5 12 C27.5 20.6 16 27.5 16 27.5 Z"
-      fill="#FF4D94"
-      stroke="#E11D6D"
+      fill="#0066FF"
+      stroke="#0052CC"
       strokeWidth="1.2"
       strokeLinejoin="round"
     />
@@ -132,7 +132,7 @@ export const IconTrophyCup: React.FC<IconProps> = ({ className = 'h-5 w-5' }) =>
     <path d="M23 8 H26.5 A3 3 0 0 1 26.5 14 H23" stroke="#F59E0B" strokeWidth="2.4" fill="none" strokeLinecap="round" />
     <path d="M9 6 H23 V14 C23 18.2 19.9 21.2 16 21.2 C12.1 21.2 9 18.2 9 14 Z" fill="#FFD43B" stroke="#E69500" strokeWidth="1.3" />
     <rect x="13.5" y="21" width="5" height="4.2" fill="#F59E0B" />
-    <rect x="10" y="24.5" width="12" height="3.5" rx="1.75" fill="#FF4D94" />
+    <rect x="10" y="24.5" width="12" height="3.5" rx="1.75" fill="#0066FF" />
     <ellipse cx="13" cy="11" rx="1.6" ry="3.2" fill="#FFF3BF" opacity="0.85" />
   </svg>
 );
@@ -153,30 +153,30 @@ export const IconFlashFlame: React.FC<IconProps> = ({ className = 'h-5 w-5' }) =
 export const IconReorderBadge: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => (
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
     <circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#E69500" strokeWidth="1.4" />
-    <path d="M10.5 16 A5.5 5.5 0 1 1 13.8 21" stroke="#FF4D94" strokeWidth="2.8" strokeLinecap="round" fill="none" />
-    <path d="M10 11.8 V16.4 H14.6" stroke="#FF4D94" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M10.5 16 A5.5 5.5 0 1 1 13.8 21" stroke="#0066FF" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+    <path d="M10 11.8 V16.4 H14.6" stroke="#0066FF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </svg>
 );
 
 export const IconPromoRocket: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => (
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
     <circle cx="16" cy="16" r="12" fill="#FFFFFF" opacity="0.95" />
-    <path d="M11 16 H20.5 M16.5 11.5 L21 16 L16.5 20.5" stroke="#FF4D94" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <path d="M11 16 H20.5 M16.5 11.5 L21 16 L16.5 20.5" stroke="#0066FF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </svg>
 );
 
 export const IconHomeCute: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => (
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
-    <path d="M6.5 15 L16 6.5 L25.5 15 V25.5 A2.5 2.5 0 0 1 23 28 H9 A2.5 2.5 0 0 1 6.5 25.5 Z" fill="#FFF0F6" stroke="#FF4D94" strokeWidth="2" strokeLinejoin="round" />
-    <path d="M3.5 16 L16 5 L28.5 16" stroke="#FF4D94" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    <rect x="13" y="19" width="6" height="9" rx="2" fill="#FF4D94" />
+    <path d="M6.5 15 L16 6.5 L25.5 15 V25.5 A2.5 2.5 0 0 1 23 28 H9 A2.5 2.5 0 0 1 6.5 25.5 Z" fill="#EFF6FF" stroke="#0066FF" strokeWidth="2" strokeLinejoin="round" />
+    <path d="M3.5 16 L16 5 L28.5 16" stroke="#0066FF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <rect x="13" y="19" width="6" height="9" rx="2" fill="#0066FF" />
   </svg>
 );
 
 export const IconBagCute: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => (
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
-    <path d="M11 11 V8.5 A5 5 0 0 1 21 8.5 V11" stroke="#E11D6D" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-    <rect x="5.5" y="10" width="21" height="17.5" rx="5" fill="#FF85B8" stroke="#D81B68" strokeWidth="1.6" />
+    <path d="M11 11 V8.5 A5 5 0 0 1 21 8.5 V11" stroke="#0052CC" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <rect x="5.5" y="10" width="21" height="17.5" rx="5" fill="#60A5FA" stroke="#0052CC" strokeWidth="1.6" />
     <circle cx="12" cy="14.5" r="1.5" fill="#FFFFFF" />
     <circle cx="20" cy="14.5" r="1.5" fill="#FFFFFF" />
   </svg>
@@ -192,7 +192,7 @@ export const IconUserCute: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => 
 
 export const IconChatWrite: React.FC<IconProps> = ({ className = 'h-5 w-5' }) => (
   <svg viewBox="0 0 32 32" className={`shrink-0 ${className}`} aria-hidden="true">
-    <path d="M4.5 14.5 C4.5 8.8 9.6 4.5 16 4.5 C22.4 4.5 27.5 8.8 27.5 14.5 C27.5 20.2 22.4 24.5 16 24.5 C14.2 24.5 12.5 24.1 10.9 23.4 L5.5 26.2 L7 21 C5.4 19.2 4.5 16.9 4.5 14.5 Z" fill="#FF4D94" />
+    <path d="M4.5 14.5 C4.5 8.8 9.6 4.5 16 4.5 C22.4 4.5 27.5 8.8 27.5 14.5 C27.5 20.2 22.4 24.5 16 24.5 C14.2 24.5 12.5 24.1 10.9 23.4 L5.5 26.2 L7 21 C5.4 19.2 4.5 16.9 4.5 14.5 Z" fill="#0066FF" />
     <path d="M16 10 V19 M11.5 14.5 H20.5" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" />
   </svg>
 );

@@ -116,7 +116,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
                 <Crown className="h-5 w-5 shrink-0" />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="font-display text-lg font-extrabold leading-tight text-[#2A1121] dark:text-zinc-100">
+                <h2 className="font-display text-lg font-extrabold leading-tight text-[#0F172A] dark:text-zinc-100">
                   {isKm ? 'ពិន្ទុ & កម្រិត VIP' : 'VIP Points & Cashback'}
                 </h2>
                 <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#991B1B] dark:text-amber-300">
@@ -134,10 +134,10 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
 
           {/* Progress toward next tier */}
           <div className="mt-4 space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#5C3147] dark:text-zinc-300">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#334155] dark:text-zinc-300">
               <span>
                 {isKm ? 'ចំណាយសរុប:' : 'Total spent:'}{' '}
-                <strong className="font-display tabular-nums text-[#2A1121] dark:text-white">
+                <strong className="font-display tabular-nums text-[#0F172A] dark:text-white">
                   {formatUsd(vip.totalSpentUsd)}
                 </strong>
               </span>
@@ -157,7 +157,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
                 style={{ width: `${Math.max(4, vip.progressPercent)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[10px] font-bold text-[#7B4D66] dark:text-zinc-400">
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-zinc-400">
               <span>Bronze 1% ($0)</span>
               <span>Silver 2% ($25)</span>
               <span>Gold 3% ($100)</span>
@@ -168,7 +168,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
         {/* Claimable cashback action row */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F59E0B]/45 bg-white/90 p-3.5 dark:border-amber-500/30 dark:bg-[#191522]/95">
           <div>
-            <div className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+            <div className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
               {isKm ? 'ប្រាក់ត្រឡប់អាចបើកបាន' : 'Claimable Cashback'}
             </div>
             <div className="font-display text-2xl font-extrabold tabular-nums text-[#DC2626] dark:text-rose-400">
@@ -210,7 +210,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FACC15] to-[#EF233C] text-white shadow-[0_6px_16px_-6px_rgba(245,158,11,0.55)]">
                 <Users className="h-5 w-5 shrink-0" />
               </span>
-              <h2 className="font-display text-lg font-extrabold leading-tight text-[#2A1121] dark:text-zinc-100">
+              <h2 className="font-display text-lg font-extrabold leading-tight text-[#0F172A] dark:text-zinc-100">
                 {isKm ? 'ណែនាំមិត្តភក្តិ' : 'Invite Friends'}
               </h2>
             </div>
@@ -227,10 +227,10 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
 
           {/* 10-Friend Milestone Progress */}
           <div className="mt-4 space-y-1.5 rounded-2xl border border-[#F59E0B]/40 bg-white/85 p-3 dark:border-amber-500/30 dark:bg-[#191522]/90">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5C3147] dark:text-zinc-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#334155] dark:text-zinc-300">
               <span>
                 {isKm ? 'មិត្តដែលបានណែនាំ:' : 'Friends referred:'}{' '}
-                <strong className="font-display tabular-nums text-[#2A1121] dark:text-white">
+                <strong className="font-display tabular-nums text-[#0F172A] dark:text-white">
                   {referralMilestone.referredCount}
                 </strong>{' '}
                 <span className="text-[11px] text-[#B45309] dark:text-amber-300">
@@ -249,7 +249,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
                 style={{ width: `${Math.max(4, referralMilestone.progressPercent)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[10px] font-bold text-[#7B4D66] dark:text-zinc-400">
+            <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-zinc-400">
               <span>
                 {isKm
                   ? `នៅខ្វះ ${referralMilestone.remainingToNext} នាក់ទៀត ទទួលបាន +$0.50`
@@ -259,7 +259,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
             </div>
           </div>
 
-          <p className="mt-3 text-xs leading-relaxed text-[#6E455C] dark:text-zinc-400">
+          <p className="mt-3 text-xs leading-relaxed text-[#475569] dark:text-zinc-400">
             {isKm
               ? 'ចែករំលែកលីងខាងក្រោមទៅមិត្តភក្តិ។ រាល់ពេលអ្នកណែនាំមិត្តបានគ្រប់ 10 នាក់ អ្នកនឹងទទួលបាន Bonus $0.50 ក្នុង 10 នាក់។'
               : 'Share your invite link below. For every 10 friends who join via your link and purchase, you earn a $0.50 bonus.'}
@@ -277,7 +277,7 @@ export const VipReferralCard: React.FC<VipReferralCardProps> = ({
           )}
 
           <div className="mt-4 rounded-2xl border border-[#F59E0B]/50 bg-white p-2.5 dark:border-amber-500/30 dark:bg-[#191522]">
-            <div className="truncate px-1 font-mono text-xs font-semibold text-[#2A1121] dark:text-zinc-100">
+            <div className="truncate px-1 font-mono text-xs font-semibold text-[#0F172A] dark:text-zinc-100">
               {referralUrl}
             </div>
           </div>

@@ -606,17 +606,17 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
       </div>
 
       {/* Post Picker with thumbnails */}
-      <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+      <div className="rounded-[26px] border border-[#E5E7EB] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#D81B68] dark:bg-[#2B1726] dark:text-[#FF85B8]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0052CC] dark:bg-[#2B1726] dark:text-[#60A5FA]">
               <Megaphone className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#2A1121] dark:text-white">
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A] dark:text-white">
                 {isKm ? 'ជ្រើសផុសដើម្បីបង្កើតមតិ AI & បេះដូង' : 'Pick a Post for AI Comments & Hearts'}
               </h2>
-              <p className="text-xs text-[#6E455C] dark:text-zinc-400">
+              <p className="text-xs text-[#475569] dark:text-zinc-400">
                 {isKm
                   ? 'ចុចលើផុសណាមួយដើម្បីកែបេះដូង ឬឱ្យ AI បង្កើតមតិ 50–400 មិនជាន់គ្នា។'
                   : 'Select any post to adjust hearts or generate 50–400 unique contextual comments.'}
@@ -628,7 +628,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
             <button
               type="button"
               onClick={onOpenAnnouncements}
-              className="btn-glass-top inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#7D1844] dark:text-pink-200"
+              className="btn-glass-top inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#1E3A8A] dark:text-blue-200"
             >
               <Megaphone className="h-3.5 w-3.5" />
               <span>{isKm ? 'ទៅទំព័រផ្សព្វផ្សាយ' : 'Open Feed'}</span>
@@ -637,12 +637,12 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
         </div>
 
         {loadingPosts ? (
-          <div className="mt-5 flex items-center gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
+          <div className="mt-5 flex items-center gap-2 text-xs text-[#64748B] dark:text-zinc-400">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>{isKm ? 'កំពុងទាញអត្ថបទ...' : 'Loading posts...'}</span>
           </div>
         ) : posts.length === 0 ? (
-          <div className="mt-5 rounded-2xl border border-dashed border-[#EAC0D4] p-8 text-center text-xs text-[#7B4D66] dark:border-[#303044] dark:text-zinc-400">
+          <div className="mt-5 rounded-2xl border border-dashed border-[#E2E8F0] p-8 text-center text-xs text-[#64748B] dark:border-[#303044] dark:text-zinc-400">
             {isKm
               ? 'មិនទាន់មានអត្ថបទផុសនៅឡើយទេ។ សូមបង្កើតអត្ថបទដំបូងនៅទំព័រ "ផ្សព្វផ្សាយ"!'
               : 'No announcements found yet. Create your first post in News!'}
@@ -661,8 +661,8 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                   onClick={() => handleSelectPost(post.id)}
                   className={`flex cursor-pointer gap-3 rounded-2xl border p-3 text-left transition-all ${
                     active
-                      ? 'border-[#D81B68] bg-[#FFF0F6] shadow-xs dark:border-[#FF5B9E] dark:bg-[#2B1726]'
-                      : 'border-[#F2DCE6] bg-[#FFFBFD] hover:border-[#E5A9C4] dark:border-[#2A2A3B] dark:bg-[#1B1B27]'
+                      ? 'border-[#0052CC] bg-[#EFF6FF] shadow-xs dark:border-[#FF5B9E] dark:bg-[#2B1726]'
+                      : 'border-[#F2DCE6] bg-[#FFFFFF] hover:border-[#E5A9C4] dark:border-[#2A2A3B] dark:bg-[#1B1B27]'
                   }`}
                 >
                   <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#F0D5E2] bg-[#FAF4F7] dark:border-[#2E2E42] dark:bg-[#13131B]">
@@ -684,14 +684,14 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                       <span className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${tagMeta.badgeClass}`}>
                         {isKm ? tagMeta.labelKm : tagMeta.labelEn}
                       </span>
-                      <span className="truncate text-[10px] text-[#8E6A7D] dark:text-zinc-400">
+                      <span className="truncate text-[10px] text-[#64748B] dark:text-zinc-400">
                         {formatAnnouncementTime(post.createdAtIso, isKm)}
                       </span>
                     </div>
-                    <div className="mt-1 line-clamp-2 text-xs font-extrabold text-[#2A1121] dark:text-white">
+                    <div className="mt-1 line-clamp-2 text-xs font-extrabold text-[#0F172A] dark:text-white">
                       {post.title}
                     </div>
-                    <div className="mt-1.5 flex items-center gap-3 text-[11px] font-bold text-[#6E455C] dark:text-zinc-400">
+                    <div className="mt-1.5 flex items-center gap-3 text-[11px] font-bold text-[#475569] dark:text-zinc-400">
                       <span className="inline-flex items-center gap-1 text-[#E11D48] dark:text-rose-400">
                         <Heart className="h-3 w-3 fill-current" />
                         {formatCompactCount(post.likeCount)}
@@ -712,19 +712,19 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
       {selectedPost && (
         <>
           {/* Heart Counter Booster */}
-          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+          <div className="rounded-[26px] border border-[#E5E7EB] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFF1F2] text-[#E11D48] dark:bg-rose-950/50 dark:text-rose-400">
                   <Heart className="h-5 w-5 fill-current" />
                 </span>
                 <div>
-                  <h3 className="font-display text-base font-extrabold text-[#2A1121] dark:text-white">
+                  <h3 className="font-display text-base font-extrabold text-[#0F172A] dark:text-white">
                     {isKm ? 'បន្ថែម / កំណត់ចំនួនបេះដូងផុស' : 'Adjust Post Hearts'}
                   </h3>
-                  <p className="text-xs text-[#6E455C] dark:text-zinc-400">
+                  <p className="text-xs text-[#475569] dark:text-zinc-400">
                     {isKm ? 'ផុស៖' : 'Post:'}{' '}
-                    <span className="font-bold text-[#2A1121] dark:text-zinc-200">
+                    <span className="font-bold text-[#0F172A] dark:text-zinc-200">
                       {selectedPost.title}
                     </span>
                   </p>
@@ -748,7 +748,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                   type="button"
                   disabled={boostingHearts}
                   onClick={() => void handleSetHearts(selectedPost.likeCount + add)}
-                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-xl border border-[#FBCFE8] bg-[#FFF0F6] px-3.5 text-xs font-extrabold text-[#C9145C] transition-colors hover:bg-[#FFE0ED] disabled:opacity-50 dark:border-pink-500/35 dark:bg-pink-950/40 dark:text-pink-300 dark:hover:bg-pink-950/60"
+                  className="inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-xl border border-[#FBCFE8] bg-[#EFF6FF] px-3.5 text-xs font-extrabold text-[#0052CC] transition-colors hover:bg-[#FFE0ED] disabled:opacity-50 dark:border-blue-500/35 dark:bg-pink-950/40 dark:text-blue-300 dark:hover:bg-pink-950/60"
                 >
                   <Heart className="h-3.5 w-3.5 fill-current" />
                   <span>+{formatCompactCount(add)}</span>
@@ -773,7 +773,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                 value={customHeartTarget}
                 onChange={(e) => setCustomHeartTarget(e.target.value)}
                 placeholder={isKm ? 'កំណត់លេខបេះដូងផ្ទាល់ (ឧ. 12500)' : 'Exact heart count (e.g. 12500)'}
-                className="min-h-[42px] w-full max-w-xs rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 text-sm font-bold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:outline-none dark:border-[#303044] dark:bg-[#1C1C28] dark:text-white"
+                className="min-h-[42px] w-full max-w-xs rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-sm font-bold tabular-nums text-[#0F172A] focus:border-[#0052CC] focus:outline-none dark:border-[#303044] dark:bg-[#1C1C28] dark:text-white"
               />
               <button
                 type="submit"
@@ -794,16 +794,16 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
           <div className="rounded-[26px] border border-[#DDD6FE] bg-white p-5 sm:p-6 dark:border-violet-500/35 dark:bg-[#15151E]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#D81B68] text-white shadow-sm">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7C3AED] to-[#0052CC] text-white shadow-sm">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <div>
-                  <h3 className="font-display text-base font-extrabold text-[#2A1121] dark:text-white">
+                  <h3 className="font-display text-base font-extrabold text-[#0F172A] dark:text-white">
                     {isKm
                       ? 'AI បង្កើតមតិកំប្លែង & ផ្ទាល់ខ្លួន (មិនជាន់គ្នា)'
                       : 'AI Contextual Comment Generator'}
                   </h3>
-                  <p className="text-xs text-[#6E455C] dark:text-zinc-400">
+                  <p className="text-xs text-[#475569] dark:text-zinc-400">
                     {isKm
                       ? 'អានអត្ថបទ និងរូបភាព/វីដេអូផុសផ្ទាល់ · ឈ្មោះ & រូបប្រូហ្វាល់ចម្រុះ · 50–400 មតិ'
                       : 'Reads post text & media · Unique avatars & names · 50–400 varied comments'}
@@ -814,7 +814,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
               <button
                 type="button"
                 onClick={handleAddManualDraft}
-                className="btn-glass-top inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#5C3147] dark:text-zinc-200"
+                className="btn-glass-top inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#334155] dark:text-zinc-200"
               >
                 <span>+ {isKm ? 'បន្ថែមមតិផ្ទាល់ខ្លួន' : 'Add manual'}</span>
               </button>
@@ -823,7 +823,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
             {/* Vibe selector */}
             <div className="mt-4 space-y-3">
               <div>
-                <div className="mb-1.5 text-[11px] font-bold text-[#6E455C] dark:text-zinc-400">
+                <div className="mb-1.5 text-[11px] font-bold text-[#475569] dark:text-zinc-400">
                   {isKm ? 'ស្ទីលមតិយោបល់' : 'Comment Vibe'}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -850,7 +850,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
 
               {/* Language selector */}
               <div>
-                <div className="mb-1.5 text-[11px] font-bold text-[#6E455C] dark:text-zinc-400">
+                <div className="mb-1.5 text-[11px] font-bold text-[#475569] dark:text-zinc-400">
                   {isKm ? 'ភាសាអ្នកខមមិន' : 'Languages'}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -863,8 +863,8 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                         onClick={() => setLanguage(opt.id)}
                         className={`cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                           active
-                            ? 'border-[#D81B68] bg-[#D81B68] text-white'
-                            : 'border-[#EBD2DE] bg-[#FFFBFD] text-[#5C3147] hover:border-[#D81B68]/50 dark:border-[#2E2E42] dark:bg-[#1C1C28] dark:text-zinc-300'
+                            ? 'border-[#0052CC] bg-[#0052CC] text-white'
+                            : 'border-[#EBD2DE] bg-[#FFFFFF] text-[#334155] hover:border-[#0052CC]/50 dark:border-[#2E2E42] dark:bg-[#1C1C28] dark:text-zinc-300'
                         }`}
                       >
                         {isKm ? opt.km : opt.en}
@@ -876,7 +876,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
 
               {/* Large Quantity selector (10..400) */}
               <div>
-                <div className="mb-1.5 text-[11px] font-bold text-[#6E455C] dark:text-zinc-400">
+                <div className="mb-1.5 text-[11px] font-bold text-[#475569] dark:text-zinc-400">
                   {isKm ? 'ចំនួនមតិដែលចង់ឱ្យ AI បង្កើត (រហូតដល់ 400)' : 'Number of AI Comments (up to 400)'}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -887,8 +887,8 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                       onClick={() => setTargetCount(qty)}
                       className={`min-h-[36px] cursor-pointer rounded-xl border px-3 font-display text-xs font-extrabold transition-colors ${
                         targetCount === qty
-                          ? 'border-[#D81B68] bg-[#FFF0F6] text-[#C9145C] dark:border-[#FF5B9E] dark:bg-[#2B1726] dark:text-[#FF85B8]'
-                          : 'border-[#EBD2DE] bg-white text-[#5C3147] dark:border-[#2E2E42] dark:bg-[#1C1C28] dark:text-zinc-300'
+                          ? 'border-[#0052CC] bg-[#EFF6FF] text-[#0052CC] dark:border-[#FF5B9E] dark:bg-[#2B1726] dark:text-[#60A5FA]'
+                          : 'border-[#EBD2DE] bg-white text-[#334155] dark:border-[#2E2E42] dark:bg-[#1C1C28] dark:text-zinc-300'
                       }`}
                     >
                       {qty}
@@ -904,7 +904,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                       setTargetCount(Math.max(1, Math.min(400, Number.isNaN(val) ? 10 : val)));
                     }}
                     aria-label="Custom AI comment count"
-                    className="min-h-[36px] w-20 rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-2.5 text-center text-xs font-extrabold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:outline-none dark:border-[#303044] dark:bg-[#1C1C28] dark:text-white"
+                    className="min-h-[36px] w-20 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 text-center text-xs font-extrabold tabular-nums text-[#0F172A] focus:border-[#0052CC] focus:outline-none dark:border-[#303044] dark:bg-[#1C1C28] dark:text-white"
                   />
                 </div>
               </div>
@@ -917,7 +917,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                   type="button"
                   data-testid="ai-generate-comments-btn"
                   onClick={() => void handleGenerateWithAi()}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#B81674] to-[#D81B68] px-6 text-xs font-extrabold text-white shadow-md transition-transform active:scale-[0.98]"
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#B81674] to-[#0052CC] px-6 text-xs font-extrabold text-white shadow-md transition-transform active:scale-[0.98]"
                 >
                   <Sparkles className="h-4 w-4" />
                   <span>
@@ -991,9 +991,9 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
             {/* Summary & Publish bar */}
             {drafts.length > 0 && (
               <>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2DCE6] bg-[#FFF8FB] px-4 py-3 dark:border-[#2E2E42] dark:bg-[#1C1C28]">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F2DCE6] bg-[#F8FAFC] px-4 py-3 dark:border-[#2E2E42] dark:bg-[#1C1C28]">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#4A263A] dark:text-zinc-200">
-                    <span className="font-display text-sm font-black text-[#D81B68] dark:text-[#FF85B8]">
+                    <span className="font-display text-sm font-black text-[#0052CC] dark:text-[#60A5FA]">
                       {drafts.length} {isKm ? 'មតិត្រៀមបង្ហោះ' : 'drafts ready'}
                     </span>
                     <span className="rounded-md bg-white px-2 py-0.5 text-[10px] dark:bg-[#14141D]">
@@ -1039,7 +1039,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                   {displayedDrafts.map((d, idx) => (
                     <div
                       key={d.id}
-                      className="flex flex-col gap-2.5 rounded-2xl border border-[#F2DCE6] bg-[#FFFBFD] p-3 sm:flex-row sm:items-start dark:border-[#2A2A3B] dark:bg-[#1C1C28]"
+                      className="flex flex-col gap-2.5 rounded-2xl border border-[#F2DCE6] bg-[#FFFFFF] p-3 sm:flex-row sm:items-start dark:border-[#2A2A3B] dark:bg-[#1C1C28]"
                     >
                       <button
                         type="button"
@@ -1050,9 +1050,9 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                         <SafeAvatar
                           src={d.authorPhotoUrl}
                           alt={d.authorName}
-                          className="h-10 w-10 rounded-full object-cover ring-2 ring-[#EAC0D4] dark:ring-white/15"
+                          className="h-10 w-10 rounded-full object-cover ring-2 ring-[#E2E8F0] dark:ring-white/15"
                           fallback={
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FFF0F6] text-xs font-black text-[#C9145C]">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EFF6FF] text-xs font-black text-[#0052CC]">
                               {idx + 1}
                             </div>
                           }
@@ -1067,7 +1067,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                             value={d.authorName}
                             onChange={(e) => handleUpdateDraft(d.id, { authorName: e.target.value })}
                             placeholder={isKm ? 'ឈ្មោះអ្នកខមមិន' : 'Display name'}
-                            className="min-h-[34px] min-w-[140px] flex-1 rounded-xl border border-[#EBC7D9] bg-white px-3 text-xs font-bold text-[#2A1121] focus:border-[#D81B68] focus:outline-none dark:border-[#303044] dark:bg-[#14141D] dark:text-white"
+                            className="min-h-[34px] min-w-[140px] flex-1 rounded-xl border border-[#EBC7D9] bg-white px-3 text-xs font-bold text-[#0F172A] focus:border-[#0052CC] focus:outline-none dark:border-[#303044] dark:bg-[#14141D] dark:text-white"
                           />
                           <span className="rounded-md bg-[#F5F3FF] px-2 py-1 text-[10px] font-bold text-[#6D28D9] dark:bg-violet-950/50 dark:text-violet-300">
                             {d.language === 'km' ? 'KM' : 'EN'} · {d.tone}
@@ -1085,7 +1085,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                                 })
                               }
                               aria-label="Initial comment likes"
-                              className="w-12 bg-transparent text-xs font-bold tabular-nums text-[#2A1121] focus:outline-none dark:text-white"
+                              className="w-12 bg-transparent text-xs font-bold tabular-nums text-[#0F172A] focus:outline-none dark:text-white"
                             />
                           </div>
                           <button
@@ -1106,7 +1106,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                           placeholder={
                             isKm ? 'សរសេរ ឬកែសារមតិយោបល់នៅទីនេះ...' : 'Write or edit comment text...'
                           }
-                          className="w-full rounded-xl border border-[#EBC7D9] bg-white px-3 py-2 text-xs leading-relaxed text-[#2A1121] focus:border-[#D81B68] focus:outline-none dark:border-[#303044] dark:bg-[#14141D] dark:text-zinc-100"
+                          className="w-full rounded-xl border border-[#EBC7D9] bg-white px-3 py-2 text-xs leading-relaxed text-[#0F172A] focus:border-[#0052CC] focus:outline-none dark:border-[#303044] dark:bg-[#14141D] dark:text-zinc-100"
                         />
                       </div>
                     </div>
@@ -1118,7 +1118,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAllDrafts((prev) => !prev)}
-                      className="cursor-pointer rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 py-2 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFF0F6] dark:border-[#303044] dark:bg-[#1C1C28] dark:text-[#FF85B8]"
+                      className="cursor-pointer rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs font-extrabold text-[#0052CC] hover:bg-[#EFF6FF] dark:border-[#303044] dark:bg-[#1C1C28] dark:text-[#60A5FA]"
                     >
                       {showAllDrafts
                         ? isKm ? 'បង្រួមបង្ហាញតែ 25 មតិដំបូង' : 'Show first 25 only'
@@ -1133,9 +1133,9 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
           </div>
 
           {/* Existing Comments Management */}
-          <div className="rounded-[26px] border border-[#F3C4D8] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+          <div className="rounded-[26px] border border-[#E5E7EB] bg-white p-5 sm:p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#2A1121] dark:text-white">
+              <h3 className="font-display text-base font-extrabold text-[#0F172A] dark:text-white">
                 {isKm
                   ? `មតិដែលមានស្រាប់ (${selectedPost.commentCount} · កំពុងបង្ហាញ ${existingComments.length})`
                   : `Existing Comments (${selectedPost.commentCount} total · showing ${existingComments.length})`}
@@ -1163,12 +1163,12 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
             </div>
 
             {commentsLoading ? (
-              <div className="mt-4 flex items-center gap-2 text-xs text-[#7B4D66] dark:text-zinc-400">
+              <div className="mt-4 flex items-center gap-2 text-xs text-[#64748B] dark:text-zinc-400">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>{isKm ? 'កំពុងទាញ...' : 'Loading...'}</span>
               </div>
             ) : existingComments.length === 0 ? (
-              <p className="mt-3 rounded-2xl border border-dashed border-[#EAC0D4] py-6 text-center text-xs text-[#7B4D66] dark:border-[#303044] dark:text-zinc-400">
+              <p className="mt-3 rounded-2xl border border-dashed border-[#E2E8F0] py-6 text-center text-xs text-[#64748B] dark:border-[#303044] dark:text-zinc-400">
                 {isKm ? 'មិនទាន់មានមតិលើអត្ថបទនេះទេ។' : 'No comments on this post yet.'}
               </p>
             ) : (
@@ -1176,22 +1176,22 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                 {existingComments.slice(0, 60).map((cmt) => (
                   <div
                     key={cmt.id}
-                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F2DCE6] bg-[#FFFBFD] p-3 dark:border-[#2A2A3B] dark:bg-[#1C1C28]"
+                    className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F2DCE6] bg-[#FFFFFF] p-3 dark:border-[#2A2A3B] dark:bg-[#1C1C28]"
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-2.5">
                       <SafeAvatar
                         src={cmt.authorPhotoUrl}
                         alt={cmt.authorName}
-                        className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[#EAC0D4]"
+                        className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[#E2E8F0]"
                         fallback={
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[10px] font-black text-[#C9145C]">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[10px] font-black text-[#0052CC]">
                             {cmt.authorName.slice(0, 1).toUpperCase()}
                           </div>
                         }
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="font-extrabold text-[#2A1121] dark:text-white">
+                          <span className="font-extrabold text-[#0F172A] dark:text-white">
                             {cmt.authorName}
                           </span>
                           {cmt.isSample && (
@@ -1199,7 +1199,7 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                               AI
                             </span>
                           )}
-                          <span className="text-[10px] text-[#8E6A7D] dark:text-zinc-400">
+                          <span className="text-[10px] text-[#64748B] dark:text-zinc-400">
                             {formatAnnouncementTime(cmt.createdAtIso, isKm)}
                           </span>
                         </div>
@@ -1217,14 +1217,14 @@ export const AdminEngagementTool: React.FC<AdminEngagementToolProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleBoostCommentHearts(cmt, 25)}
-                        className="cursor-pointer rounded-lg border border-[#FBCFE8] bg-white px-2 py-1 text-[10px] font-extrabold text-[#C9145C] hover:bg-[#FFF0F6] dark:border-pink-500/35 dark:bg-[#14141D] dark:text-pink-300"
+                        className="cursor-pointer rounded-lg border border-[#FBCFE8] bg-white px-2 py-1 text-[10px] font-extrabold text-[#0052CC] hover:bg-[#EFF6FF] dark:border-blue-500/35 dark:bg-[#14141D] dark:text-blue-300"
                       >
                         +25
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleBoostCommentHearts(cmt, 100)}
-                        className="cursor-pointer rounded-lg border border-[#FBCFE8] bg-white px-2 py-1 text-[10px] font-extrabold text-[#C9145C] hover:bg-[#FFF0F6] dark:border-pink-500/35 dark:bg-[#14141D] dark:text-pink-300"
+                        className="cursor-pointer rounded-lg border border-[#FBCFE8] bg-white px-2 py-1 text-[10px] font-extrabold text-[#0052CC] hover:bg-[#EFF6FF] dark:border-blue-500/35 dark:bg-[#14141D] dark:text-blue-300"
                       >
                         +100
                       </button>

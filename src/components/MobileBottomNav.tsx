@@ -41,7 +41,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={onHome}
           className={`flex min-h-[46px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border px-0.5 text-[9.5px] font-extrabold transition-[transform,background-color,color] duration-150 active:scale-95 ${
             activeView === 'store'
-              ? 'border-[#FF85B8] bg-[#FFF0F6] text-[#D81B68] dark:border-[#FF4D94] dark:bg-[#2A1522] dark:text-[#FF85B8]'
+              ? 'border-[#60A5FA] bg-[#EFF6FF] text-[#0052CC] dark:border-[#0066FF] dark:bg-[#111C2D] dark:text-[#60A5FA]'
               : 'border-transparent text-[#6B6B6B] dark:text-zinc-400'
           }`}
         >
@@ -55,11 +55,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={onOpenAnnouncements}
           className={`flex min-h-[46px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border px-0.5 text-[9.5px] font-extrabold transition-[transform,background-color,color] duration-150 active:scale-95 ${
             activeView === 'announcements'
-              ? 'border-[#FF85B8] bg-[#FFF0F6] text-[#D81B68] dark:border-[#FF4D94] dark:bg-[#2A1522] dark:text-[#FF85B8]'
+              ? 'border-[#60A5FA] bg-[#EFF6FF] text-[#0052CC] dark:border-[#0066FF] dark:bg-[#111C2D] dark:text-[#60A5FA]'
               : 'border-transparent text-[#6B6B6B] dark:text-zinc-400'
           }`}
         >
-          <Megaphone className="h-[19px] w-[19px] text-[#D81B68] dark:text-[#FF85B8]" />
+          <Megaphone className="h-[19px] w-[19px] text-[#0052CC] dark:text-[#60A5FA]" />
           <span className="max-w-full truncate leading-tight">{isKm ? 'ព័ត៌មាន' : 'News'}</span>
         </button>
 

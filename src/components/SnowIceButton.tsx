@@ -47,7 +47,7 @@ export const SnowIceButton: React.FC<SnowIceButtonProps> = ({
       ? 'bg-gradient-to-r from-[#E11D48] to-[#BE123C] text-white border border-[#BE123C]/20 shadow-sm hover:brightness-105'
       : tone === 'blue'
         ? 'bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white border border-[#0369A1]/20 shadow-sm hover:brightness-105'
-        : 'bg-white text-[#7D1844] border border-[#EAC0D4] shadow-xs hover:bg-[#FFF5F9] hover:border-[#D81B68] dark:bg-[#191922] dark:text-zinc-100 dark:border-white/15 dark:hover:border-pink-400/50 dark:hover:bg-[#232330]';
+        : 'bg-white text-[#1E3A8A] border border-[#E2E8F0] shadow-xs hover:bg-[#F8FAFC] hover:border-[#0052CC] dark:bg-[#191922] dark:text-zinc-100 dark:border-white/15 dark:hover:border-pink-400/50 dark:hover:bg-[#232330]';
 
   const sharedClass = `relative inline-flex cursor-pointer items-center justify-center gap-1.5 font-display font-bold whitespace-nowrap select-none transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 ${toneClass} ${sizeClass} ${className}`;
 

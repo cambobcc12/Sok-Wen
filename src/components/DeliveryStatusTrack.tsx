@@ -27,19 +27,19 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
     ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300'
     : isChecking
       ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-300'
-      : 'border-[#F3C8DB] bg-[#FFF2F7] text-[#9B134C] dark:border-pink-500/40 dark:bg-pink-950/40 dark:text-pink-300';
+      : 'border-[#F3C8DB] bg-[#F1F5F9] text-[#1E40AF] dark:border-blue-500/40 dark:bg-pink-950/40 dark:text-blue-300';
 
   const fillClass = isCompleted
     ? 'bg-gradient-to-r from-[#10B981] to-[#059669]'
     : isChecking
       ? 'bg-gradient-to-r from-[#F59E0B] to-[#D97706]'
-      : 'bg-gradient-to-r from-[#F472B6] to-[#D81B68]';
+      : 'bg-gradient-to-r from-[#3B82F6] to-[#0052CC]';
 
   const truckBadgeClass = isCompleted
     ? 'border-[#10B981] bg-[#059669] text-white'
     : isChecking
       ? 'border-[#F59E0B] bg-[#D97706] text-white animate-pulse'
-      : 'border-[#D81B68] bg-[#D81B68] text-white';
+      : 'border-[#0052CC] bg-[#0052CC] text-white';
 
   const steps = [
     {
@@ -68,7 +68,7 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[11px] font-bold text-[#5C3147] dark:text-zinc-300">
+        <span className="text-[11px] font-bold text-[#334155] dark:text-zinc-300">
           {isKm ? 'ស្ថានភាពដឹកជញ្ជូន' : 'Delivery Status'}
         </span>
         <span
@@ -114,7 +114,7 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
                       ? 'bg-[#059669]'
                       : isChecking
                         ? 'bg-[#D97706]'
-                        : 'bg-[#D81B68]'
+                        : 'bg-[#0052CC]'
                     : 'bg-[#E9C6D6] dark:bg-zinc-700'
                 }`}
               />
@@ -155,7 +155,7 @@ export const DeliveryStatusTrack: React.FC<DeliveryStatusTrackProps> = ({
                     ? 'text-[#047857] dark:text-emerald-400'
                     : isChecking
                       ? 'text-[#B45309] dark:text-amber-300'
-                      : 'text-[#9B134C] dark:text-pink-400'
+                      : 'text-[#1E40AF] dark:text-blue-400'
                   : 'text-[#9B7287] dark:text-zinc-500'
               }`}
             >

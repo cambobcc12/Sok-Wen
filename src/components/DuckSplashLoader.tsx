@@ -17,7 +17,7 @@ export const DuckSplashLoader: React.FC<DuckSplashLoaderProps> = ({ visible, isK
       aria-live="polite"
       aria-hidden={!visible}
       data-testid="duck-splash-loader"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#F4FAFF] via-[#FFF4F8] to-[#EEF7FF] transition-opacity duration-500 ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#F4FAFF] via-[#F8FAFC] to-[#EEF7FF] transition-opacity duration-500 ${
         visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >

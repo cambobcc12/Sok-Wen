@@ -176,7 +176,7 @@ export const ProAppIcePackageList: React.FC<ProAppIcePackageListProps> = ({
                       </span>
                     )}
                     {pkg.popular && (
-                      <span className="inline-flex items-center rounded-[4px] bg-[#D81B68] px-1.5 py-[2px] text-[9px] font-bold leading-none text-white sm:text-[9.5px]">
+                      <span className="inline-flex items-center rounded-[4px] bg-[#0052CC] px-1.5 py-[2px] text-[9px] font-bold leading-none text-white sm:text-[9.5px]">
                         {isKm ? 'ពេញនិយម' : 'HOT'}
                       </span>
                     )}

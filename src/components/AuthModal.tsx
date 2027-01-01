@@ -1082,7 +1082,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     'min-h-[46px] w-full rounded-xl border border-slate-200 bg-slate-50/80 px-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-[#30364B] dark:bg-[#171A26] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#1B2030]';
 
   const primaryBtnClass =
-    'flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#D81B68] px-5 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(29,99,237,0.65)] transition-all hover:brightness-105 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D63ED] disabled:opacity-55';
+    'flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#0052CC] px-5 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(29,99,237,0.65)] transition-all hover:brightness-105 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D63ED] disabled:opacity-55';
 
   const headingText = setupMode
     ? isKm
@@ -1140,14 +1140,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* ── SHARED PROFILE SETUP STEP ───────────────────────────────────── */}
         {setupMode && pendingSession ? (
           <form onSubmit={handleCompleteProfile} className="mt-5 space-y-4" data-testid="auth-profile-setup-form">
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#DBEAFE] bg-gradient-to-br from-[#EFF6FF]/90 via-white to-[#FFF0F6]/80 p-4 dark:border-[#29354F] dark:from-[#1A243A] dark:via-[#171A26] dark:to-[#291726]">
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-[#DBEAFE] bg-gradient-to-br from-[#EFF6FF]/90 via-white to-[#EFF6FF]/80 p-4 dark:border-[#29354F] dark:from-[#1A243A] dark:via-[#171A26] dark:to-[#291726]">
               <div className="relative">
                 <SafeAvatar
                   src={setupPhotoUrl}
                   alt={setupName || 'Member'}
                   className="h-20 w-20 rounded-full object-cover ring-3 ring-white shadow-md dark:ring-[#262B3D]"
                   fallback={
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#D81B68] text-white shadow-md">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-white shadow-md">
                       <User className="h-9 w-9" />
                     </div>
                   }
@@ -1350,7 +1350,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {emailIsAdmin && (
                       <div
                         data-testid="auth-admin-recognized-card"
-                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF0F6] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
+                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#EFF6FF] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
                       >
                         <div className="flex flex-wrap items-center gap-1.5">
                           <VerifiedBadge tone="blue" className="h-4.5 w-4.5" title="Verified Owner" />
@@ -1409,7 +1409,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         {isKm ? 'បង្កើតលេខសម្ងាត់ (យ៉ាងតិច 6 តួ) *' : 'Create Password (min 6 chars) *'}
                       </label>
                       <div className="relative">
-                        <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#D81B68] dark:text-[#FF85B8]" />
+                        <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#0052CC] dark:text-[#60A5FA]" />
                         <input
                           id="auth-reg-pw"
                           data-testid="auth-reg-password"
@@ -1440,7 +1440,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         {isKm ? 'បញ្ជាក់លេខសម្ងាត់ម្តងទៀត *' : 'Confirm Password *'}
                       </label>
                       <div className="relative">
-                        <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#D81B68] dark:text-[#FF85B8]" />
+                        <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#0052CC] dark:text-[#60A5FA]" />
                         <input
                           id="auth-reg-pw2"
                           data-testid="auth-reg-confirm-password"
@@ -1475,7 +1475,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     {emailIsAdmin && (
                       <div
                         data-testid="auth-admin-recognized-card"
-                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF0F6] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
+                        className="space-y-2.5 rounded-2xl border border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-white to-[#EFF6FF] p-3.5 dark:border-[#3B82F6]/40 dark:from-[#12203A] dark:via-[#171A26] dark:to-[#281523]"
                       >
                         <div className="flex flex-wrap items-center gap-1.5">
                           <VerifiedBadge tone="blue" className="h-4.5 w-4.5" title="Verified Owner" />
@@ -2028,7 +2028,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     )}
 
                     <div className="relative">
-                      <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#D81B68]" />
+                      <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#0052CC]" />
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={tgPassword}

@@ -148,7 +148,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
           onClick={onOpenProfile}
           className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-xs font-bold text-[#1E3A8A] transition-colors hover:border-[#93C5FD] hover:bg-[#EFF6FF] dark:border-[#2E344A] dark:bg-[#171A26] dark:text-[#93C5FD]"
         >
-          <Wallet className="h-4 w-4 text-[#D81B68] dark:text-[#FF85B8]" />
+          <Wallet className="h-4 w-4 text-[#0052CC] dark:text-[#60A5FA]" />
           <span>{isKm ? 'ទៅកាន់គណនី' : 'My Account'}</span>
         </button>
       </div>
@@ -158,7 +158,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
         {/* LEFT COLUMN (7 cols): Balance Banner + Step 1 Amount + Step 2 Method */}
         <div className="space-y-5 lg:col-span-7">
           {/* Signature Dual-Tone Balance Card (Royal Sapphire → Sakura Rose sheen) */}
-          <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F3EC7] via-[#1D63ED] to-[#D81B68] p-6 text-white shadow-[0_20px_46px_-18px_rgba(29,78,216,0.52)] sm:p-7">
+          <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F3EC7] via-[#1D63ED] to-[#0052CC] p-6 text-white shadow-[0_20px_46px_-18px_rgba(29,78,216,0.52)] sm:p-7">
             {/* Subtle geometric diagonal sheen */}
             <div
               aria-hidden="true"
@@ -166,7 +166,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-[#FF7EB6]/24 blur-2xl"
+              className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-[#60A5FA]/24 blur-2xl"
             />
 
             <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -238,7 +238,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                       isLastOdd ? 'col-span-2 sm:col-span-1' : ''
                     } ${
                       active
-                        ? 'border-[#1D63ED] bg-gradient-to-b from-[#EFF6FF] to-[#FFF0F6] shadow-[0_8px_20px_-10px_rgba(29,99,237,0.45)] ring-1 ring-[#1D63ED]/25 dark:border-[#3B82F6] dark:from-[#162544] dark:to-[#291726]'
+                        ? 'border-[#1D63ED] bg-gradient-to-b from-[#EFF6FF] to-[#EFF6FF] shadow-[0_8px_20px_-10px_rgba(29,99,237,0.45)] ring-1 ring-[#1D63ED]/25 dark:border-[#3B82F6] dark:from-[#162544] dark:to-[#291726]'
                         : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#93C5FD] hover:bg-white dark:border-[#2A3044] dark:bg-[#1B1F2D] dark:hover:border-[#3B82F6]/60'
                     }`}
                   >
@@ -246,7 +246,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                       <span
                         className={`mb-1 rounded-md px-1.5 py-0.5 text-[9.5px] font-extrabold leading-none ${
                           active
-                            ? 'bg-[#D81B68] text-white'
+                            ? 'bg-[#0052CC] text-white'
                             : tier.amountUsd >= 50
                               ? 'bg-[#1D63ED] text-white'
                               : 'bg-[#DBEAFE] text-[#1D4ED8] dark:bg-[#1E2E4F] dark:text-[#93C5FD]'
@@ -317,7 +317,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
           {/* Step 2: Payment Method */}
           <div className="rounded-[24px] border border-[#E2E8F0] bg-white p-5 shadow-[0_10px_30px_-20px_rgba(15,23,42,0.16)] sm:p-6 dark:border-[#262B3D] dark:bg-[#151822]">
             <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#D81B68] font-display text-xs font-black text-white shadow-xs">
+              <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] font-display text-xs font-black text-white shadow-xs">
                 2
               </span>
               <h2 className="font-display text-base font-extrabold text-[#1E3A8A] sm:text-lg dark:text-white">
@@ -395,7 +395,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
               </div>
               <div className="flex items-center justify-between text-[#1D4ED8] dark:text-[#60A5FA]">
                 <span className="flex items-center gap-1 font-semibold">
-                  <Sparkles className="h-3.5 w-3.5 text-[#D81B68] dark:text-[#FF85B8]" />
+                  <Sparkles className="h-3.5 w-3.5 text-[#0052CC] dark:text-[#60A5FA]" />
                   {isKm ? 'ទទួលបានក្នុងកាបូប' : 'Credited to wallet'}
                 </span>
                 <span className="font-display font-bold tabular-nums">
@@ -427,7 +427,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                 setDepositRefId(`WAL-${Date.now()}-${Math.floor(Math.random() * 900 + 100)}`);
                 setQrOpen(true);
               }}
-              className="mt-5 flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#D81B68] px-5 font-display text-sm font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(29,78,216,0.62)] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-55"
+              className="mt-5 flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1D63ED] via-[#2563EB] to-[#0052CC] px-5 font-display text-sm font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(29,78,216,0.62)] transition-all hover:brightness-105 active:scale-[0.99] disabled:opacity-55"
             >
               <Wallet className="h-4.5 w-4.5" />
               <span>
@@ -470,7 +470,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isDeposit
                               ? 'bg-[#DCFCE7] text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : 'bg-[#FFE4F0] text-[#D81B68] dark:bg-pink-950/60 dark:text-pink-300'
+                              : 'bg-[#FFE4F0] text-[#0052CC] dark:bg-pink-950/60 dark:text-blue-300'
                           }`}
                         >
                           {isDeposit ? (
@@ -492,7 +492,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                         className={`shrink-0 font-display text-xs font-extrabold tabular-nums ${
                           isDeposit
                             ? 'text-[#059669] dark:text-emerald-300'
-                            : 'text-[#D81B68] dark:text-pink-300'
+                            : 'text-[#0052CC] dark:text-blue-300'
                         }`}
                       >
                         {isDeposit ? '+' : '-'}

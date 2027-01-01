@@ -54,11 +54,11 @@ export const FlashSaleCountdown: React.FC<FlashSaleCountdownProps> = ({
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {hours}
         </span>
-        <span className="text-[#9B134C] dark:text-[#FF85B8]">:</span>
+        <span className="text-[#1E40AF] dark:text-[#60A5FA]">:</span>
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {minutes}
         </span>
-        <span className="text-[#9B134C] dark:text-[#FF85B8]">:</span>
+        <span className="text-[#1E40AF] dark:text-[#60A5FA]">:</span>
         <span className="flash-countdown-tile min-w-[24px] rounded-md px-1.5 py-0.5 text-center">
           {seconds}
         </span>

@@ -149,17 +149,17 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
   };
 
   return (
-    <div className="mt-5 rounded-2xl border border-[#EAC0D4] bg-[#FFF8FB] p-4 sm:p-5">
+    <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#141418] text-white">
             <Landmark className="h-4.5 w-4.5" />
           </div>
           <div>
-            <h3 className="font-display text-sm font-extrabold text-[#2A1121]">
+            <h3 className="font-display text-sm font-extrabold text-[#0F172A]">
               {isKm ? 'គ្រប់គ្រងរូបឡូហ្គោធនាគារពិត (ផ្នែកខាងក្រោម)' : 'Real Bank Logos (Footer Strip)'}
             </h3>
-            <p className="mt-0.5 text-xs text-[#6E455C]">
+            <p className="mt-0.5 text-xs text-[#475569]">
               {isKm
                 ? 'ផ្ទុកឡើងរូបឡូហ្គោពិត (PNG/JPG/WebP) ឬបិទភ្ជាប់ Link https:// សម្រាប់ធនាគារនីមួយៗ រួចចុច «រក្សាទុកការកំណត់» ខាងក្រោម។'
                 : 'Upload real logo images (PNG/JPG/WebP) or paste https:// URLs for each bank, then click Save Site Settings below.'}
@@ -179,7 +179,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
           <button
             type="button"
             onClick={handleResetBanks}
-            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#EAC0D4] bg-white px-3 text-[11px] font-bold text-[#7D1844] hover:bg-[#FFF0F6]"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-[11px] font-bold text-[#1E3A8A] hover:bg-[#EFF6FF]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{isKm ? 'ស្តារដើម' : 'Reset'}</span>
@@ -206,7 +206,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
           <div
             key={bank.id}
             className={`rounded-2xl border bg-white p-3 transition-opacity ${
-              bank.active !== false ? 'border-[#EAC0D4]' : 'border-zinc-200 opacity-60'
+              bank.active !== false ? 'border-[#E2E8F0]' : 'border-zinc-200 opacity-60'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -219,7 +219,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
                   type="button"
                   onClick={() => updateItem(bank.id, { active: bank.active === false })}
                   title={bank.active !== false ? (isKm ? 'លាក់' : 'Hide') : (isKm ? 'បង្ហាញ' : 'Show')}
-                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#EAC0D4] bg-white text-[#5C3147] hover:bg-[#FFF0F6]"
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#EFF6FF]"
                 >
                   {bank.active !== false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
                 </button>
@@ -240,11 +240,11 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
                 value={bank.name}
                 onChange={(e) => updateItem(bank.id, { name: e.target.value })}
                 placeholder={isKm ? 'ឈ្មោះធនាគារ' : 'Bank name'}
-                className="min-h-[34px] w-full rounded-lg border border-[#EAC0D4] px-2.5 text-xs font-bold text-[#2A1121] focus:border-[#C9145C] focus:outline-none"
+                className="min-h-[34px] w-full rounded-lg border border-[#E2E8F0] px-2.5 text-xs font-bold text-[#0F172A] focus:border-[#0052CC] focus:outline-none"
               />
 
               <div className="flex items-center gap-1.5">
-                <label className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#D81B68]/60 bg-[#FFF0F6] px-2.5 text-[11px] font-bold text-[#9D174D] hover:bg-[#FCE4EC]">
+                <label className="inline-flex min-h-[34px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#0052CC]/60 bg-[#EFF6FF] px-2.5 text-[11px] font-bold text-[#9D174D] hover:bg-[#DBEAFE]">
                   {uploadingId === bank.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
@@ -288,7 +288,7 @@ export const AdminBankLogosSection: React.FC<AdminBankLogosSectionProps> = ({
                       ? 'ឬបិទភ្ជាប់ Link https://...'
                       : 'Or paste https:// logo URL'
                 }
-                className="min-h-[32px] w-full rounded-lg border border-[#EAC0D4] px-2.5 text-[11px] text-[#5C3147] placeholder:text-[#9CA3AF] focus:border-[#C9145C] focus:outline-none"
+                className="min-h-[32px] w-full rounded-lg border border-[#E2E8F0] px-2.5 text-[11px] text-[#334155] placeholder:text-[#9CA3AF] focus:border-[#0052CC] focus:outline-none"
               />
             </div>
           </div>

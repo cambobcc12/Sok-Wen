@@ -412,13 +412,13 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
         {tab === 'reviews' && (
           <div className="mt-4">
             {reviews.length > 0 && avgRating > 0 && (
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#2A1121] dark:text-zinc-100">
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#0F172A] dark:text-zinc-100">
                 <span className="inline-flex items-center gap-1.5">
                   <Star className="h-3.5 w-3.5 fill-[#facc15] text-[#eab308]" />
                   <span className="font-display text-sm font-bold tabular-nums">
                     {avgRating.toFixed(1)}/5.0
                   </span>
-                  <span className="text-[#6E455C] dark:text-zinc-400">
+                  <span className="text-[#475569] dark:text-zinc-400">
                     · {reviews.length} {isKm ? 'ការវាយតម្លៃ' : 'reviews'}
                   </span>
                 </span>
@@ -473,12 +473,12 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder={isKm ? 'ឈ្មោះរបស់អ្នក...' : 'Your name...'}
-                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#0F172A] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                   <select
                     value={productTitle}
                     onChange={(e) => setProductTitle(e.target.value)}
-                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
+                    className="min-h-[40px] rounded-xl border border-[#bae6fd] bg-[#f8fcff] px-3 text-xs font-semibold text-[#0F172A] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100"
                   >
                     <option value="Sakura TopUp">Sakura TopUp</option>
                     {productTitles.slice(0, 12).map((title) => (
@@ -524,7 +524,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                       ? 'ចែករំលែកបទពិសោធន៍ទិញទំនិញរបស់អ្នក...'
                       : 'Share your top-up experience...'
                   }
-                  className="w-full rounded-xl border border-[#bae6fd] bg-[#f8fcff] p-3 text-xs text-[#2A1121] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                  className="w-full rounded-xl border border-[#bae6fd] bg-[#f8fcff] p-3 text-xs text-[#0F172A] focus:border-[#0284c7] focus:outline-none dark:border-[#2E3C4F] dark:bg-[#141720] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
 
                 <div className="flex justify-end">
@@ -545,7 +545,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             )}
 
             {reviews.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#2C2C3A] dark:bg-[#1B1B24] dark:text-zinc-400">
+              <div className="rounded-2xl border border-dashed border-[#E8C6D6] bg-[#FFFFFF] p-6 text-center text-xs text-[#475569] dark:border-[#2C2C3A] dark:bg-[#1B1B24] dark:text-zinc-400">
                 {isKm
                   ? 'មិនទាន់មានមតិយោបល់នៅឡើយទេ — ក្លាយជាអ្នកវាយតម្លៃដំបូងគេ!'
                   : 'No reviews yet — be the first to share your experience!'}
@@ -558,8 +558,8 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                       key={rev.id}
                       className={`rounded-2xl border p-3.5 transition-colors ${
                         rev.isOwner
-                          ? 'border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-[#FFF0F6] to-[#F5F3FF] shadow-[0_8px_24px_-14px_rgba(236,72,153,0.45)] dark:border-[#FBBF24]/50 dark:from-[#261D14] dark:via-[#271625] dark:to-[#1B1730]'
-                          : 'border-[#F0D6E2] bg-[#FFFBFD] hover:border-[#E2B0C7] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:hover:border-[#4A3248]'
+                          ? 'border-[#F59E0B]/60 bg-gradient-to-br from-[#FFFBEB] via-[#EFF6FF] to-[#F5F3FF] shadow-[0_8px_24px_-14px_rgba(236,72,153,0.45)] dark:border-[#FBBF24]/50 dark:from-[#261D14] dark:via-[#271625] dark:to-[#1B1730]'
+                          : 'border-[#F0D6E2] bg-[#FFFFFF] hover:border-[#E2B0C7] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:hover:border-[#4A3248]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -572,7 +572,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                               fallback={null}
                             />
                           )}
-                          <span className="truncate text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
+                          <span className="truncate text-xs font-extrabold text-[#0F172A] dark:text-zinc-100">
                             {rev.author}
                           </span>
                           {rev.isOwner && (
@@ -607,7 +607,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAllReviews((v) => !v)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E8C6D6] bg-white px-4 py-2 text-xs font-bold text-[#6E455C] transition-colors hover:bg-[#FFF5F9] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:text-zinc-300 dark:hover:bg-[#232330]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E8C6D6] bg-white px-4 py-2 text-xs font-bold text-[#475569] transition-colors hover:bg-[#F8FAFC] dark:border-[#2E2E3D] dark:bg-[#1B1B24] dark:text-zinc-300 dark:hover:bg-[#232330]"
                     >
                       {showAllReviews ? (
                         <>
@@ -647,7 +647,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
             </div>
 
             {leaderboard.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#fda4af] bg-white/80 p-6 text-center text-xs text-[#6E455C] dark:border-[#3D2E38] dark:bg-[#1B1B24] dark:text-zinc-400">
+              <div className="rounded-2xl border border-dashed border-[#fda4af] bg-white/80 p-6 text-center text-xs text-[#475569] dark:border-[#3D2E38] dark:bg-[#1B1B24] dark:text-zinc-400">
                 {isKm
                   ? 'មិនទាន់មានទិន្នន័យកំពូលអ្នកទិញនៅឡើយទេ — រាល់ការទិញពិតប្រាកដនឹងបង្ហាញពិន្ទុ និងចំណាត់ថ្នាក់នៅទីនេះដោយស្វ័យប្រវត្តិ។'
                   : 'No leaderboard orders yet — real purchases will automatically appear here with points and rankings.'}
@@ -676,7 +676,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                           #{row.rank}
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate font-mono text-xs font-extrabold text-[#2A1121] dark:text-zinc-100">
+                          <div className="truncate font-mono text-xs font-extrabold text-[#0F172A] dark:text-zinc-100">
                             {row.maskedBuyer}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold text-[#64748b] dark:text-zinc-400">

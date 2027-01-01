@@ -59,31 +59,31 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
   const isFeaturedTone = tone === 'blue' || tone === 'red' || showSnowCap;
 
   const surfaceClass = active
-    ? 'border-[#D81B68] bg-gradient-to-b from-[#FFF2F7] to-[#FFE5F0] ring-2 ring-[#D81B68]/80 shadow-[0_10px_22px_-12px_rgba(216,27,104,0.45)] dark:border-[#ff4d94] dark:from-[#301625] dark:to-[#22121d] dark:ring-[#ff4d94]/70'
+    ? 'border-[#0052CC] bg-gradient-to-b from-[#F1F5F9] to-[#DBEAFE] ring-2 ring-[#0052CC]/80 shadow-[0_10px_22px_-12px_rgba(0, 102, 255,0.45)] dark:border-[#0066FF] dark:from-[#132136] dark:to-[#0F172A] dark:ring-[#0066FF]/70'
     : isVipCard
       ? 'border-[#F59E0B] bg-gradient-to-b from-[#FFFDF2] to-[#FFF6DA] ring-1 ring-[#F59E0B]/50 hover:border-[#D97706] hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/70 dark:from-[#261f11] dark:to-[#1d1810]'
       : isFeaturedTone
-        ? 'border-[#F3B7D0] bg-gradient-to-b from-[#FFF7FA] to-white hover:border-[#D81B68] hover:-translate-y-0.5 hover:shadow-md dark:border-pink-500/35 dark:from-[#241621] dark:to-[#191722] dark:hover:border-[#ff4d94]'
-        : 'border-[#E8D7DF] bg-white hover:border-[#D81B68]/80 hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-700/80 dark:bg-[#1b1b25] dark:hover:border-[#ff4d94]';
+        ? 'border-[#BFDBFE] bg-gradient-to-b from-[#F8FAFC] to-white hover:border-[#0052CC] hover:-translate-y-0.5 hover:shadow-md dark:border-blue-500/35 dark:from-[#111827] dark:to-[#191722] dark:hover:border-[#0066FF]'
+        : 'border-[#E5E7EB] bg-white hover:border-[#0052CC]/80 hover:-translate-y-0.5 hover:shadow-md dark:border-zinc-700/80 dark:bg-[#1b1b25] dark:hover:border-[#0066FF]';
 
   const labelColor = isVipCard
     ? 'text-[#78350F] dark:text-amber-100'
-    : 'text-[#2A1121] dark:text-zinc-100';
+    : 'text-[#0F172A] dark:text-zinc-100';
 
   const priceColor = isFeaturedTone
-    ? 'text-[#C9145C] dark:text-[#ff70ab]'
-    : 'text-[#C9145C] dark:text-[#ff70ab]';
+    ? 'text-[#0052CC] dark:text-[#60A5FA]'
+    : 'text-[#0052CC] dark:text-[#60A5FA]';
 
   const subTextColor = isFeaturedTone
-    ? 'text-[#9B134C] dark:text-pink-300'
-    : 'text-[#8C1D4E] dark:text-zinc-400';
+    ? 'text-[#1E40AF] dark:text-blue-300'
+    : 'text-[#1E40AF] dark:text-zinc-400';
 
   const badgeBg =
     pct > 0
       ? 'bg-gradient-to-r from-[#E11D48] to-[#BE123C]'
       : isVipCard
         ? 'bg-gradient-to-r from-[#D97706] to-[#B45309]'
-        : 'bg-gradient-to-r from-[#D81B68] to-[#A21CAF]';
+        : 'bg-gradient-to-r from-[#0052CC] to-[#A21CAF]';
 
   const hasArtIcon = isVipCard || pkgKind === 'diamond' || Boolean(pkg.iconUrl);
   const showTopBadge = pct > 0 || isVipCard || isFeaturedTone;
@@ -94,13 +94,13 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
       onClick={() => onShatterAndSelect(pkg.id)}
       data-testid={`special-ice-card-${pkg.id}`}
       data-package-kind={pkgKind}
-      className={`relative flex h-full min-h-[76px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition-all duration-150 sm:min-h-[84px] sm:rounded-2xl sm:p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B68] ${surfaceClass}`}
+      className={`relative flex h-full min-h-[76px] w-full cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition-all duration-150 sm:min-h-[84px] sm:rounded-2xl sm:p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0052CC] ${surfaceClass}`}
     >
       {/* Compact top-right corner discount / VIP / check indicator */}
       {active ? (
         <span
           aria-hidden="true"
-          className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#D81B68] text-white shadow-xs"
+          className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#0052CC] text-white shadow-xs"
         >
           <Check className="h-2.5 w-2.5 stroke-[3]" />
         </span>
@@ -163,7 +163,7 @@ export const RedIceShatterCard: React.FC<RedIceShatterCardProps> = ({
             {formatUsd(pkg.priceUsd)}
           </span>
           {pkg.originalPriceUsd && (
-            <span className="font-cute text-[10px] font-semibold tabular-nums leading-none text-[#8E6A7D] line-through dark:text-zinc-500 sm:text-[10.5px]">
+            <span className="font-cute text-[10px] font-semibold tabular-nums leading-none text-[#64748B] line-through dark:text-zinc-500 sm:text-[10.5px]">
               {formatUsd(pkg.originalPriceUsd)}
             </span>
           )}

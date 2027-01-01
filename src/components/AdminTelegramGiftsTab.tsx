@@ -224,7 +224,7 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
   return (
     <div className="mt-6 space-y-6">
       {/* Add by Gift ID or t.me/nft/ Link */}
-      <div className="rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#FFF4F8] p-5 sm:p-6">
+      <div className="rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#F8FAFC] p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] text-white shadow-sm">
             <Gift className="h-5 w-5" />
@@ -349,7 +349,7 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
                     min="0.01"
                     value={customPrice}
                     onChange={(e) => setCustomPrice(e.target.value)}
-                    className="min-h-[40px] w-full rounded-xl border border-[#CBD5E1] px-3 font-display text-sm font-bold text-[#C9145C] focus:border-[#0284C7] focus:outline-none"
+                    className="min-h-[40px] w-full rounded-xl border border-[#CBD5E1] px-3 font-display text-sm font-bold text-[#0052CC] focus:border-[#0284C7] focus:outline-none"
                   />
                 </div>
               </div>
@@ -374,7 +374,7 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
 
       {/* Saved Custom Telegram Gifts List */}
       <div>
-        <h3 className="mb-3 font-display text-base font-bold text-[#2A1121]">
+        <h3 className="mb-3 font-display text-base font-bold text-[#0F172A]">
           {isKm
             ? `Telegram Gifts ដែលបងបានបញ្ចូល (${customGifts.length})`
             : `Imported Telegram Gifts (${customGifts.length})`}
@@ -423,7 +423,7 @@ export const AdminTelegramGiftsTab: React.FC<AdminTelegramGiftsTabProps> = ({
                     {gift.title}
                   </div>
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="font-display text-sm font-extrabold text-[#C9145C]">
+                    <span className="font-display text-sm font-extrabold text-[#0052CC]">
                       {formatUsd(gift.priceUsd)}
                     </span>
                     <span className="rounded bg-[#E0F2FE] px-1.5 py-0.5 text-[9px] font-bold text-[#0369A1]">

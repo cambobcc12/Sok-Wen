@@ -403,8 +403,8 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-pink-200 bg-pink-50/75 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-pink-700">
+          <div className="rounded-2xl border border-blue-200 bg-blue-50/75 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-blue-700">
               <Users className="h-3.5 w-3.5 shrink-0" />
               <span>{isKm ? 'សមាជិកចុះឈ្មោះ' : 'Members'}</span>
             </div>
@@ -542,7 +542,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
           className="rounded-[26px] border border-[#E2E8F0] bg-white p-4 shadow-[0_12px_30px_-20px_rgba(15,23,42,0.16)] sm:p-5"
         >
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D63ED] to-[#D81B68] text-white shadow-sm">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-white shadow-sm">
               <Wallet className="h-4.5 w-4.5" />
             </div>
             <div>
@@ -652,7 +652,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                 type="submit"
                 disabled={crediting}
                 data-testid="admin-apply-test-credit-btn"
-                className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1D63ED] to-[#D81B68] px-4 text-xs font-extrabold text-white shadow-sm transition-all hover:brightness-105 disabled:opacity-60"
+                className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1D63ED] to-[#0052CC] px-4 text-xs font-extrabold text-white shadow-sm transition-all hover:brightness-105 disabled:opacity-60"
               >
                 {crediting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                 <span>{isKm ? 'អនុវត្ត' : 'Apply'}</span>
@@ -730,7 +730,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                             : 'ring-1 ring-slate-200'
                     }`}
                     fallback={
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#D81B68] text-xs font-black text-white">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-xs font-black text-white">
                         {(m.displayName[0] || 'M').toUpperCase()}
                       </span>
                     }
@@ -801,7 +801,7 @@ export const AdminMembersTab: React.FC<AdminMembersTabProps> = ({
                       setCreditTarget(m.handle || m.key);
                       setVerifyTarget(m.handle || m.key);
                     }}
-                    className="ml-auto inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-pink-200 bg-pink-50 px-2.5 text-[11px] font-extrabold text-[#B31253] hover:bg-pink-100"
+                    className="ml-auto inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-[11px] font-extrabold text-[#0047B3] hover:bg-blue-100"
                   >
                     <Wallet className="h-3 w-3" />
                     <span>{isKm ? 'ដាក់លុយតេស្ត' : 'Test $'}</span>

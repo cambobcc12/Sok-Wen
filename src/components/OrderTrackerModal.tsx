@@ -170,7 +170,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1121]/45 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[3px]"
       role="dialog"
       aria-modal="true"
       aria-label={isKm ? 'តាមដាន Order តាម ID' : 'Track Order by ID'}
@@ -185,10 +185,10 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
               <PackageSearch className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="font-display text-base font-extrabold text-[#2A1121] sm:text-lg">
+              <h2 className="font-display text-base font-extrabold text-[#0F172A] sm:text-lg">
                 {isKm ? 'តាមដាន Order តាម ID' : 'Track Order by ID'}
               </h2>
-              <p className="text-[11px] leading-snug text-[#6E455C]">
+              <p className="text-[11px] leading-snug text-[#475569]">
                 {isKm
                   ? 'ពិនិត្យស្ថានភាព SK-XXXX ភ្លាមៗដោយមិនចាំបាច់ចូលគណនី'
                   : 'Check any SK-XXXX order status instantly without logging in'}
@@ -199,7 +199,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#1E3A8A]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -220,7 +220,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
               onChange={(e) => setQueryId(e.target.value.toUpperCase())}
               placeholder="SK-1234"
               aria-label={isKm ? 'លេខ Order ID' : 'Order ID'}
-              className="min-h-[44px] w-full rounded-2xl border border-[#F59E0B]/60 bg-white pr-3 pl-9 font-mono text-sm font-bold uppercase text-[#2A1121] placeholder:text-[#B48A9E] focus:border-[#DC2626] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/30"
+              className="min-h-[44px] w-full rounded-2xl border border-[#F59E0B]/60 bg-white pr-3 pl-9 font-mono text-sm font-bold uppercase text-[#0F172A] placeholder:text-[#B48A9E] focus:border-[#DC2626] focus:outline-none focus:ring-2 focus:ring-[#F59E0B]/30"
             />
           </div>
           <button
@@ -235,7 +235,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
 
         {recentIds.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#7B4D66]">
+            <span className="text-[11px] font-semibold text-[#64748B]">
               {isKm ? 'ថ្មីៗ:' : 'Recent:'}
             </span>
             {recentIds.map((ord) => (
@@ -246,7 +246,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                   setQueryId(ord.id);
                   void handleTrack(ord.id);
                 }}
-                className="cursor-pointer rounded-lg border border-[#F59E0B]/40 bg-white/90 px-2 py-0.5 font-mono text-[11px] font-bold text-[#9B134C] hover:border-[#DC2626] hover:bg-[#FFF5F5]"
+                className="cursor-pointer rounded-lg border border-[#F59E0B]/40 bg-white/90 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1E40AF] hover:border-[#DC2626] hover:bg-[#FFF5F5]"
               >
                 {ord.id}
               </button>
@@ -266,15 +266,15 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-mono text-xs font-extrabold text-[#DC2626]">{result.id}</div>
-                <div className="mt-0.5 truncate text-sm font-bold text-[#2A1121]">
+                <div className="mt-0.5 truncate text-sm font-bold text-[#0F172A]">
                   {result.productTitle}
                 </div>
-                <div className="text-xs text-[#6E455C]">
+                <div className="text-xs text-[#475569]">
                   {result.packageLabel} × {result.quantity}
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <div className="font-display text-base font-extrabold tabular-nums text-[#2A1121]">
+                <div className="font-display text-base font-extrabold tabular-nums text-[#0F172A]">
                   {formatUsd(result.totalUsd)}
                 </div>
                 <div
@@ -295,7 +295,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
 
             <DeliveryStatusTrack status={result.status} isKm={isKm} compact />
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F7DCE8] pt-2.5 text-[11px] text-[#6E455C]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-[11px] text-[#475569]">
               <span className="font-mono">
                 {isKm ? 'គណនី:' : 'Target:'} {result.maskedTarget}
               </span>

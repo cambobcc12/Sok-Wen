@@ -53,12 +53,12 @@ export const MallHighlightStrip: React.FC<MallHighlightStripProps> = ({
         <button
           type="button"
           onClick={onOpenAnnouncements}
-          className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94]"
+          className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066FF]"
         >
-          <div className="truncate font-display text-[12.5px] font-extrabold text-[#2A1121] sm:text-sm dark:text-zinc-100">
+          <div className="truncate font-display text-[12.5px] font-extrabold text-[#0F172A] sm:text-sm dark:text-zinc-100">
             {isKm ? 'ទទួលព័ត៌មានថ្មីមុនគេ' : 'Get Latest Deals First'}
           </div>
-          <div className="mt-0.5 line-clamp-1 text-[10.5px] font-medium text-[#6B4E5E] sm:text-xs dark:text-zinc-400">
+          <div className="mt-0.5 line-clamp-1 text-[10.5px] font-medium text-[#475569] sm:text-xs dark:text-zinc-400">
             {isKm
               ? 'ចូលរួមជាមួយយើង ដើម្បីដឹងពីហ្គេមថ្មី ប្រូម៉ូសិន និងការផុសពិសេសៗ។'
               : 'Join us for new games, flash promos, and latest store updates.'}

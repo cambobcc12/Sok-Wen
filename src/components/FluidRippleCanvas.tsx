@@ -155,7 +155,7 @@ export const FluidRippleCanvas: React.FC<FluidRippleCanvasProps> = ({ className 
           x: width * (0.78 + Math.cos(time * 0.6) * 0.09),
           y: height * (0.34 + Math.sin(time * 0.8) * 0.08),
           r: Math.max(width, height) * 0.36,
-          color: 'rgba(249, 168, 212, 0.42)', // sakura pink
+          color: 'rgba(147, 197, 253, 0.42)', // sakura pink
         },
         {
           x: width * (0.5 + Math.sin(time * 0.45 + 1.2) * 0.12),

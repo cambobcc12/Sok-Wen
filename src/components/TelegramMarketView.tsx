@@ -865,7 +865,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                 type="button"
                 data-testid="market-detail-back-btn"
                 onClick={() => setOrderTarget(null)}
-                className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] dark:text-zinc-100"
+                className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#1E3A8A] dark:text-zinc-100"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span>
@@ -880,7 +880,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
               </button>
 
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span className="rounded-xl bg-[#FCE4EF] px-3 py-1.5 text-[#9B134C] dark:bg-pink-500/20 dark:text-pink-200">
+                <span className="rounded-xl bg-[#DBEAFE] px-3 py-1.5 text-[#1E40AF] dark:bg-blue-500/20 dark:text-blue-200">
                   {isFragmentOrder
                     ? isKm
                       ? '១. ជ្រើស Username'
@@ -889,7 +889,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       ? '១. ជ្រើស Gift'
                       : '1. Select Gift'}
                 </span>
-                <span className="rounded-xl bg-[#D81B68] px-3 py-1.5 text-white shadow-sm">
+                <span className="rounded-xl bg-[#0052CC] px-3 py-1.5 text-white shadow-sm">
                   {isKm ? '២. ផ្ទៀងផ្ទាត់ & ទូទាត់' : '2. Verify & Pay'}
                 </span>
               </div>
@@ -899,7 +899,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
               {/* Left Column: Full showcase card with zero truncation */}
               <div className="space-y-4 lg:col-span-5">
                 {isFragmentOrder ? (
-                  <div className="overflow-hidden rounded-[28px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#FFF4F8] p-5 shadow-[0_14px_34px_-20px_rgba(2,132,199,0.35)] sm:p-6 dark:border-sky-500/30 dark:from-[#132030] dark:via-[#171722] dark:to-[#1e1522]">
+                  <div className="overflow-hidden rounded-[28px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#F8FAFC] p-5 shadow-[0_14px_34px_-20px_rgba(2,132,199,0.35)] sm:p-6 dark:border-sky-500/30 dark:from-[#132030] dark:via-[#171722] dark:to-[#1e1522]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E0F2FE] px-3 py-1 text-[11px] font-bold text-[#0369A1] dark:bg-sky-500/20 dark:text-sky-300">
                         <TelegramLogoSvg className="h-4 w-4" />
@@ -963,11 +963,11 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                               : '—'}
                         </div>
                       </div>
-                      <div className="rounded-2xl border border-[#F3C4D8] bg-white p-3.5 dark:border-white/10 dark:bg-[#191922]">
+                      <div className="rounded-2xl border border-[#E5E7EB] bg-white p-3.5 dark:border-white/10 dark:bg-[#191922]">
                         <div className="text-[11px] font-medium text-[#64748B] dark:text-zinc-400">
                           {isKm ? 'តម្លៃប៉ាន់ស្មាន USD' : 'Estimated USD'}
                         </div>
-                        <div className="mt-1 font-display text-lg font-extrabold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                        <div className="mt-1 font-display text-lg font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                           {tonContract?.payableTon && fragmentTonUsd
                             ? formatUsd(tonContract.payableTon * fragmentTonUsd)
                             : targetPriceUsd > 0
@@ -1041,7 +1041,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="overflow-hidden rounded-[28px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#FFF4F8] p-5 shadow-[0_14px_34px_-20px_rgba(2,132,199,0.35)] sm:p-6 dark:border-sky-500/30 dark:from-[#132030] dark:via-[#171722] dark:to-[#1e1522]">
+                  <div className="overflow-hidden rounded-[28px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#F8FAFC] p-5 shadow-[0_14px_34px_-20px_rgba(2,132,199,0.35)] sm:p-6 dark:border-sky-500/30 dark:from-[#132030] dark:via-[#171722] dark:to-[#1e1522]">
                     {orderTarget.kind === 'custom_gift' ? (
                       <TelegramGiftBackdrop
                         centerColor={
@@ -1077,7 +1077,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                         />
                       </TelegramGiftBackdrop>
                     ) : (
-                      <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE]/55 to-[#FFF4F8] p-5 dark:from-[#15283d] dark:via-[#182235] dark:to-[#241724]">
+                      <div className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE]/55 to-[#F8FAFC] p-5 dark:from-[#15283d] dark:via-[#182235] dark:to-[#241724]">
                         <TelegramGiftMedia
                           animationUrl={orderTarget.item.animationUrl}
                           animationFormat={orderTarget.item.animationFormat}
@@ -1114,7 +1114,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             </span>
                           </span>
                         )}
-                        <span className="font-display text-2xl font-extrabold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                        <span className="font-display text-2xl font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                           {formatUsd(targetPriceUsd)}
                         </span>
                       </div>
@@ -1281,7 +1281,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                                 → {shortenWalletAddress(tonConfig.feeWallet, 6, 5)}
                               </div>
                             </div>
-                            <span className="shrink-0 whitespace-nowrap font-mono font-bold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                            <span className="shrink-0 whitespace-nowrap font-mono font-bold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                               +{formatTonAmount(tonSplit.feeTon)} TON
                             </span>
                           </div>
@@ -1329,7 +1329,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setOrderTarget(null)}
-                        className="btn-glass-top inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#7D1844] sm:w-auto dark:text-zinc-100"
+                        className="btn-glass-top inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#1E3A8A] sm:w-auto dark:text-zinc-100"
                       >
                         <ArrowLeft className="h-4 w-4 shrink-0" />
                         <span>{isKm ? 'ថយក្រោយ' : 'Back'}</span>
@@ -1439,7 +1439,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       <span className="text-xs font-bold text-[#0C4A6E] dark:text-zinc-200">
                         {isKm ? 'ជ្រើសរើសវិធីទូទាត់ប្រាក់ *' : 'Choose payment method *'}
                       </span>
-                      <span className="text-[11px] font-bold text-[#C9145C] dark:text-[#ff70ab]">
+                      <span className="text-[11px] font-bold text-[#0052CC] dark:text-[#60A5FA]">
                         {isKm ? 'បង់ប្រាក់មុន → ទើបដំណើរការ' : 'Pay first → Process order'}
                       </span>
                     </div>
@@ -1463,7 +1463,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             className={`text-sm font-extrabold ${
                               paymentMethod !== 'wallet'
                                 ? 'text-[#1D63ED] dark:text-[#60A5FA]'
-                                : 'text-[#2A1121] dark:text-zinc-100'
+                                : 'text-[#0F172A] dark:text-zinc-100'
                             }`}
                           >
                             ABA KHQR
@@ -1509,7 +1509,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             className={`text-sm font-extrabold ${
                               paymentMethod === 'wallet' && user
                                 ? 'text-[#1D63ED] dark:text-[#60A5FA]'
-                                : 'text-[#2A1121] dark:text-zinc-100'
+                                : 'text-[#0F172A] dark:text-zinc-100'
                             }`}
                           >
                             {isKm ? 'កាត់ពីកាបូបលុយ Sakura' : 'Wallet Balance'}
@@ -1532,7 +1532,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             setOrderTarget(null);
                             onOpenDeposit();
                           }}
-                          className="shrink-0 rounded-xl bg-[#FCE7F3] px-3 py-1.5 text-[11px] font-bold text-[#BE185D] dark:bg-pink-500/20 dark:text-pink-200"
+                          className="shrink-0 rounded-xl bg-[#FCE7F3] px-3 py-1.5 text-[11px] font-bold text-[#BE185D] dark:bg-blue-500/20 dark:text-blue-200"
                         >
                           {isKm ? 'បញ្ចូលលុយ' : 'Top Up'}
                         </span>
@@ -1560,7 +1560,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       <span className="text-sm font-bold text-[#0F172A] dark:text-zinc-100">
                         {isKm ? 'សរុបត្រូវបង់' : 'Total Due'}
                       </span>
-                      <span className="font-display text-2xl font-extrabold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                      <span className="font-display text-2xl font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                         {formatUsd(targetPriceUsd)}
                       </span>
                     </div>
@@ -1576,7 +1576,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setOrderTarget(null)}
-                      className="btn-glass-top inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#7D1844] sm:w-auto dark:text-zinc-100"
+                      className="btn-glass-top inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 rounded-2xl px-5 text-sm font-bold text-[#1E3A8A] sm:w-auto dark:text-zinc-100"
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0" />
                       <span>{isKm ? 'ថយក្រោយ' : 'Back'}</span>
@@ -1624,7 +1624,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="btn-glass-top inline-flex min-h-[42px] w-fit cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] dark:text-zinc-100"
+          className="btn-glass-top inline-flex min-h-[42px] w-fit cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#1E3A8A] dark:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{isKm ? 'ត្រឡប់ទៅទំព័រដើម' : 'Back to Store'}</span>
@@ -1660,7 +1660,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
       </div>
 
       {/* Hero banner */}
-      <div className="mb-6 overflow-hidden rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#FFF4F8] p-5 shadow-[0_14px_34px_-18px_rgba(14,165,233,0.32)] sm:p-6 dark:border-sky-500/30 dark:from-[#122030] dark:via-[#171722] dark:to-[#1f1522]">
+      <div className="mb-6 overflow-hidden rounded-[26px] border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] via-white to-[#F8FAFC] p-5 shadow-[0_14px_34px_-18px_rgba(14,165,233,0.32)] sm:p-6 dark:border-sky-500/30 dark:from-[#122030] dark:via-[#171722] dark:to-[#1f1522]">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0EA5E9] to-[#0369A1] text-white shadow-sm">
@@ -1800,7 +1800,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             {isKm ? 'Collectible' : 'Collectible'}
                           </span>
                         )}
-                        <span className="font-display text-sm font-extrabold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                        <span className="font-display text-sm font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                           {formatUsd(gift.priceUsd)}
                         </span>
                       </div>
@@ -1889,7 +1889,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                       className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#BAE6FD] bg-white p-3.5 shadow-[0_10px_24px_-16px_rgba(14,165,233,0.42)] transition-all hover:-translate-y-0.5 hover:border-[#38BDF8] dark:border-sky-500/30 dark:bg-[#191922] dark:hover:border-sky-400"
                     >
                       <div>
-                        <div className="relative flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE]/55 to-[#FFF4F8] p-3 dark:from-[#15283d] dark:via-[#182235] dark:to-[#241724]">
+                        <div className="relative flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE]/55 to-[#F8FAFC] p-3 dark:from-[#15283d] dark:via-[#182235] dark:to-[#241724]">
                           <TelegramGiftMedia
                             animationUrl={gift.animationUrl}
                             animationFormat={gift.animationFormat}
@@ -1912,7 +1912,7 @@ export const TelegramMarketView: React.FC<TelegramMarketViewProps> = ({
                             <Star className="h-3.5 w-3.5 fill-[#FACC15] text-[#EAB308]" />
                             <span>{gift.stars}</span>
                           </span>
-                          <span className="font-display text-sm font-extrabold tabular-nums text-[#C9145C] dark:text-[#ff70ab]">
+                          <span className="font-display text-sm font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                             {formatUsd(gift.priceUsd)}
                           </span>
                         </div>

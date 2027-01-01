@@ -2320,17 +2320,17 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="min-h-screen overflow-x-clip bg-white pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:bg-[#0E0E13] dark:text-zinc-100">
+    <div id="top" className="khqr-page-canvas min-h-screen overflow-x-clip pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:text-zinc-100">
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
-      {/* Clean Pure-White / Dark Luxury Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white transition-colors duration-200 sm:bg-white/96 sm:backdrop-blur-md dark:border-[#242430] dark:bg-[#14141C] dark:sm:bg-[#14141C]/95">
-        <div className="mx-auto flex h-[56px] max-w-[1360px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-6 sm:px-6">
+      {/* Clean Pure-White / Dark Architectural Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white transition-colors duration-200 sm:bg-white/95 sm:backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0D111A] dark:sm:bg-[#0D111A]/95">
+        <div className="mx-auto flex h-[56px] max-w-[1240px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-5 sm:px-6 lg:border-x lg:border-[#E5E7EB] dark:lg:border-[#1E293B]">
           {/* Zone 1: HD Logo (+ wordmark on sm+) */}
           <button
             type="button"
             onClick={goHome}
             aria-label="SakuraTopup Home"
-            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4D94] sm:gap-2"
+            className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066FF] sm:gap-2"
           >
             <SakuraLogoMark size={30} className="brand-logo-glow shrink-0 sm:h-9 sm:w-9" />
             <span className="hidden sm:inline-flex">
@@ -2362,7 +2362,7 @@ export default function App() {
               aria-label={t.catalog.searchPlaceholder}
               placeholder={locale === 'km' ? 'ស្វែងរកហ្គេម...' : 'Search games...'}
               data-testid="mobile-header-search"
-              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#2A1121] placeholder:text-[#8E8E98] focus:border-[#FF85B8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#FF4D94]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#0F172A] placeholder:text-[#8E8E98] focus:border-[#60A5FA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
 
@@ -2376,7 +2376,7 @@ export default function App() {
               onClick={goHome}
               className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                 view === 'store'
-                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68] dark:text-[#FF85B8]'
+                  ? 'border-b-2 border-[#0066FF] text-[#0052CC] dark:text-[#60A5FA]'
                   : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
               }`}
             >
@@ -2406,7 +2406,7 @@ export default function App() {
               onClick={() => handleOpenAnnouncements(null)}
               className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
                 view === 'announcements'
-                  ? 'border-b-2 border-[#FF4D94] text-[#D81B68] dark:text-[#FF85B8]'
+                  ? 'border-b-2 border-[#0066FF] text-[#0052CC] dark:text-[#60A5FA]'
                   : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
               }`}
             >
@@ -2456,7 +2456,7 @@ export default function App() {
                 onClick={() => setLocale('en')}
                 className={`cursor-pointer rounded-xl px-2.5 py-1 text-xs font-extrabold leading-none whitespace-nowrap transition-colors ${
                   locale === 'en'
-                    ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                    ? 'bg-[#0066FF] text-white shadow-[0_2px_0_#0052CC]'
                     : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
                 }`}
               >
@@ -2469,7 +2469,7 @@ export default function App() {
                 onClick={() => setLocale('km')}
                 className={`cursor-pointer rounded-xl px-2.5 py-1 text-xs font-extrabold leading-none whitespace-nowrap transition-colors ${
                   locale === 'km'
-                    ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                    ? 'bg-[#0066FF] text-white shadow-[0_2px_0_#0052CC]'
                     : 'text-[#6B6B6B] hover:text-[#2F2F2F]'
                 }`}
               >
@@ -2562,7 +2562,7 @@ export default function App() {
                 data-testid="header-login-btn"
                 aria-label={t.nav.login}
                 onClick={() => setAuthModalOpen(true)}
-                className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#E11D74] text-white shadow-[0_4px_12px_-4px_rgba(29,99,237,0.55)] transition-transform hover:brightness-105 active:scale-95 sm:h-auto sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:rounded-full sm:bg-[#1D63ED] sm:from-[#1D63ED] sm:to-[#1D63ED] sm:px-4 sm:text-xs sm:font-extrabold sm:shadow-[0_6px_16px_-6px_rgba(29,99,237,0.55)]"
+                className="inline-flex h-[36px] w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#1D63ED] to-[#0052CC] text-white shadow-[0_4px_12px_-4px_rgba(29,99,237,0.55)] transition-transform hover:brightness-105 active:scale-95 sm:h-auto sm:min-h-[40px] sm:w-auto sm:gap-1.5 sm:rounded-full sm:bg-[#1D63ED] sm:from-[#1D63ED] sm:to-[#1D63ED] sm:px-4 sm:text-xs sm:font-extrabold sm:shadow-[0_6px_16px_-6px_rgba(29,99,237,0.55)]"
               >
                 <User className="h-4.5 w-4.5 shrink-0 sm:hidden" />
                 <LogIn className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
@@ -2585,8 +2585,11 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Dynamic Full-Page Router */}
+      {/* Main Dynamic Full-Page Router framed inside architectural dot-matrix + vertical hairline rails */}
       <main>
+        {view !== 'store' && (
+          <>
+            <div className="khqr-main-rail mx-auto min-h-[70vh] max-w-[1240px]">
         {view === 'announcements' && (
           <AnnouncementsView
             isKm={locale === 'km'}
@@ -2747,9 +2750,21 @@ export default function App() {
             onToast={showToast}
           />
         )}
+            </div>
+            <div aria-hidden="true" className="khqr-hatch-band relative w-full">
+              <div className="pointer-events-none relative mx-auto h-full max-w-[1240px]">
+                <span className="khqr-corner-node absolute -top-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -top-[4px] -right-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -right-[4px] hidden lg:block" />
+              </div>
+            </div>
+          </>
+        )}
 
         {view === 'store' && (
           <>
+            <div className="khqr-main-rail mx-auto max-w-[1240px] pb-4 sm:pb-6">
             {/* 1. HD Discount Promotional Banner */}
             <PromoCarousel banners={banners} t={t} onClaimPromo={handleClaimPromo} />
 
@@ -2762,7 +2777,7 @@ export default function App() {
 
             {/* 1.75 Slim Flash Sale Strip */}
             <div className="mx-auto mt-2 max-w-[1360px] px-3 sm:mt-3 sm:px-6">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#F3C4D8]/60 bg-[#FFF8FB] px-3 py-1.5 sm:px-5 sm:py-2 dark:border-[#4A2236] dark:bg-[#1A131A]">
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#E5E7EB]/60 bg-[#F8FAFC] px-3 py-1.5 sm:px-5 sm:py-2 dark:border-[#4A2236] dark:bg-[#1A131A]">
                 <FlashSaleCountdown
                   isKm={locale === 'km'}
                   variant="compact"
@@ -2770,7 +2785,7 @@ export default function App() {
                 />
                 <a
                   href="#catalog"
-                  className="shrink-0 text-[11px] font-extrabold text-[#D81B68] whitespace-nowrap hover:underline sm:text-xs dark:text-[#FF85B8]"
+                  className="shrink-0 text-[11px] font-extrabold text-[#0052CC] whitespace-nowrap hover:underline sm:text-xs dark:text-[#60A5FA]"
                 >
                   {locale === 'km' ? 'មើលទំនិញ →' : 'Shop now →'}
                 </a>
@@ -2778,6 +2793,18 @@ export default function App() {
             </div>
 
 
+            </div>
+
+            <div aria-hidden="true" className="khqr-hatch-band relative w-full">
+              <div className="pointer-events-none relative mx-auto h-full max-w-[1240px]">
+                <span className="khqr-corner-node absolute -top-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -top-[4px] -right-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -right-[4px] hidden lg:block" />
+              </div>
+            </div>
+
+            <div className="khqr-main-rail mx-auto max-w-[1240px] pt-2 pb-6 sm:pt-4 sm:pb-10">
             {/* 2. Seamless Zero-Gap Horizontal Product Strip */}
             <SeamlessMarquee
               products={storefrontProducts}
@@ -2795,11 +2822,11 @@ export default function App() {
                 <div>
                   <h2
                     id="catalog-heading"
-                    className="font-display text-lg font-bold leading-[1.35] tracking-tight text-[#2A1121] sm:text-2xl dark:text-white"
+                    className="font-display text-lg font-bold leading-[1.35] tracking-tight text-[#0F172A] sm:text-2xl dark:text-white"
                   >
                     {t.catalog.heading}
                   </h2>
-                  <p className="mt-0.5 text-[11px] leading-[1.5] text-[#6E455C] sm:text-xs dark:text-zinc-400">
+                  <p className="mt-0.5 text-[11px] leading-[1.5] text-[#475569] sm:text-xs dark:text-zinc-400">
                     {t.catalog.subheading}
                   </p>
                 </div>
@@ -2816,7 +2843,7 @@ export default function App() {
                     onChange={(e) => setSearchQuery(e.target.value)}
                     aria-label={t.catalog.searchPlaceholder}
                     placeholder={t.catalog.searchPlaceholder}
-                    className="min-h-[38px] w-full rounded-xl border border-[#EAC0D4] bg-white pr-3 pl-9 text-xs text-[#2A1121] placeholder:text-[#A47B90] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#2F2F3E] dark:bg-[#181821] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                    className="min-h-[38px] w-full rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-9 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#2F2F3E] dark:bg-[#181821] dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                 </div>
               </div>
@@ -2850,7 +2877,7 @@ export default function App() {
                           }}
                           className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:text-xs ${
                             active
-                              ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                              ? 'bg-[#0066FF] text-white shadow-[0_2px_0_#0052CC]'
                               : 'bg-[#F5F5F5] text-[#5C5C5C] hover:bg-[#EBEBEB] hover:text-[#2F2F2F] dark:bg-[#1C1C26] dark:text-zinc-300 dark:hover:bg-[#272736] dark:hover:text-white'
                           }`}
                         >
@@ -2869,7 +2896,7 @@ export default function App() {
                     onClick={() => setWishlistOnly((v) => !v)}
                     className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl px-3 text-[11px] font-extrabold whitespace-nowrap transition-colors sm:min-h-[36px] sm:text-xs ${
                       wishlistOnly
-                        ? 'bg-[#FF4D94] text-white shadow-[0_2px_0_#D81B68]'
+                        ? 'bg-[#0066FF] text-white shadow-[0_2px_0_#0052CC]'
                         : 'bg-[#F5F5F5] text-[#5C5C5C] hover:bg-[#EBEBEB] hover:text-[#2F2F2F] dark:bg-[#1C1C26] dark:text-zinc-300 dark:hover:bg-[#272736] dark:hover:text-white'
                     }`}
                   >
@@ -2904,7 +2931,7 @@ export default function App() {
                 </div>
               ) : displayedProducts.length === 0 && !showPinnedTelegramMarketCard ? (
                 <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#E5E5E5] bg-white px-6 py-10 text-center dark:border-[#2C2C3A] dark:bg-[#16161E]">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF0F6] text-[#C9145C] dark:bg-[#2C1623] dark:text-[#FF85B8]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#0052CC] dark:bg-[#111C2D] dark:text-[#60A5FA]">
                     <Search className="h-4 w-4" />
                   </div>
                   <h3 className="mt-3 text-sm font-semibold text-[#2F2F2F] dark:text-zinc-100">
@@ -2918,7 +2945,7 @@ export default function App() {
                       setMallCategory('all');
                       setWishlistOnly(false);
                     }}
-                    className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#7D1844] dark:text-[#FF85B8]"
+                    className="btn-hd-secondary mt-4 inline-flex min-h-[36px] cursor-pointer items-center rounded-xl px-4 text-xs font-semibold text-[#1E3A8A] dark:text-[#60A5FA]"
                   >
                     {t.catalog.showAll}
                   </button>
@@ -2975,8 +3002,8 @@ export default function App() {
                           isTgItem
                             ? 'border-[#BAE6FD] hover:border-[#38BDF8] dark:border-sky-500/40'
                             : iceTier === 'red'
-                              ? 'border-[#F5B7CF] hover:border-[#D81B68] dark:border-pink-500/35'
-                              : 'border-[#E6EBF0] hover:border-[#F3B7D0] dark:border-[#262634] dark:hover:border-pink-500/40'
+                              ? 'border-[#BFDBFE] hover:border-[#0052CC] dark:border-blue-500/35'
+                              : 'border-[#E6EBF0] hover:border-[#BFDBFE] dark:border-[#262634] dark:hover:border-blue-500/40'
                         }`}
                       >
                         <button
@@ -2997,7 +3024,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleOpenProduct(product)}
-                          className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94]"
+                          className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066FF]"
                           aria-label={product.title}
                         >
                           <div className="relative aspect-square w-full overflow-hidden rounded-[7px] bg-zinc-50 sm:rounded-[8px] dark:bg-[#1E1E2B]">
@@ -3005,7 +3032,7 @@ export default function App() {
                             {(product.discountPercent ?? 0) > 0 ? (
                               <span
                                 className={`absolute top-0 right-0 rounded-bl-[6px] px-1.5 py-0.5 font-cute text-[8.5px] font-bold text-white sm:px-2 sm:text-[10px] ${
-                                  iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#D81B68]'
+                                  iceTier === 'red' ? 'bg-[#FF5A2A]' : 'bg-[#0052CC]'
                                 }`}
                               >
                                 -{product.discountPercent}%
@@ -3029,7 +3056,7 @@ export default function App() {
                                   ? 'bg-rose-50 text-[#9B2C4A] dark:bg-rose-950/40 dark:text-rose-300'
                                   : isTgItem
                                     ? 'bg-[#E0F2FE] text-[#0284C7] group-hover:bg-[#0284C7] group-hover:text-white dark:bg-sky-500/20 dark:text-sky-300 dark:group-hover:bg-sky-500 dark:group-hover:text-white'
-                                    : 'bg-[#FFF0F6] text-[#D81B68] group-hover:bg-[#FF4D94] group-hover:text-white dark:bg-[#2B1623] dark:text-[#FF85B8] dark:group-hover:bg-[#FF4D94] dark:group-hover:text-white'
+                                    : 'bg-[#EFF6FF] text-[#0052CC] group-hover:bg-[#0066FF] group-hover:text-white dark:bg-[#111C2D] dark:text-[#60A5FA] dark:group-hover:bg-[#0066FF] dark:group-hover:text-white'
                               }`}
                             >
                               {isOut ? (
@@ -3067,8 +3094,19 @@ export default function App() {
               isKm={locale === 'km'}
               onClaimCode={handleClaimCouponCode}
             />
+            </div>
 
-            <div className="pt-5">
+            <div aria-hidden="true" className="khqr-hatch-band relative w-full">
+              <div className="pointer-events-none relative mx-auto h-full max-w-[1240px]">
+                <span className="khqr-corner-node absolute -top-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -top-[4px] -right-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -right-[4px] hidden lg:block" />
+              </div>
+            </div>
+
+            <div className="khqr-main-rail mx-auto max-w-[1240px] pt-4 pb-6 sm:pt-6 sm:pb-10">
+            <div className="pt-1">
               <CommunityTrustSection
                 isKm={locale === 'km'}
                 snowEnabled={christmasSnowEnabled}
@@ -3084,23 +3122,34 @@ export default function App() {
 
             {/* 3.75 FAQ & Buying Guide Accordion */}
             <FaqGuideSection isKm={locale === 'km'} />
+            </div>
 
-            {/* 4. Trust & Payment Support Section */}
+            <div aria-hidden="true" className="khqr-hatch-band relative w-full">
+              <div className="pointer-events-none relative mx-auto h-full max-w-[1240px]">
+                <span className="khqr-corner-node absolute -top-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -top-[4px] -right-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -right-[4px] hidden lg:block" />
+              </div>
+            </div>
+
+            {/* 4. Trust & Payment Support Section — crisp KHQR[Pay] hairline 3-column grid */}
+            <div className="khqr-main-rail mx-auto max-w-[1240px]">
             <section
               id="support"
               aria-labelledby="support-heading"
-              className="border-t-2 border-[#E5E5E5] bg-white transition-colors duration-200 dark:border-[#242430] dark:bg-[#111117]"
+              className="transition-colors duration-200"
             >
-              <div className="mx-auto max-w-[1360px] px-4 py-12 sm:px-6 lg:py-14">
-                <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <div className="px-4 py-10 sm:px-6 lg:py-14">
+                <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                   <div>
                     <h2
                       id="support-heading"
-                      className="font-display text-2xl font-bold leading-[1.35] text-[#2A1121] dark:text-white"
+                      className="font-display text-2xl font-bold leading-[1.35] text-[#0F172A] dark:text-white"
                     >
                       {t.support.heading}
                     </h2>
-                    <p className="mt-1 text-sm text-[#6E455C] dark:text-zinc-400">{t.support.subheading}</p>
+                    <p className="mt-1 text-sm text-[#475569] dark:text-zinc-400">{t.support.subheading}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <AbaRealLogo className="h-8" />
@@ -3108,60 +3157,76 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-5 md:grid-cols-3">
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
-                        {t.support.fastTitle}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
-                        {t.support.fastDesc}
-                      </p>
+                <div className="relative mt-6 border border-[#E5E7EB] bg-white sm:mt-8 dark:border-[#1E293B] dark:bg-[#0F141F]">
+                  <span aria-hidden="true" className="khqr-corner-node pointer-events-none absolute -top-[4px] -left-[4px]" />
+                  <span aria-hidden="true" className="khqr-corner-node pointer-events-none absolute -top-[4px] -right-[4px]" />
+                  <span aria-hidden="true" className="khqr-corner-node pointer-events-none absolute -bottom-[4px] -left-[4px]" />
+                  <span aria-hidden="true" className="khqr-corner-node pointer-events-none absolute -bottom-[4px] -right-[4px]" />
+                  <div className="grid grid-cols-1 divide-y divide-[#E5E7EB] md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-[#1E293B]">
+                    <div className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-[#F8FAFC] sm:gap-4 sm:p-6 dark:hover:bg-[#141B29]">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-extrabold text-[#0F172A] sm:text-base dark:text-zinc-100">
+                          {t.support.fastTitle}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#475569] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
+                          {t.support.fastDesc}
+                        </p>
+                      </div>
+                      <img
+                        src={MASCOT_SCOOTER_URL}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-14 w-14 shrink-0 object-contain sm:h-18 sm:w-18"
+                      />
                     </div>
-                    <img
-                      src={MASCOT_SCOOTER_URL}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
-                    />
-                  </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
-                        {t.support.safeTitle}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
-                        {t.support.safeDesc}
-                      </p>
+                    <div className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-[#F8FAFC] sm:gap-4 sm:p-6 dark:hover:bg-[#141B29]">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-extrabold text-[#0F172A] sm:text-base dark:text-zinc-100">
+                          {t.support.safeTitle}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#475569] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
+                          {t.support.safeDesc}
+                        </p>
+                      </div>
+                      <img
+                        src={MASCOT_WALLET_URL}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-14 w-14 shrink-0 object-contain sm:h-18 sm:w-18"
+                      />
                     </div>
-                    <img
-                      src={MASCOT_WALLET_URL}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
-                    />
-                  </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_3px_0_#E5E5E5] sm:gap-4 sm:p-5 dark:border-[#2A2A38] dark:bg-[#181822] dark:shadow-[0_3px_0_#0B0B10]">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-extrabold text-[#2F2F2F] sm:text-base dark:text-zinc-100">
-                        {t.support.helpTitle}
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B6B6B] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
-                        {t.support.helpDesc}
-                      </p>
+                    <div className="flex items-center justify-between gap-3 p-4 transition-colors hover:bg-[#F8FAFC] sm:gap-4 sm:p-6 dark:hover:bg-[#141B29]">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-extrabold text-[#0F172A] sm:text-base dark:text-zinc-100">
+                          {t.support.helpTitle}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-[#475569] sm:mt-1.5 sm:text-sm dark:text-zinc-400">
+                          {t.support.helpDesc}
+                        </p>
+                      </div>
+                      <img
+                        src={MASCOT_RECEIPT_URL}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-14 w-14 shrink-0 object-contain sm:h-18 sm:w-18"
+                      />
                     </div>
-                    <img
-                      src={MASCOT_RECEIPT_URL}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20"
-                    />
                   </div>
                 </div>
               </div>
             </section>
+            </div>
+
+            <div aria-hidden="true" className="khqr-hatch-band relative w-full">
+              <div className="pointer-events-none relative mx-auto h-full max-w-[1240px]">
+                <span className="khqr-corner-node absolute -top-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -top-[4px] -right-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -left-[4px] hidden lg:block" />
+                <span className="khqr-corner-node absolute -bottom-[4px] -right-[4px] hidden lg:block" />
+              </div>
+            </div>
 
           </>
         )}
@@ -3319,9 +3384,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-3 bottom-[78px] z-[60] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#F0BDD3] bg-[#2A1121] px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_28px_-10px_rgba(42,17,33,0.45)] sm:right-6 sm:bottom-5 sm:max-w-md"
+          className="fixed right-3 bottom-[78px] z-[60] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#F0BDD3] bg-[#0F172A] px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_28px_-10px_rgba(15, 23, 42,0.45)] sm:right-6 sm:bottom-5 sm:max-w-md"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF85B8]" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#60A5FA]" />
           <span className="truncate">{toastMessage}</span>
         </div>
       )}

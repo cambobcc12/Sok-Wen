@@ -68,7 +68,7 @@ export const ANNOUNCEMENT_TAGS: Array<{
     id: 'promo',
     labelKm: 'ប្រូម៉ូសិន',
     labelEn: 'Promo',
-    badgeClass: 'bg-[#FFF1F5] text-[#C9145C] border-[#F8B4CE] dark:bg-pink-950/50 dark:text-pink-300 dark:border-pink-700/50',
+    badgeClass: 'bg-[#FFF1F5] text-[#0052CC] border-[#F8B4CE] dark:bg-pink-950/50 dark:text-blue-300 dark:border-pink-700/50',
   },
   {
     id: 'news',

@@ -267,7 +267,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#7D1844] whitespace-nowrap"
+          className="btn-glass-top inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-[#1E3A8A] whitespace-nowrap"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>{t.profile.backToStore}</span>
@@ -287,10 +287,10 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       <div
         className={`overflow-hidden rounded-[24px] border p-4 sm:rounded-[30px] sm:p-8 ${
           isAdmin
-            ? 'border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-[#FFF0F6] to-[#EDE9FE] shadow-[0_18px_46px_-20px_rgba(29,99,237,0.38)] dark:border-[#3B82F6]/45 dark:from-[#12203A] dark:via-[#241322] dark:to-[#1B142E]'
+            ? 'border-[#3B82F6]/60 bg-gradient-to-br from-[#EFF6FF] via-[#EFF6FF] to-[#EDE9FE] shadow-[0_18px_46px_-20px_rgba(29,99,237,0.38)] dark:border-[#3B82F6]/45 dark:from-[#12203A] dark:via-[#241322] dark:to-[#1B142E]'
             : user.verifiedRole === 'admin'
               ? 'border-[#8B5CF6]/55 bg-gradient-to-br from-[#EFF6FF] via-[#F5F3FF] to-[#FDF2F8] shadow-[0_18px_46px_-20px_rgba(109,40,217,0.32)] dark:border-[#8B5CF6]/45 dark:from-[#141E38] dark:via-[#1F1534] dark:to-[#291525]'
-              : 'border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE4EC] to-[#F7C6DA] shadow-[0_18px_42px_-24px_rgba(179,18,83,0.34)] dark:border-[#3A2434] dark:from-[#1F131D] dark:via-[#221520] dark:to-[#291726]'
+              : 'border-[#E5E7EB] bg-gradient-to-br from-[#EFF6FF] via-[#DBEAFE] to-[#F7C6DA] shadow-[0_18px_42px_-24px_rgba(15, 23, 42,0.34)] dark:border-[#3A2434] dark:from-[#1F131D] dark:via-[#221520] dark:to-[#291726]'
         }`}
       >
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
@@ -308,7 +308,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               }`}
               fallback={
                 <div
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#C9145C] shadow-md sm:h-20 sm:w-20 dark:bg-[#23192B] dark:text-[#FF85B8] ${
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0052CC] shadow-md sm:h-20 sm:w-20 dark:bg-[#23192B] dark:text-[#60A5FA] ${
                     isAdmin
                       ? 'border-2 border-[#DBEAFE] ring-2 ring-[#1D63ED] ring-offset-2 ring-offset-[#EFF6FF] dark:ring-offset-[#12203A]'
                       : user.verifiedRole === 'admin'
@@ -325,7 +325,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               }
             />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#8C1D4E] sm:text-xs dark:text-pink-300">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#1E40AF] sm:text-xs dark:text-blue-300">
                 {user.provider === 'google' ? (
                   <GoogleLogoSvg className="h-4 w-4 shrink-0" />
                 ) : user.provider === 'email' ? (
@@ -350,7 +350,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 </span>
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 sm:mt-1">
-                <h1 className="truncate font-display text-xl font-bold text-[#2A1121] sm:text-2xl dark:text-white">
+                <h1 className="truncate font-display text-xl font-bold text-[#0F172A] sm:text-2xl dark:text-white">
                   {user.displayName}
                 </h1>
                 {(() => {
@@ -376,7 +376,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 })()}
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                <p className="truncate text-xs text-[#6E455C] dark:text-zinc-300">{user.email}</p>
+                <p className="truncate text-xs text-[#475569] dark:text-zinc-300">{user.email}</p>
                 {onUpdateProfile && (
                   <button
                     type="button"
@@ -387,7 +387,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       setDraftPhotoUrl(user.photoUrl);
                       setEditingProfile((v) => !v);
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E5B6CA] bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-[#9D174D] transition-colors hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-pink-200"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E5B6CA] bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-[#9D174D] transition-colors hover:bg-white dark:border-white/20 dark:bg-white/10 dark:text-blue-200"
                   >
                     <Pencil className="h-3 w-3" />
                     <span>{isKm ? 'កែប្រែប្រូហ្វាល' : 'Edit Profile'}</span>
@@ -402,25 +402,25 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               src={MASCOT_WALLET_URL}
               alt=""
               aria-hidden="true"
-              className="animate-mascot-bob hidden h-16 w-auto shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(179,18,83,0.18)] sm:block"
+              className="animate-mascot-bob hidden h-16 w-auto shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(15, 23, 42,0.18)] sm:block"
             />
             <div className="min-w-0">
-              <div className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+              <div className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
                 {t.profile.availableBalance}
               </div>
               <div
                 data-testid="wallet-balance-display"
-                className="font-display text-2xl font-bold tabular-nums text-[#C9145C] sm:text-3xl dark:text-[#FF7EB3]"
+                className="font-display text-2xl font-bold tabular-nums text-[#0052CC] sm:text-3xl dark:text-[#FF7EB3]"
               >
                 {formatUsd(user.walletBalanceUsd)}
               </div>
             </div>
             <div className="hidden h-10 w-px bg-[#F2C8DA] sm:block dark:bg-white/15" aria-hidden="true" />
             <div className="min-w-0 border-l border-[#F2C8DA] pl-3 sm:border-l-0 sm:pl-0 dark:border-white/15">
-              <div className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+              <div className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
                 {t.profile.ordersCountLabel}
               </div>
-              <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
+              <div className="font-display text-2xl font-bold tabular-nums text-[#0F172A] dark:text-zinc-100">
                 {orders.length}
               </div>
             </div>
@@ -434,17 +434,17 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               void handleSaveProfile(e);
             }}
             data-testid="edit-profile-form"
-            className="mt-5 rounded-[22px] border border-[#EAB8CE] bg-white/95 p-4 shadow-sm backdrop-blur-md sm:p-5 dark:border-white/15 dark:bg-[#191420]/95"
+            className="mt-5 rounded-[22px] border border-[#CBD5E1] bg-white/95 p-4 shadow-sm backdrop-blur-md sm:p-5 dark:border-white/15 dark:bg-[#111827]/95"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base dark:text-white">
+              <h2 className="font-display text-sm font-extrabold text-[#0F172A] sm:text-base dark:text-white">
                 {isKm ? 'កែប្រែឈ្មោះ និងរូបថតប្រូហ្វាល' : 'Edit Display Name & Photo'}
               </h2>
               <button
                 type="button"
                 aria-label={isKm ? 'បិទ' : 'Close'}
                 onClick={() => setEditingProfile(false)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#6E455C] hover:bg-[#FFF0F6] dark:text-zinc-300 dark:hover:bg-white/10"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl text-[#475569] hover:bg-[#EFF6FF] dark:text-zinc-300 dark:hover:bg-white/10"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -457,15 +457,15 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   telegramHandle={user.provider === 'telegram' ? user.email : null}
                   alt={draftName || user.displayName}
                   className={`h-16 w-16 rounded-2xl object-cover shadow-sm ${
-                    isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'border-2 border-[#F3C4D8]'
+                    isAdmin ? 'ring-2 ring-[#1D63ED]' : user.verifiedRole === 'admin' ? 'ring-2 ring-[#7C3AED]' : 'border-2 border-[#E5E7EB]'
                   }`}
                   fallback={
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#F3C4D8] bg-[#FFF0F6] text-[#C9145C]">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#E5E7EB] bg-[#EFF6FF] text-[#0052CC]">
                       <User className="h-7 w-7" />
                     </div>
                   }
                 />
-                <span className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                <span className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
                   {isKm ? 'រូបភាពមើលជាមុន' : 'Preview'}
                 </span>
               </div>
@@ -474,7 +474,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <div>
                   <label
                     htmlFor="profile-edit-name"
-                    className="mb-1 block text-xs font-bold text-[#5C3147] dark:text-zinc-200"
+                    className="mb-1 block text-xs font-bold text-[#334155] dark:text-zinc-200"
                   >
                     {isKm ? 'ឈ្មោះបង្ហាញ' : 'Display Name'}
                   </label>
@@ -485,14 +485,14 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder={isKm ? 'វាយឈ្មោះថ្មីរបស់អ្នក...' : 'Enter your display name...'}
-                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 text-sm font-semibold text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-sm font-semibold text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="profile-edit-photo"
-                    className="mb-1 block text-xs font-bold text-[#5C3147] dark:text-zinc-200"
+                    className="mb-1 block text-xs font-bold text-[#334155] dark:text-zinc-200"
                   >
                     {isKm ? 'តំណរូបថត (URL https://)' : 'Profile Photo URL (https://)'}
                   </label>
@@ -503,10 +503,10 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     value={draftPhotoUrl}
                     onChange={(e) => setDraftPhotoUrl(e.target.value)}
                     placeholder="https://example.com/avatar.jpg"
-                    className="min-h-[42px] w-full rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3.5 text-xs font-medium text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                    <span className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
                       {isKm ? 'ជ្រើសរូបគំរូ៖' : 'Presets:'}
                     </span>
                     {PRESET_AVATARS.map((preset) => {
@@ -519,7 +519,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                           title={preset.label}
                           className={`h-9 w-9 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition-transform hover:scale-105 ${
                             active
-                              ? 'border-[#D81B68] ring-2 ring-[#D81B68]/25'
+                              ? 'border-[#0052CC] ring-2 ring-[#0052CC]/25'
                               : 'border-[#F0C8DA] dark:border-white/20'
                           }`}
                         >
@@ -535,7 +535,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setDraftPhotoUrl('')}
-                        className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold text-[#9D174D] hover:bg-[#FFF0F6] dark:text-pink-300"
+                        className="cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold text-[#9D174D] hover:bg-[#EFF6FF] dark:text-blue-300"
                       >
                         {isKm ? 'សម្អាត' : 'Clear'}
                       </button>
@@ -570,7 +570,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingProfile(false)}
-                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-[#EAC0D4] bg-white px-4 text-xs font-bold text-[#6E455C] hover:bg-[#FFF0F6] dark:border-white/20 dark:bg-transparent dark:text-zinc-300"
+                    className="inline-flex min-h-[40px] cursor-pointer items-center rounded-xl border border-[#E2E8F0] bg-white px-4 text-xs font-bold text-[#475569] hover:bg-[#EFF6FF] dark:border-white/20 dark:bg-transparent dark:text-zinc-300"
                   >
                     {isKm ? 'បោះបង់' : 'Cancel'}
                   </button>
@@ -625,16 +625,16 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
       {/* DEPOSIT MENU */}
       {tab === 'deposit' && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 rounded-[28px] border border-[#F3C4D8] bg-white p-6 lg:col-span-7 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+          <div className="space-y-6 rounded-[28px] border border-[#E5E7EB] bg-white p-6 lg:col-span-7 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#2A1121] dark:text-zinc-100">
+              <h2 className="font-display text-xl font-bold text-[#0F172A] dark:text-zinc-100">
                 {t.profile.depositMenuTitle}
               </h2>
-              <p className="mt-1 text-sm text-[#6E455C] dark:text-zinc-400">{t.profile.depositMenuSub}</p>
+              <p className="mt-1 text-sm text-[#475569] dark:text-zinc-400">{t.profile.depositMenuSub}</p>
             </div>
 
             <div>
-              <div className="mb-2.5 text-xs font-bold text-[#5C3147] dark:text-zinc-200">
+              <div className="mb-2.5 text-xs font-bold text-[#334155] dark:text-zinc-200">
                 {t.profile.chooseAmount}
               </div>
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
@@ -650,8 +650,8 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                       }}
                       className={`min-h-[48px] cursor-pointer rounded-2xl border font-display text-base font-bold tabular-nums transition-all ${
                         active
-                          ? 'border-[#D81B68] bg-gradient-to-b from-[#FFF0F6] to-[#FFE0ED] text-[#C9145C] shadow-sm dark:border-[#FF5B9E] dark:from-[#3B182C] dark:to-[#2D1422] dark:text-[#FF85B8]'
-                          : 'border-[#F3CFE0] bg-[#FFFBFD] text-[#2A1121] hover:border-[#E48EB5] dark:border-[#2E2E3E] dark:bg-[#1C1C28] dark:text-zinc-100 dark:hover:border-[#FF5B9E]/60'
+                          ? 'border-[#0052CC] bg-gradient-to-b from-[#EFF6FF] to-[#FFE0ED] text-[#0052CC] shadow-sm dark:border-[#FF5B9E] dark:from-[#3B182C] dark:to-[#2D1422] dark:text-[#60A5FA]'
+                          : 'border-[#F3CFE0] bg-[#FFFFFF] text-[#0F172A] hover:border-[#E48EB5] dark:border-[#2E2E3E] dark:bg-[#1C1C28] dark:text-zinc-100 dark:hover:border-[#FF5B9E]/60'
                       }`}
                     >
                       ${amt}
@@ -662,7 +662,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
               <div className="mt-3">
                 <label
                   htmlFor="custom-deposit-input"
-                  className="mb-1 block text-xs font-semibold text-[#5C3147] dark:text-zinc-300"
+                  className="mb-1 block text-xs font-semibold text-[#334155] dark:text-zinc-300"
                 >
                   {t.profile.customAmount}
                 </label>
@@ -675,13 +675,13 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder="10.00"
-                  className="min-h-[46px] w-full max-w-xs rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-display text-sm font-semibold tabular-nums text-[#2A1121] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#303042] dark:bg-[#1C1C28] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-[#222232]"
+                  className="min-h-[46px] w-full max-w-xs rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 font-display text-sm font-semibold tabular-nums text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#303042] dark:bg-[#1C1C28] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:bg-[#222232]"
                 />
               </div>
             </div>
 
             <div>
-              <div className="mb-2.5 text-xs font-bold text-[#5C3147] dark:text-zinc-200">
+              <div className="mb-2.5 text-xs font-bold text-[#334155] dark:text-zinc-200">
                 {t.profile.chooseBank}
               </div>
               <div className="grid grid-cols-1 gap-2.5">
@@ -705,7 +705,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                             className={`text-sm font-extrabold ${
                               active
                                 ? 'text-[#1D63ED] dark:text-[#60A5FA]'
-                                : 'text-[#2A1121] dark:text-white'
+                                : 'text-[#0F172A] dark:text-white'
                             }`}
                           >
                             {pm.name}
@@ -733,22 +733,22 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-between rounded-[28px] border border-[#F3C4D8] bg-gradient-to-b from-[#FFF3F8] to-[#FCE4EF] p-6 text-center lg:col-span-5 dark:border-[#3A2434] dark:from-[#1F131D] dark:to-[#291726]">
-            <div className="flex w-full flex-col items-center space-y-3 rounded-[24px] border border-[#F2C3D7] bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#181420]">
+          <div className="flex flex-col items-center justify-between rounded-[28px] border border-[#E5E7EB] bg-gradient-to-b from-[#F8FAFC] to-[#DBEAFE] p-6 text-center lg:col-span-5 dark:border-[#3A2434] dark:from-[#1F131D] dark:to-[#291726]">
+            <div className="flex w-full flex-col items-center space-y-3 rounded-[24px] border border-[#E5E7EB] bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#181420]">
               <img
                 src={MASCOT_WALLET_URL}
                 alt=""
                 aria-hidden="true"
-                className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_10px_18px_rgba(179,18,83,0.18)]"
+                className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_10px_18px_rgba(15, 23, 42,0.18)]"
               />
               <AbaKhqrCombinedLogo className="h-12 w-12" />
-              <div className="text-xs font-medium text-[#7B4D66] dark:text-zinc-400">
+              <div className="text-xs font-medium text-[#64748B] dark:text-zinc-400">
                 {t.profile.depositMenuTitle}
               </div>
-              <div className="font-display text-3xl font-bold tabular-nums text-[#C9145C] dark:text-[#FF7EB3]">
+              <div className="font-display text-3xl font-bold tabular-nums text-[#0052CC] dark:text-[#FF7EB3]">
                 {formatUsd(effectiveAmount)}
               </div>
-              <p className="max-w-[240px] text-xs leading-relaxed text-[#6E455C] dark:text-zinc-400">
+              <p className="max-w-[240px] text-xs leading-relaxed text-[#475569] dark:text-zinc-400">
                 {t.topup.scanPrompt}
               </p>
             </div>
@@ -800,7 +800,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
           {/* Grouped Quick Services Hub — Lucky Spin, Track Order, Gift Cards, TG Gift, Orders, Reorder */}
           <div className="mt-6 mb-6 rounded-[24px] border border-[#E5E5E5] bg-white p-4 sm:p-5 dark:border-[#2A2A3B] dark:bg-[#15151E]">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-extrabold text-[#2A1121] sm:text-base dark:text-zinc-100">
+              <h2 className="font-display text-sm font-extrabold text-[#0F172A] sm:text-base dark:text-zinc-100">
                 {isKm ? 'មជ្ឈមណ្ឌលមុខងារ & សេវាកម្ម' : 'Quick Actions & Services'}
               </h2>
               <span className="text-[11px] font-medium text-[#7A7A7A] dark:text-zinc-400">
@@ -832,7 +832,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenHistory}
-                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FBCFE8] bg-[#FFF0F6] px-3 py-3 text-center text-xs font-extrabold text-[#9D174D] transition-colors hover:bg-[#FCE4EC] dark:border-pink-500/30 dark:bg-pink-950/35 dark:text-pink-200 dark:hover:bg-pink-950/55"
+                  className="flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-[#FBCFE8] bg-[#EFF6FF] px-3 py-3 text-center text-xs font-extrabold text-[#9D174D] transition-colors hover:bg-[#DBEAFE] dark:border-blue-500/30 dark:bg-pink-950/35 dark:text-blue-200 dark:hover:bg-pink-950/55"
                 >
                   <IconBagCute className="h-7 w-7" />
                   <span>
@@ -876,12 +876,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             onToast={onToast}
           />
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
-            <h2 className="font-display text-lg font-bold text-[#2A1121] dark:text-zinc-100">
+          <div className="rounded-[28px] border border-[#E5E7EB] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-zinc-100">
               {t.profile.transactionsTitle}
             </h2>
             {transactions.length === 0 ? (
-              <div className="mt-4 rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
+              <div className="mt-4 rounded-2xl border border-dashed border-[#E2E8F0] bg-[#FFFFFF] p-6 text-center text-xs text-[#475569] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
                 {t.profile.noTransactions}
               </div>
             ) : (
@@ -891,14 +891,14 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                   return (
                     <div
                       key={tx.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#F6DCE8] bg-[#FFFFFF] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                             isDeposit
                               ? 'bg-[#E6F8F1] text-[#0D7A56] dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : 'bg-[#FFF0F6] text-[#C9145C] dark:bg-pink-950/60 dark:text-pink-300'
+                              : 'bg-[#EFF6FF] text-[#0052CC] dark:bg-pink-950/60 dark:text-blue-300'
                           }`}
                         >
                           {isDeposit ? (
@@ -908,16 +908,16 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-[#2A1121] dark:text-zinc-100">
+                          <div className="truncate text-sm font-semibold text-[#0F172A] dark:text-zinc-100">
                             {tx.description}
                           </div>
-                          <div className="text-[11px] text-[#7B4D66] dark:text-zinc-400">{tx.createdAt}</div>
+                          <div className="text-[11px] text-[#64748B] dark:text-zinc-400">{tx.createdAt}</div>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <div
                           className={`font-display text-sm font-bold tabular-nums ${
-                            isDeposit ? 'text-[#0D7A56] dark:text-emerald-300' : 'text-[#C9145C] dark:text-pink-300'
+                            isDeposit ? 'text-[#0D7A56] dark:text-emerald-300' : 'text-[#0052CC] dark:text-blue-300'
                           }`}
                         >
                           {isDeposit ? '+' : '-'}
@@ -931,13 +931,13 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             )}
           </div>
 
-          <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
-            <h2 className="font-display text-lg font-bold text-[#2A1121] dark:text-zinc-100">
+          <div className="rounded-[28px] border border-[#E5E7EB] bg-white p-6 dark:border-[#2A2A3B] dark:bg-[#15151E]">
+            <h2 className="font-display text-lg font-bold text-[#0F172A] dark:text-zinc-100">
               {t.profile.recentOrdersTitle}
             </h2>
             {orders.length === 0 ? (
-              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#EAC0D4] bg-[#FFFBFD] p-6 text-center text-xs text-[#6E455C] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
-                <ShoppingBag className="mb-2 h-5 w-5 text-[#C9145C] dark:text-pink-400" />
+              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#E2E8F0] bg-[#FFFFFF] p-6 text-center text-xs text-[#475569] dark:border-[#343449] dark:bg-[#1C1C28] dark:text-zinc-400">
+                <ShoppingBag className="mb-2 h-5 w-5 text-[#0052CC] dark:text-blue-400" />
                 {t.profile.noOrders}
               </div>
             ) : (
@@ -945,12 +945,12 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                 {orders.slice(0, 6).map((order) => (
                   <div
                     key={`${order.id}-${order.createdAt}`}
-                    className="space-y-2.5 rounded-2xl border border-[#F6DCE8] bg-[#FFFBFD] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
+                    className="space-y-2.5 rounded-2xl border border-[#F6DCE8] bg-[#FFFFFF] p-3.5 dark:border-[#2E2E42] dark:bg-[#1C1C28]"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] font-bold text-[#C9145C] dark:text-pink-300">
+                          <span className="font-mono text-[11px] font-bold text-[#0052CC] dark:text-blue-300">
                             {order.id}
                           </span>
                           {order.telegramUsername && (
@@ -959,15 +959,15 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="truncate text-sm font-semibold text-[#2A1121] dark:text-zinc-100">
+                        <div className="truncate text-sm font-semibold text-[#0F172A] dark:text-zinc-100">
                           {order.productTitle}
                         </div>
-                        <div className="text-[11px] text-[#7B4D66] dark:text-zinc-400">
+                        <div className="text-[11px] text-[#64748B] dark:text-zinc-400">
                           {order.packageLabel} × {order.quantity}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="font-display text-sm font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
+                        <div className="font-display text-sm font-bold tabular-nums text-[#0F172A] dark:text-zinc-100">
                           {formatUsd(order.totalUsd)}
                         </div>
                         <PaymentLogo

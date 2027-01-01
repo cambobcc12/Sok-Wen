@@ -97,18 +97,18 @@ export const RichAiContent: React.FC<RichAiContentProps> = ({
             <p className="my-2.5 whitespace-pre-wrap break-words first:mt-0 last:mb-0">{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="my-2.5 list-disc space-y-1.5 pl-5 marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
+            <ul className="my-2.5 list-disc space-y-1.5 pl-5 marker:text-[#0052CC] dark:marker:text-[#60A5FA]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="my-2.5 list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[#D81B68] dark:marker:text-[#FF70AB]">
+            <ol className="my-2.5 list-decimal space-y-1.5 pl-5 marker:font-bold marker:text-[#0052CC] dark:marker:text-[#60A5FA]">
               {children}
             </ol>
           ),
           li: ({ children }) => <li className="whitespace-pre-wrap leading-relaxed">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="my-3 rounded-r-2xl border-l-4 border-[#FF4D94] bg-[#FFF5F9] px-4 py-2.5 text-[#5C2340] dark:border-[#FF70AB] dark:bg-[#231520] dark:text-pink-100">
+            <blockquote className="my-3 rounded-r-2xl border-l-4 border-[#0066FF] bg-[#F8FAFC] px-4 py-2.5 text-[#5C2340] dark:border-[#60A5FA] dark:bg-[#231520] dark:text-pink-100">
               {children}
             </blockquote>
           ),
@@ -137,19 +137,19 @@ export const RichAiContent: React.FC<RichAiContentProps> = ({
             );
           },
           table: ({ children }) => (
-            <div className="my-3 overflow-x-auto rounded-2xl border border-[#EAC0D4] dark:border-[#2F2F42]">
+            <div className="my-3 overflow-x-auto rounded-2xl border border-[#E2E8F0] dark:border-[#2F2F42]">
               <table className="w-full min-w-[320px] border-collapse text-left text-xs sm:text-sm">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-[#FFF0F6] text-[#7D1844] dark:bg-[#261826] dark:text-pink-200">
+            <thead className="bg-[#EFF6FF] text-[#1E3A8A] dark:bg-[#261826] dark:text-blue-200">
               {children}
             </thead>
           ),
           th: ({ children }) => (
-            <th className="border-b border-[#EAC0D4] px-3 py-2 font-extrabold dark:border-[#343449]">
+            <th className="border-b border-[#E2E8F0] px-3 py-2 font-extrabold dark:border-[#343449]">
               {children}
             </th>
           ),
@@ -164,7 +164,7 @@ export const RichAiContent: React.FC<RichAiContentProps> = ({
               return <CodeBlockWithCopy className={codeClass}>{children}</CodeBlockWithCopy>;
             }
             return (
-              <code className="rounded-md border border-[#F0CFE0] bg-[#FFF4F8] px-1.5 py-0.5 font-mono text-[0.9em] font-semibold text-[#B31253] dark:border-[#3A2838] dark:bg-[#261926] dark:text-pink-300">
+              <code className="rounded-md border border-[#F0CFE0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[0.9em] font-semibold text-[#0047B3] dark:border-[#3A2838] dark:bg-[#261926] dark:text-blue-300">
                 {children}
               </code>
             );

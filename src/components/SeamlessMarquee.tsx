@@ -49,7 +49,7 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
             type="button"
             tabIndex={ariaHidden ? -1 : 0}
             onClick={() => onSelectProduct(product)}
-            className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#FFF5F9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4D94] sm:gap-2.5 sm:px-3 dark:hover:bg-white/6"
+            className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066FF] sm:gap-2.5 sm:px-3 dark:hover:bg-white/6"
           >
             <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl border-2 border-[#E5E5E5] bg-white shadow-[0_2px_0_#E5E5E5] sm:h-10 sm:w-10 dark:border-[#2E2E3E] dark:bg-[#1C1C26] dark:shadow-[0_2px_0_#0D0D12]">
               <ProductArtwork product={product} compact muted={isOut} />
@@ -59,7 +59,7 @@ export const SeamlessMarquee: React.FC<SeamlessMarqueeProps> = ({
                 {product.title}
               </div>
               <div className="flex items-center gap-1 text-[10.5px] font-bold text-[#6B6B6B] dark:text-zinc-400">
-                <span className="font-display font-extrabold tabular-nums text-[#D81B68] dark:text-[#FF85B8]">
+                <span className="font-display font-extrabold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                   {formatUsd(minPrice)}
                 </span>
                 <span aria-hidden="true">·</span>

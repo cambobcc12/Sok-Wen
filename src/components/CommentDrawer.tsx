@@ -498,11 +498,11 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
               ? 'ring-2 ring-[#1D63ED]'
               : cmt.isAdminVerified
                 ? 'ring-2 ring-violet-500'
-                : 'ring-1 ring-[#EAC0D4] dark:ring-white/15'
+                : 'ring-1 ring-[#E2E8F0] dark:ring-white/15'
           }`}
           fallback={
             <div
-              className={`${isReply ? 'h-7 w-7 text-[10px]' : 'h-9 w-9 text-xs'} flex shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] font-black text-[#C9145C] dark:bg-[#2A1926] dark:text-[#FF85B8]`}
+              className={`${isReply ? 'h-7 w-7 text-[10px]' : 'h-9 w-9 text-xs'} flex shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] font-black text-[#0052CC] dark:bg-[#2A1926] dark:text-[#60A5FA]`}
             >
               {cmt.authorName.slice(0, 1).toUpperCase()}
             </div>
@@ -511,7 +511,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-[12px] font-extrabold text-[#2A1121] dark:text-zinc-100">
+            <span className="truncate text-[12px] font-extrabold text-[#0F172A] dark:text-zinc-100">
               {cmt.authorName}
             </span>
             {cmt.isOwner ? (
@@ -530,12 +530,12 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
             {cmt.text}
           </p>
 
-          <div className="mt-1.5 flex items-center gap-3.5 text-[11px] font-semibold text-[#8E6A7D] dark:text-zinc-400">
+          <div className="mt-1.5 flex items-center gap-3.5 text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">
             <span>{formatAnnouncementTime(cmt.createdAtIso, isKm)}</span>
             <button
               type="button"
               onClick={() => startReply(rootId, cmt.authorName)}
-              className="cursor-pointer font-bold text-[#6E455C] hover:text-[#D81B68] dark:text-zinc-400 dark:hover:text-[#FF85B8]"
+              className="cursor-pointer font-bold text-[#475569] hover:text-[#0052CC] dark:text-zinc-400 dark:hover:text-[#60A5FA]"
             >
               {isKm ? 'ឆ្លើយតប' : 'Reply'}
             </button>
@@ -561,7 +561,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
             void handleToggleCommentLike(cmt);
           }}
           aria-label={isKm ? 'ចុចបេះដូងមតិ' : 'Like comment'}
-          className="flex w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 pt-0.5 text-[#8E6A7D] transition-transform active:scale-90 dark:text-zinc-400"
+          className="flex w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 pt-0.5 text-[#64748B] transition-transform active:scale-90 dark:text-zinc-400"
         >
           <Heart
             className={`h-4.5 w-4.5 transition-colors ${
@@ -606,8 +606,8 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
         {/* Sticky header */}
         <div className="flex items-center justify-between gap-2 border-b border-[#F2D8E5] px-4 py-3 dark:border-[#262637]">
           <div className="flex min-w-0 items-center gap-2">
-            <MessageCircle className="h-4.5 w-4.5 shrink-0 text-[#D81B68] dark:text-[#FF85B8]" />
-            <h2 className="truncate font-display text-sm font-black text-[#2A1121] sm:text-base dark:text-white">
+            <MessageCircle className="h-4.5 w-4.5 shrink-0 text-[#0052CC] dark:text-[#60A5FA]" />
+            <h2 className="truncate font-display text-sm font-black text-[#0F172A] sm:text-base dark:text-white">
               {isKm
                 ? `មតិយោបល់ (${formatCompactCount(totalDisplayed)})`
                 : `${formatCompactCount(totalDisplayed)} Comments`}
@@ -621,7 +621,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                 onClick={() => setSortMode('top')}
                 className={`cursor-pointer rounded-lg px-2.5 py-1 transition-colors ${
                   sortMode === 'top'
-                    ? 'bg-white text-[#D81B68] shadow-xs dark:bg-[#312132] dark:text-[#FF85B8]'
+                    ? 'bg-white text-[#0052CC] shadow-xs dark:bg-[#312132] dark:text-[#60A5FA]'
                     : 'text-[#7B5268] dark:text-zinc-400'
                 }`}
               >
@@ -632,7 +632,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                 onClick={() => setSortMode('new')}
                 className={`cursor-pointer rounded-lg px-2.5 py-1 transition-colors ${
                   sortMode === 'new'
-                    ? 'bg-white text-[#D81B68] shadow-xs dark:bg-[#312132] dark:text-[#FF85B8]'
+                    ? 'bg-white text-[#0052CC] shadow-xs dark:bg-[#312132] dark:text-[#60A5FA]'
                     : 'text-[#7B5268] dark:text-zinc-400'
                 }`}
               >
@@ -644,7 +644,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label={isKm ? 'បិទ' : 'Close'}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F7EAF1] text-[#5C3147] hover:bg-[#F2D5E4] dark:bg-white/10 dark:text-zinc-200 dark:hover:bg-white/15"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F7EAF1] text-[#334155] hover:bg-[#F2D5E4] dark:bg-white/10 dark:text-zinc-200 dark:hover:bg-white/15"
             >
               <X className="h-4 w-4" />
             </button>
@@ -652,26 +652,26 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
         </div>
 
         {/* Tiny post context line */}
-        <div className="truncate border-b border-[#F8E7F0] bg-[#FFF9FC] px-4 py-1.5 text-[11px] font-semibold text-[#7D566A] dark:border-[#212131] dark:bg-[#191924] dark:text-zinc-400">
+        <div className="truncate border-b border-[#F8E7F0] bg-[#F8FAFC] px-4 py-1.5 text-[11px] font-semibold text-[#7D566A] dark:border-[#212131] dark:bg-[#191924] dark:text-zinc-400">
           {post.title}
         </div>
 
         {/* Scrollable comments list */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-2">
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-16 text-xs text-[#8E6A7D] dark:text-zinc-400">
-              <Loader2 className="h-5 w-5 animate-spin text-[#D81B68]" />
+            <div className="flex flex-col items-center justify-center gap-2 py-16 text-xs text-[#64748B] dark:text-zinc-400">
+              <Loader2 className="h-5 w-5 animate-spin text-[#0052CC]" />
               <span>{isKm ? 'កំពុងទាញមតិ...' : 'Loading comments...'}</span>
             </div>
           ) : rootComments.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF0F6] text-[#D81B68] dark:bg-[#2A1926] dark:text-[#FF85B8]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0052CC] dark:bg-[#2A1926] dark:text-[#60A5FA]">
                 <MessageCircle className="h-6 w-6" />
               </div>
-              <p className="text-xs font-bold text-[#5C3147] dark:text-zinc-200">
+              <p className="text-xs font-bold text-[#334155] dark:text-zinc-200">
                 {isKm ? 'មិនទាន់មានមតិនៅឡើយទេ' : 'No comments yet'}
               </p>
-              <p className="text-[11px] text-[#8E6A7D] dark:text-zinc-400">
+              <p className="text-[11px] text-[#64748B] dark:text-zinc-400">
                 {isKm
                   ? 'សូមជាអ្នកបញ្ចេញមតិដំបូងគេ!'
                   : 'Be the first to share your thoughts!'}
@@ -703,7 +703,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                               [root.id]: !isExpanded,
                             }))
                           }
-                          className="mt-1 ml-11 inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-[#7B5268] hover:text-[#D81B68] dark:text-zinc-400 dark:hover:text-[#FF85B8]"
+                          className="mt-1 ml-11 inline-flex cursor-pointer items-center gap-1 text-[11px] font-extrabold text-[#7B5268] hover:text-[#0052CC] dark:text-zinc-400 dark:hover:text-[#60A5FA]"
                         >
                           <CornerDownRight className="h-3 w-3" />
                           <span>
@@ -729,7 +729,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                   <button
                     type="button"
                     onClick={() => setDisplayLimit((prev) => Math.min(800, prev + 200))}
-                    className="cursor-pointer rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 py-2 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFF0F6] dark:border-[#303044] dark:bg-[#1E1E2B] dark:text-[#FF85B8]"
+                    className="cursor-pointer rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2 text-xs font-extrabold text-[#0052CC] hover:bg-[#EFF6FF] dark:border-[#303044] dark:bg-[#1E1E2B] dark:text-[#60A5FA]"
                   >
                     {isKm ? 'មើលមតិបន្ថែម (+200)' : 'Load more comments (+200)'}
                   </button>
@@ -742,7 +742,7 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
         {/* Sticky bottom composer */}
         <div className="border-t border-[#F2D8E5] bg-white px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-[#262637] dark:bg-[#14141D]">
           {replyTarget && (
-            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#FFF0F6] px-3 py-1.5 text-[11px] font-bold text-[#9D174D] dark:bg-[#2A1926] dark:text-[#FF85B8]">
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#EFF6FF] px-3 py-1.5 text-[11px] font-bold text-[#9D174D] dark:bg-[#2A1926] dark:text-[#60A5FA]">
               <span className="truncate">
                 {isKm
                   ? `កំពុងឆ្លើយតបទៅ @${replyTarget.replyToName}`
@@ -768,9 +768,9 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
             <SafeAvatar
               src={user?.photoUrl ?? ''}
               alt={user?.displayName ?? 'You'}
-              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[#EAC0D4] dark:ring-white/15"
+              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-[#E2E8F0] dark:ring-white/15"
               fallback={
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-xs font-black text-[#C9145C] dark:bg-[#2A1926] dark:text-[#FF85B8]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-xs font-black text-[#0052CC] dark:bg-[#2A1926] dark:text-[#60A5FA]">
                   {(user?.displayName ?? 'U').slice(0, 1).toUpperCase()}
                 </div>
               }
@@ -797,13 +797,13 @@ export const CommentDrawer: React.FC<CommentDrawerProps> = ({
                     ? 'ចូលគណនីដើម្បីបញ្ចេញមតិ...'
                     : 'Sign in to comment...'
               }
-              className="min-h-[40px] flex-1 rounded-full border border-[#EBC7D9] bg-[#FAF4F7] px-4 text-[13px] text-[#2A1121] placeholder:text-[#9C788B] focus:border-[#D81B68] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D81B68]/15 dark:border-[#303044] dark:bg-[#1E1E2B] dark:text-white dark:placeholder:text-zinc-500 dark:focus:bg-[#232334]"
+              className="min-h-[40px] flex-1 rounded-full border border-[#EBC7D9] bg-[#FAF4F7] px-4 text-[13px] text-[#0F172A] placeholder:text-[#9C788B] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/15 dark:border-[#303044] dark:bg-[#1E1E2B] dark:text-white dark:placeholder:text-zinc-500 dark:focus:bg-[#232334]"
             />
             <button
               type="submit"
               disabled={submitting || !text.trim()}
               aria-label={isKm ? 'ផ្ញើមតិ' : 'Send comment'}
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#FF4D94] to-[#D81B68] text-white shadow-sm transition-transform active:scale-95 disabled:opacity-45"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#0066FF] to-[#0052CC] text-white shadow-sm transition-transform active:scale-95 disabled:opacity-45"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

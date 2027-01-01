@@ -32,18 +32,18 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
               <IconCouponTicket className="h-6 w-6" />
             </span>
             <div>
-              <h2 className="font-display text-sm font-bold text-[#2A1121] sm:text-base dark:text-zinc-100">
+              <h2 className="font-display text-sm font-bold text-[#0F172A] sm:text-base dark:text-zinc-100">
                 {isKm ? 'មជ្ឈមណ្ឌលកូប៉ុងបញ្ចុះតម្លៃ' : 'Coupon Center'}
               </h2>
-              <p className="text-[11px] text-[#6E455C] dark:text-zinc-400">
+              <p className="text-[11px] text-[#475569] dark:text-zinc-400">
                 {isKm
                   ? 'ចុចទទួលកូប៉ុង ១ ចុច — ចម្លង និងអាចប្រើភ្លាមពេលទូទាត់'
                   : '1-click claim & copy coupons ready for instant checkout'}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6E455C] dark:text-zinc-400">
-            <Sparkles className="h-3.5 w-3.5 text-[#C9145C] dark:text-[#FF85B8]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475569] dark:text-zinc-400">
+            <Sparkles className="h-3.5 w-3.5 text-[#0052CC] dark:text-[#60A5FA]" />
             {isKm ? `${activePromos.length} កូប៉ុងសកម្ម` : `${activePromos.length} active`}
           </span>
         </div>
@@ -62,7 +62,7 @@ export const CouponCenterSection: React.FC<CouponCenterSectionProps> = ({
                     <span className="font-mono text-sm font-extrabold tracking-wide text-[#2F2F2F] break-all dark:text-white">
                       {code}
                     </span>
-                    <span className="rounded-lg bg-[#FFF0F6] px-1.5 py-0.5 text-[11px] font-extrabold text-[#D81B68] dark:bg-[#3A1829] dark:text-[#FF85B8]">
+                    <span className="rounded-lg bg-[#EFF6FF] px-1.5 py-0.5 text-[11px] font-extrabold text-[#0052CC] dark:bg-[#172554] dark:text-[#60A5FA]">
                       -{promo.discountPercent}%
                     </span>
                   </div>

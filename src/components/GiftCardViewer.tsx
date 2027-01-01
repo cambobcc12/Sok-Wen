@@ -135,7 +135,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
     ? 'bg-gradient-to-br from-[#1C0A15] via-[#341126] to-[#120714]'
     : card?.theme === 'champagne'
       ? 'bg-gradient-to-br from-[#FFFBF2] via-[#F7ECDA] to-[#FFF7EA]'
-      : 'bg-gradient-to-br from-[#FFF1F7] via-[#FFE2EE] to-[#FFF8FB]';
+      : 'bg-gradient-to-br from-[#FFF1F7] via-[#FFE2EE] to-[#F8FAFC]';
 
   const handleCopyCode = async () => {
     if (!card) return;
@@ -192,7 +192,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
               animationDelay: petal.delay,
               animationDuration: petal.duration,
             }}
-            className="animate-petal-fall absolute -top-6 rounded-tl-full rounded-br-full bg-gradient-to-br from-[#FFC4DD] via-[#F985BA] to-[#E11D6D]/75 opacity-70 blur-[0.25px]"
+            className="animate-petal-fall absolute -top-6 rounded-tl-full rounded-br-full bg-gradient-to-br from-[#FFC4DD] via-[#F985BA] to-[#0052CC]/75 opacity-70 blur-[0.25px]"
           />
         ))}
         {SHIMMER_SPECKS.map((s, idx) => (
@@ -213,22 +213,22 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
       <div className="relative z-10 w-full max-w-[660px]">
         {loading && (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[32px] border border-white/60 bg-white/80 p-12 text-center shadow-2xl backdrop-blur-xl">
-            <Loader2 className="h-8 w-8 animate-spin text-[#C9145C]" />
-            <p className="text-sm font-semibold text-[#5C3147]">
+            <Loader2 className="h-8 w-8 animate-spin text-[#0052CC]" />
+            <p className="text-sm font-semibold text-[#334155]">
               {isKm ? 'កំពុងបើកកាតកាដូពិសេសរបស់អ្នក...' : 'Unwrapping your special gift...'}
             </p>
           </div>
         )}
 
         {!loading && notFound && (
-          <div className="rounded-[32px] border border-[#F3C4D8] bg-white/92 p-10 text-center shadow-2xl backdrop-blur-xl">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
+          <div className="rounded-[32px] border border-[#E5E7EB] bg-white/92 p-10 text-center shadow-2xl backdrop-blur-xl">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0052CC]">
               <Gift className="h-7 w-7" />
             </div>
-            <h1 className="font-display text-xl font-bold text-[#2A1121]">
+            <h1 className="font-display text-xl font-bold text-[#0F172A]">
               {isKm ? 'រកមិនឃើញកាតកាដូនេះទេ' : 'Gift Card Not Found'}
             </h1>
-            <p className="mt-2 text-sm text-[#6E455C]">
+            <p className="mt-2 text-sm text-[#475569]">
               {isKm
                 ? 'សូមពិនិត្យលីងកាតកាដូឡើងវិញ ឬសុំអ្នកផ្ញើផ្ញើលីងពេញលេញឱ្យអ្នកម្តងទៀត។'
                 : 'Please double-check your gift card link with the sender.'}
@@ -238,12 +238,12 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
 
         {!loading && card && !revealed && (
           <div
-            className={`relative mx-auto overflow-hidden rounded-[34px] border-2 p-8 text-center shadow-[0_38px_90px_-24px_rgba(42,17,33,0.52)] backdrop-blur-xl sm:p-11 ${
+            className={`relative mx-auto overflow-hidden rounded-[34px] border-2 p-8 text-center shadow-[0_38px_90px_-24px_rgba(15, 23, 42,0.52)] backdrop-blur-xl sm:p-11 ${
               isDarkTheme
-                ? 'border-[#F7D794]/45 bg-gradient-to-br from-[#2B0C1F]/95 via-[#3B122A]/95 to-[#1E0816]/95 text-[#FFF7FA]'
+                ? 'border-[#F7D794]/45 bg-gradient-to-br from-[#2B0C1F]/95 via-[#3B122A]/95 to-[#1E0816]/95 text-[#F8FAFC]'
                 : card.theme === 'champagne'
                   ? 'border-[#D4B064]/70 bg-gradient-to-br from-[#FFFDF7] via-[#FBF1DF] to-[#FFF9EE] text-[#3B260C]'
-                  : 'border-[#F0B6CE]/90 bg-gradient-to-br from-[#FFF9FC] via-[#FFEBF3] to-[#FFF5F9] text-[#2A1121]'
+                  : 'border-[#F0B6CE]/90 bg-gradient-to-br from-[#F8FAFC] via-[#FFEBF3] to-[#F8FAFC] text-[#0F172A]'
             }`}
           >
             {/* Double hairline foil frame inside envelope */}
@@ -314,7 +314,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
               </h1>
               <p
                 className={`mx-auto mt-2 max-w-md text-sm leading-relaxed ${
-                  isDarkTheme ? 'text-[#F2CBD9]' : card.theme === 'champagne' ? 'text-[#6F4B1E]' : 'text-[#6E455C]'
+                  isDarkTheme ? 'text-[#F2CBD9]' : card.theme === 'champagne' ? 'text-[#6F4B1E]' : 'text-[#475569]'
                 }`}
               >
                 {isKm ? (
@@ -353,7 +353,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
               <div
                 className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1 text-xs font-bold backdrop-blur-md ${
                   isDarkTheme
-                    ? 'border-[#F4C2D7]/40 bg-[#2A1121]/70 text-[#FFE6F0]'
+                    ? 'border-[#F4C2D7]/40 bg-[#0F172A]/70 text-[#FFE6F0]'
                     : 'border-[#F0C2D5] bg-white/85 text-[#9B124A]'
                 }`}
               >
@@ -378,17 +378,17 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
 
             {/* Heartfelt Message / Description card */}
             <div
-              className={`rounded-[30px] border p-6 text-center shadow-[0_24px_60px_-24px_rgba(42,17,33,0.4)] backdrop-blur-xl sm:p-8 ${
+              className={`rounded-[30px] border p-6 text-center shadow-[0_24px_60px_-24px_rgba(15, 23, 42,0.4)] backdrop-blur-xl sm:p-8 ${
                 isDarkTheme
-                  ? 'border-[#F0BDD2]/30 bg-[#260D1C]/82 text-[#FFF4F8]'
+                  ? 'border-[#F0BDD2]/30 bg-[#260D1C]/82 text-[#F8FAFC]'
                   : card.theme === 'champagne'
                     ? 'border-[#E5C98B]/70 bg-[#FFFDF8]/92 text-[#3B260C]'
-                    : 'border-[#F3C4D8] bg-white/92 text-[#2A1121]'
+                    : 'border-[#E5E7EB] bg-white/92 text-[#0F172A]'
               }`}
             >
               <div
                 className={`mx-auto mb-2.5 flex h-9 w-9 items-center justify-center rounded-full ${
-                  isDarkTheme ? 'bg-[#FF6BAB]/25 text-[#FFC8E0]' : 'bg-[#FFF0F6] text-[#C9145C]'
+                  isDarkTheme ? 'bg-[#FF6BAB]/25 text-[#FFC8E0]' : 'bg-[#EFF6FF] text-[#0052CC]'
                 }`}
               >
                 <Heart className="h-4 w-4 fill-current" />
@@ -416,7 +416,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
                   className={`rounded-2xl border px-4 py-2 text-left text-xs ${
                     isDarkTheme
                       ? 'border-white/20 bg-white/8 text-[#FFEBF3]'
-                      : 'border-[#F2D5E2] bg-[#FFF8FB] text-[#5C3147]'
+                      : 'border-[#F2D5E2] bg-[#F8FAFC] text-[#334155]'
                   }`}
                 >
                   <div className="text-[10px] opacity-75">{isKm ? 'សេវាកម្មដែលបានជូន' : 'Gifted Service'}</div>
@@ -447,7 +447,7 @@ export const GiftCardViewer: React.FC<GiftCardViewerProps> = ({
                       ? 'border-[#F7D794]/50 bg-[#F7D794]/18 text-[#FFEBC2]'
                       : card.theme === 'champagne'
                         ? 'border-[#CFA553]/70 bg-[#FFF3D8] text-[#6F440D]'
-                        : 'border-[#F0B6CE] bg-[#FFF0F6] text-[#9B124A]'
+                        : 'border-[#F0B6CE] bg-[#EFF6FF] text-[#9B124A]'
                   }`}
                 >
                   {downloadingPng ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}

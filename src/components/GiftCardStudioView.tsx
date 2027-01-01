@@ -365,13 +365,13 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
               onBack();
             }
           }}
-          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-bold text-[#7D1844]"
+          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-sm font-bold text-[#1E3A8A]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{step === 'customize' ? (isKm ? 'ប្តូរសេវាកម្ម' : 'Change service') : isKm ? 'ត្រឡប់ទំព័រដើម' : 'Back to store'}</span>
         </button>
 
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#F2C3D7] bg-white/85 px-4 py-1.5 text-xs font-bold text-[#9B124A]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white/85 px-4 py-1.5 text-xs font-bold text-[#9B124A]">
           <Heart className="h-3.5 w-3.5 fill-current" />
           <span>
             {step === 'service'
@@ -386,14 +386,14 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
       {/* STEP 1: CHOOSE WHICH SERVICE TO GIFT */}
       {step === 'service' && (
         <div className="space-y-6">
-          <div className="relative overflow-hidden rounded-[30px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF2F7] via-[#FFE6F0] to-[#FFF7FA] p-6 text-center shadow-[0_18px_45px_-26px_rgba(179,18,83,0.3)] sm:p-8">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5CA1] to-[#C9145C] text-white shadow-lg">
+          <div className="relative overflow-hidden rounded-[30px] border border-[#E5E7EB] bg-gradient-to-br from-[#F1F5F9] via-[#FFE6F0] to-[#F8FAFC] p-6 text-center shadow-[0_18px_45px_-26px_rgba(15, 23, 42,0.3)] sm:p-8">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5CA1] to-[#0052CC] text-white shadow-lg">
               <Gift className="h-7 w-7" />
             </div>
-            <h1 className="font-display text-2xl font-bold text-[#2A1121] sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold text-[#0F172A] sm:text-3xl">
               {isKm ? 'តើអ្នកចង់ទិញកាដូក្នុងសេវាកម្មមួយណា?' : 'Which service would you like to gift?'}
             </h1>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#6E455C]">
+            <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-[#475569]">
               {isKm
                 ? 'ជ្រើសរើសសេវាកម្មខាងក្រោម (Telegram, TikTok, ហ្គេម ឬកម្មវិធីប្រូ) រួចរចនាកាតកាដូដ៏ស្រស់ស្អាត និងសរសេរសារផ្ញើជូនសង្សារ ឬមនុស្សជាទីស្រឡាញ់របស់អ្នក។'
                 : 'Pick any service below (Telegram, TikTok, games, or pro apps), design a luxury gift card, write a heartfelt note, and share a private gift link!'}
@@ -408,21 +408,21 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                   key={svc.id}
                   type="button"
                   onClick={() => handleChooseService(svc)}
-                  className="group flex cursor-pointer flex-col overflow-hidden rounded-[24px] border border-[#F3C4D8] bg-white p-3 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#E55B98] hover:shadow-[0_18px_36px_-18px_rgba(179,18,83,0.38)]"
+                  className="group flex cursor-pointer flex-col overflow-hidden rounded-[24px] border border-[#E5E7EB] bg-white p-3 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#E55B98] hover:shadow-[0_18px_36px_-18px_rgba(15, 23, 42,0.38)]"
                 >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#FFF2F7]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#F1F5F9]">
                     <ProductArtwork product={svc} compact />
-                    <div className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#C9145C] shadow-sm">
+                    <div className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#0052CC] shadow-sm">
                       <Gift className="h-3.5 w-3.5" />
                     </div>
                   </div>
-                  <div className="mt-3 line-clamp-1 font-display text-sm font-bold text-[#2A1121]">
+                  <div className="mt-3 line-clamp-1 font-display text-sm font-bold text-[#0F172A]">
                     {svc.title}
                   </div>
-                  <div className="mt-0.5 line-clamp-1 text-[11px] text-[#7B4D66]">
+                  <div className="mt-0.5 line-clamp-1 text-[11px] text-[#64748B]">
                     {svc.packages.length} {isKm ? 'កញ្ចប់' : 'packages'} · {isKm ? 'ចាប់ពី' : 'from'} {formatUsd(lowest)}
                   </div>
-                  <div className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#C9145C]">
+                  <div className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-[#0052CC]">
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>{isKm ? 'រើសធ្វើជាកាដូ' : 'Gift this'}</span>
                   </div>
@@ -451,8 +451,8 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
               />
 
               {/* Theme picker */}
-              <div className="rounded-[24px] border border-[#F3C4D8] bg-white p-4">
-                <div className="mb-2.5 text-xs font-bold text-[#5C3147]">
+              <div className="rounded-[24px] border border-[#E5E7EB] bg-white p-4">
+                <div className="mb-2.5 text-xs font-bold text-[#334155]">
                   {isKm ? 'ជ្រើសរើសម៉ូដកាតកាដូ' : 'Choose Card Design'}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -480,7 +480,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
 
               {/* Message preview under card */}
               {message.trim() && (
-                <div className="rounded-[24px] border border-[#F3C4D8] bg-[#FFFBFD] p-4 text-center">
+                <div className="rounded-[24px] border border-[#E5E7EB] bg-[#FFFFFF] p-4 text-center">
                   <div className="text-[10px] font-bold tracking-[0.14em] text-[#B81458] uppercase">
                     {isKm ? 'មើលសារជាមុន' : 'Message Preview'}
                   </div>
@@ -495,9 +495,9 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
           {/* Right customization form */}
           <div className="space-y-5 lg:col-span-7">
             {/* Package value selector */}
-            <div className="rounded-[28px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
+            <div className="rounded-[28px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-display text-base font-bold text-[#2A1121]">
+                <h2 className="font-display text-base font-bold text-[#0F172A]">
                   1. {isKm ? `ជ្រើសតម្លៃកញ្ចប់ (${selectedService.title})` : `Choose Package (${selectedService.title})`}
                 </h2>
               </div>
@@ -511,12 +511,12 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                       onClick={() => setSelectedPackageId(pkg.id)}
                       className={`cursor-pointer rounded-2xl border p-3 text-left transition-all ${
                         active
-                          ? 'border-[#D11665] bg-gradient-to-br from-[#FFF0F6] to-[#FFE2EE] shadow-sm'
-                          : 'border-[#F0D0DF] bg-[#FFFBFD] hover:border-[#E798BA]'
+                          ? 'border-[#D11665] bg-gradient-to-br from-[#EFF6FF] to-[#FFE2EE] shadow-sm'
+                          : 'border-[#F0D0DF] bg-[#FFFFFF] hover:border-[#E798BA]'
                       }`}
                     >
-                      <div className="line-clamp-2 text-xs font-bold text-[#2A1121]">{pkg.label}</div>
-                      <div className="mt-1 font-display text-base font-bold text-[#C9145C]">
+                      <div className="line-clamp-2 text-xs font-bold text-[#0F172A]">{pkg.label}</div>
+                      <div className="mt-1 font-display text-base font-bold text-[#0052CC]">
                         {formatUsd(pkg.priceUsd)}
                       </div>
                     </button>
@@ -526,14 +526,14 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
             </div>
 
             {/* Names + heartfelt message */}
-            <div className="space-y-4 rounded-[28px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
-              <h2 className="font-display text-base font-bold text-[#2A1121]">
+            <div className="space-y-4 rounded-[28px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
+              <h2 className="font-display text-base font-bold text-[#0F172A]">
                 2. {isKm ? 'ព័ត៌មានអ្នកផ្ញើ & សារជូនសង្សារ' : 'Sender Info & Your Love Note'}
               </h2>
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  <label className="mb-1 block text-xs font-semibold text-[#334155]">
                     {isKm ? 'ឈ្មោះអ្នកផ្ញើ (ពី) *' : 'Your Name (From) *'}
                   </label>
                   <input
@@ -542,11 +542,11 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder={isKm ? 'ឧ. សុខា / បង' : 'e.g. Sokha'}
-                    className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
+                    className="min-h-[44px] w-full rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-sm text-[#0F172A] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                  <label className="mb-1 block text-xs font-semibold text-[#334155]">
                     {isKm ? 'ឈ្មោះសង្សារ ឬអ្នកទទួល (ជូន) *' : 'Recipient Name (To) *'}
                   </label>
                   <input
@@ -555,13 +555,13 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder={isKm ? 'ឧ. ដារ៉ា / អូនសម្លាញ់' : 'e.g. Dara / My Love'}
-                    className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm text-[#2A1121] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
+                    className="min-h-[44px] w-full rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-sm text-[#0F172A] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#5C3147]">
+                <label className="mb-1 block text-xs font-semibold text-[#334155]">
                   {isKm ? 'Telegram @username ឬ ID អ្នកទទួល (សម្រាប់ហាងបញ្ជូនកាដូ)' : 'Recipient Telegram @username / Game ID (for delivery)'}
                 </label>
                 <input
@@ -570,16 +570,16 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                   value={recipientHandle}
                   onChange={(e) => setRecipientHandle(e.target.value)}
                   placeholder={isKm ? 'ឧ. @username ឬ Player ID' : 'e.g. @username or Player ID'}
-                  className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 font-mono text-sm text-[#2A1121] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
+                  className="min-h-[44px] w-full rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 font-mono text-sm text-[#0F172A] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
                 />
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#5C3147]">
+                  <label className="text-xs font-semibold text-[#334155]">
                     {isKm ? 'សារផ្ញើជូន (Description) *' : 'Heartfelt Message (Description) *'}
                   </label>
-                  <span className="text-[11px] text-[#8E6A7D]">{message.length}/500</span>
+                  <span className="text-[11px] text-[#64748B]">{message.length}/500</span>
                 </div>
                 <textarea
                   rows={4}
@@ -591,7 +591,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                       ? 'សរសេរពាក្យផ្អែមល្ហែម ឬសារពិសេសផ្ញើទៅសង្សាររបស់អ្នក...'
                       : 'Write a sweet message for your special someone...'
                   }
-                  className="w-full resize-none rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-4 text-sm leading-relaxed text-[#2A1121] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
+                  className="w-full resize-none rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-sm leading-relaxed text-[#0F172A] focus:border-[#D11665] focus:outline-none focus:ring-2 focus:ring-[#D11665]/15"
                 />
 
                 {/* Quick preset love notes */}
@@ -601,7 +601,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => setMessage(preset)}
-                      className="cursor-pointer rounded-full border border-[#F0C9DA] bg-[#FFF5F9] px-3 py-1 text-[11px] font-medium text-[#8C1D4E] transition-colors hover:bg-[#FFE3EE]"
+                      className="cursor-pointer rounded-full border border-[#F0C9DA] bg-[#F8FAFC] px-3 py-1 text-[11px] font-medium text-[#1E40AF] transition-colors hover:bg-[#FFE3EE]"
                     >
                       + {preset.slice(0, 26)}…
                     </button>
@@ -611,8 +611,8 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
             </div>
 
             {/* Payment method */}
-            <div className="space-y-3 rounded-[28px] border border-[#F3C4D8] bg-white p-5 sm:p-6">
-              <h2 className="font-display text-base font-bold text-[#2A1121]">
+            <div className="space-y-3 rounded-[28px] border border-[#E5E7EB] bg-white p-5 sm:p-6">
+              <h2 className="font-display text-base font-bold text-[#0F172A]">
                 3. {isKm ? 'ជ្រើសវិធីទូទាត់ប្រាក់' : 'Choose Payment Method'}
               </h2>
 
@@ -624,12 +624,12 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                     onClick={() => setPaymentMethod(m.id)}
                     className={`flex min-h-[54px] cursor-pointer items-center gap-2.5 rounded-2xl border px-3.5 transition-all ${
                       paymentMethod === m.id
-                        ? 'border-[#D11665] bg-[#FFF0F6] shadow-sm'
-                        : 'border-[#F0D0DF] bg-[#FFFBFD]'
+                        ? 'border-[#D11665] bg-[#EFF6FF] shadow-sm'
+                        : 'border-[#F0D0DF] bg-[#FFFFFF]'
                     }`}
                   >
                     <PaymentLogo method={m.id} className="h-6" />
-                    <span className="text-xs font-bold text-[#2A1121]">{m.name}</span>
+                    <span className="text-xs font-bold text-[#0F172A]">{m.name}</span>
                   </button>
                 ))}
 
@@ -644,17 +644,17 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                   }}
                   className={`flex min-h-[54px] cursor-pointer items-center justify-between gap-2 rounded-2xl border px-3.5 transition-all ${
                     paymentMethod === 'wallet'
-                      ? 'border-[#D11665] bg-[#FFF0F6] shadow-sm'
-                      : 'border-[#F0D0DF] bg-[#FFFBFD]'
+                      ? 'border-[#D11665] bg-[#EFF6FF] shadow-sm'
+                      : 'border-[#F0D0DF] bg-[#FFFFFF]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <Wallet className="h-4 w-4 text-[#C9145C]" />
-                    <span className="text-xs font-bold text-[#2A1121]">
+                    <Wallet className="h-4 w-4 text-[#0052CC]" />
+                    <span className="text-xs font-bold text-[#0F172A]">
                       {isKm ? 'កាបូប' : 'Wallet'}
                     </span>
                   </div>
-                  <span className="text-xs font-bold text-[#C9145C]">
+                  <span className="text-xs font-bold text-[#0052CC]">
                     {user ? formatUsd(user.walletBalanceUsd) : isKm ? 'ចូល' : 'Login'}
                   </span>
                 </button>
@@ -664,7 +664,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenDeposit}
-                  className="cursor-pointer text-xs font-bold text-[#C9145C] hover:underline"
+                  className="cursor-pointer text-xs font-bold text-[#0052CC] hover:underline"
                 >
                   {isKm ? '+ បញ្ចូលប្រាក់ក្នុងកាបូបបន្ថែម' : '+ Deposit funds into Wallet'}
                 </button>
@@ -705,8 +705,8 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
           onOpenHistory={onOpenHistory}
           onBack={onBack}
           extraSection={
-            <div className="mt-5 space-y-4 border-t border-dashed border-[#F2C3D7] pt-5 text-left">
-              <div className="text-center text-xs font-bold text-[#9B134C]">
+            <div className="mt-5 space-y-4 border-t border-dashed border-[#E5E7EB] pt-5 text-left">
+              <div className="text-center text-xs font-bold text-[#1E40AF]">
                 {isKm
                   ? 'កាតកាដូ និងលីងផ្ញើជូនអ្នកពិសេសរបស់អ្នក'
                   : 'Your Luxury Gift Card & Share Link'}
@@ -723,7 +723,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                 isKm={isKm}
               />
 
-              <div className="rounded-2xl border border-[#F3D1DF] bg-[#FFF8FB] p-3.5">
+              <div className="rounded-2xl border border-[#F3D1DF] bg-[#F8FAFC] p-3.5">
                 <div className="text-[10px] font-bold tracking-[0.14em] text-[#B81458] uppercase">
                   {isKm ? 'សារផ្ញើជូន (Description)' : 'Your Message'}
                 </div>
@@ -738,7 +738,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                   readOnly
                   value={shareUrl}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#EAC0D4] bg-[#FFFBFD] px-3 font-mono text-xs text-[#4D2438]"
+                  className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 font-mono text-xs text-[#4D2438]"
                 />
                 <button
                   type="button"
@@ -754,7 +754,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                 </button>
               </div>
 
-              <p className="text-[11px] text-[#7B4D66]">
+              <p className="text-[11px] text-[#64748B]">
                 {isKm
                   ? `លីងផ្ញើចូលផ្ទាល់ទៅវេបសាយពិត (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`
                   : `Share link points directly to your live site (${PUBLIC_STORE_ORIGIN.replace(/^https?:\/\//, '')})`}
@@ -767,7 +767,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                   onClick={() => {
                     void handleDownloadPng();
                   }}
-                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#7D1844] disabled:opacity-60"
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#1E3A8A] disabled:opacity-60"
                 >
                   {downloadingPng ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                   <span>{isKm ? 'ទាញយក PNG' : 'Download PNG'}</span>
@@ -784,7 +784,7 @@ export const GiftCardStudioView: React.FC<GiftCardStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenGiftPreview(createdCard)}
-                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#7D1844]"
+                  className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-[11px] font-bold text-[#1E3A8A]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{isKm ? 'មើលទម្រង់' : 'Preview'}</span>

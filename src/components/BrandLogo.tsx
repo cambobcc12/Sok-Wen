@@ -24,9 +24,9 @@ export const SakuraLogoMark: React.FC<BrandLogoProps> = ({ size = 38, className 
 );
 
 /**
- * Brand wordmark matching the requested visual style:
- * `Sakura` in deep royal navy (#0B1A6E on light, crisp white #F8FAFC on dark)
- * + `Topup` in vibrant magenta-pink (#F41585 on light, #FF2A95 on dark).
+ * Brand wordmark matching the crisp white, slate & electric blue reference style:
+ * `Sakura` in electric blue (#0066FF on light, #60A5FA on dark)
+ * + `Topup` in crisp charcoal ink (#0F172A on light, #F8FAFC on dark).
  */
 export const SakuraWordmark: React.FC<{
   className?: string;
@@ -35,10 +35,10 @@ export const SakuraWordmark: React.FC<{
   <span
     className={`inline-flex items-baseline font-display font-black tracking-[-0.03em] whitespace-nowrap select-none ${className}`}
   >
-    <span className={onDark ? 'text-[#F8FAFC]' : 'text-[#0B1A6E] dark:text-[#F8FAFC]'}>
+    <span className={onDark ? 'text-[#60A5FA]' : 'text-[#0066FF] dark:text-[#60A5FA]'}>
       Sakura
     </span>
-    <span className={onDark ? 'text-[#FF2A95]' : 'text-[#F41585] dark:text-[#FF2A95]'}>
+    <span className={onDark ? 'text-[#F8FAFC]' : 'text-[#0F172A] dark:text-[#F8FAFC]'}>
       Topup
     </span>
   </span>
@@ -452,7 +452,7 @@ export const CuteQrPreview: React.FC<{
   const isAba = method === 'aba';
 
   return (
-    <div className="mx-auto w-[224px] overflow-hidden rounded-[22px] border border-[#F2C3D7] bg-white shadow-[0_14px_32px_-14px_rgba(201,20,92,0.3)] dark:border-white/15 dark:bg-[#1e1e28]">
+    <div className="mx-auto w-[224px] overflow-hidden rounded-[22px] border border-[#E5E7EB] bg-white shadow-[0_14px_32px_-14px_rgba(201,20,92,0.3)] dark:border-white/15 dark:bg-[#1e1e28]">
       <div
         className={`flex items-center justify-between px-4 py-2.5 text-white ${
           isAba ? 'bg-[#004D71]' : 'bg-[#E1232E]'
@@ -464,13 +464,13 @@ export const CuteQrPreview: React.FC<{
         <span className="font-display text-[10px] font-medium text-white/85">INSTANT</span>
       </div>
       <div className="px-4 pt-3 pb-1.5 text-left">
-        <div className="text-[11px] font-medium text-[#7B4D66] dark:text-zinc-400">{merchant}</div>
-        <div className="font-display text-2xl font-bold tabular-nums text-[#2A1121] dark:text-zinc-100">
+        <div className="text-[11px] font-medium text-[#64748B] dark:text-zinc-400">{merchant}</div>
+        <div className="font-display text-2xl font-bold tabular-nums text-[#0F172A] dark:text-zinc-100">
           {amountText}
         </div>
       </div>
-      <div className="border-t border-dashed border-[#F2C3D7] px-4 py-3 dark:border-white/10">
-        <div className="relative mx-auto flex h-[156px] w-[156px] items-center justify-center rounded-2xl bg-[#FFF7FA] p-2">
+      <div className="border-t border-dashed border-[#E5E7EB] px-4 py-3 dark:border-white/10">
+        <div className="relative mx-auto flex h-[156px] w-[156px] items-center justify-center rounded-2xl bg-[#F8FAFC] p-2">
           <svg
             viewBox={`0 0 ${grid} ${grid}`}
             className="h-full w-full"
@@ -478,15 +478,15 @@ export const CuteQrPreview: React.FC<{
             role="img"
             aria-label="QR Code"
           >
-            <rect width={grid} height={grid} fill="#FFF7FA" />
+            <rect width={grid} height={grid} fill="#F8FAFC" />
             {[
               [0, 0],
               [grid - 4, 0],
               [0, grid - 4],
             ].map(([fx, fy]) => (
               <g key={`${fx}-${fy}`}>
-                <rect x={fx} y={fy} width={4} height={4} rx={0.6} fill="#2A1121" />
-                <rect x={fx + 0.7} y={fy + 0.7} width={2.6} height={2.6} rx={0.3} fill="#FFF7FA" />
+                <rect x={fx} y={fy} width={4} height={4} rx={0.6} fill="#0F172A" />
+                <rect x={fx + 0.7} y={fy + 0.7} width={2.6} height={2.6} rx={0.3} fill="#F8FAFC" />
                 <rect
                   x={fx + 1.3}
                   y={fy + 1.3}
@@ -505,7 +505,7 @@ export const CuteQrPreview: React.FC<{
                 width={0.8}
                 height={0.8}
                 rx={0.18}
-                fill="#2A1121"
+                fill="#0F172A"
               />
             ))}
           </svg>

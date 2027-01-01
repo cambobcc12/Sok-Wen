@@ -52,7 +52,7 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
   const [showQrModal, setShowQrModal] = useState(false);
 
   return (
-    <footer className="mt-6 bg-[#141418] text-zinc-300">
+    <footer className="mt-0 bg-[#141418] text-zinc-300">
       {/* Row 1: Cambodian Bank & E-Wallet Logos Strip (LootBar style) */}
       <div className="border-b border-white/10">
         <div className="mx-auto max-w-[1360px] px-3 py-4 sm:px-6 sm:py-5">
@@ -294,7 +294,7 @@ export const RichStoreFooter: React.FC<RichStoreFooterProps> = ({
                     onClick={() => onSetThemeMode(id)}
                     className={`flex h-8 w-10 cursor-pointer items-center justify-center rounded-full transition-colors ${
                       active
-                        ? 'bg-[#FF4D94]/25 text-[#FF85B8] ring-1 ring-[#FF4D94]/50'
+                        ? 'bg-[#0066FF]/25 text-[#60A5FA] ring-1 ring-[#0066FF]/50'
                         : 'text-zinc-400 hover:bg-white/10 hover:text-white'
                     }`}
                   >

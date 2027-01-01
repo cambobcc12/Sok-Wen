@@ -115,7 +115,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   };
 
   const rowClass =
-    'flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[13px] font-bold text-[#2F2F2F] transition-colors hover:bg-[#FFF4F8] active:bg-[#FFE8F1] dark:text-zinc-100 dark:hover:bg-white/8 dark:active:bg-white/12';
+    'flex min-h-[42px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-[13px] font-bold text-[#2F2F2F] transition-colors hover:bg-[#F8FAFC] active:bg-[#FFE8F1] dark:text-zinc-100 dark:hover:bg-white/8 dark:active:bg-white/12';
 
   const safeTgUrl =
     telegramUrl && /^https:\/\/(t\.me|telegram\.me)\//i.test(telegramUrl.trim())
@@ -129,7 +129,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
     icon: React.FC<{ className?: string }>;
     iconClass: string;
   }> = [
-    { id: 'all', labelKm: 'ទំនិញទាំងអស់', labelEn: 'All Services', icon: LayoutGrid, iconClass: 'text-[#D81B68] dark:text-[#FF85B8]' },
+    { id: 'all', labelKm: 'ទំនិញទាំងអស់', labelEn: 'All Services', icon: LayoutGrid, iconClass: 'text-[#0052CC] dark:text-[#60A5FA]' },
     { id: 'deals', labelKm: 'ប្រូម៉ូសិនពិសេស', labelEn: 'Flash Deals', icon: Flame, iconClass: 'text-[#EA580C] dark:text-[#FB923C]' },
     { id: 'games', labelKm: 'បញ្ចូលពេជ្រហ្គេម', labelEn: 'Games', icon: Gamepad2, iconClass: 'text-[#7C3AED] dark:text-[#A78BFA]' },
     { id: 'pro_apps', labelKm: 'កម្មវិធី Pro', labelEn: 'Pro Apps', icon: Sparkles, iconClass: 'text-[#0284C7] dark:text-[#38BDF8]' },
@@ -191,7 +191,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
             <button
               type="button"
               onClick={() => runAction(() => onOpenProfile('overview'))}
-              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[#F3C4D8] bg-[#FFF6FA] p-3 text-left transition-colors hover:bg-[#FFEBF3] dark:border-pink-500/30 dark:bg-[#261521] dark:hover:bg-[#2E1928]"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-[#FFF6FA] p-3 text-left transition-colors hover:bg-[#FFEBF3] dark:border-blue-500/30 dark:bg-[#261521] dark:hover:bg-[#2E1928]"
             >
               <SafeAvatar
                 src={user.photoUrl}
@@ -199,16 +199,16 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 alt={user.displayName}
                 className="h-10 w-10 shrink-0 rounded-xl border border-white object-cover shadow-xs dark:border-white/15"
                 fallback={
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#D81B68] shadow-xs dark:bg-[#1C1C26]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#0052CC] shadow-xs dark:bg-[#1C1C26]">
                     <IconUserCute className="h-5.5 w-5.5" />
                   </div>
                 }
               />
               <div className="min-w-0 flex-1">
-                <div className="truncate font-display text-sm font-extrabold text-[#2A1121] dark:text-zinc-100">
+                <div className="truncate font-display text-sm font-extrabold text-[#0F172A] dark:text-zinc-100">
                   {user.displayName}
                 </div>
-                <div className="mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums text-[#C9145C] dark:text-[#FF85B8]">
+                <div className="mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums text-[#0052CC] dark:text-[#60A5FA]">
                   <Wallet className="h-3.5 w-3.5 shrink-0" />
                   <span>{formatUsd(user.walletBalanceUsd)}</span>
                 </div>
@@ -228,7 +228,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 onClick={() => runAction(onOpenLogin)}
                 className="btn-obsidian-chrome mt-2.5 inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-extrabold"
               >
-                <LogIn className="h-4 w-4 text-[#FF4D94]" />
+                <LogIn className="h-4 w-4 text-[#0066FF]" />
                 <span>{isKm ? 'ចូលគណនី' : 'Sign In'}</span>
               </button>
             </div>
@@ -262,7 +262,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 className={rowClass}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F6] text-[#D81B68] dark:bg-[#2F1625] dark:text-[#FF85B8]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0052CC] dark:bg-[#2F1625] dark:text-[#60A5FA]">
                     <Home className="h-3.5 w-3.5" />
                   </span>
                   <span className="truncate">{isKm ? 'ទំព័រដើម' : 'Home'}</span>
@@ -277,7 +277,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 className={rowClass}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#FFF0F6] text-[#D81B68] dark:bg-[#2F1625] dark:text-[#FF85B8]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#0052CC] dark:bg-[#2F1625] dark:text-[#60A5FA]">
                     <Megaphone className="h-3.5 w-3.5" />
                   </span>
                   <span className="truncate">{isKm ? 'ផ្សព្វផ្សាយ & ព័ត៌មាន' : 'News & Announcements'}</span>
@@ -325,7 +325,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                         }
                       })
                     }
-                    className="flex min-h-[38px] cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-[#EFEFEF] bg-[#FAFAFA] px-2.5 py-1.5 text-left text-[11.5px] font-bold text-[#2F2F2F] transition-colors hover:border-[#F3B7D0] hover:bg-[#FFF4F8] dark:border-[#282836] dark:bg-[#1B1B24] dark:text-zinc-200 dark:hover:border-pink-500/40 dark:hover:bg-[#261822]"
+                    className="flex min-h-[38px] cursor-pointer items-center justify-between gap-1.5 rounded-xl border border-[#EFEFEF] bg-[#FAFAFA] px-2.5 py-1.5 text-left text-[11.5px] font-bold text-[#2F2F2F] transition-colors hover:border-[#BFDBFE] hover:bg-[#F8FAFC] dark:border-[#282836] dark:bg-[#1B1B24] dark:text-zinc-200 dark:hover:border-blue-500/40 dark:hover:bg-[#261822]"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
                       <Icon className={`h-3.5 w-3.5 shrink-0 ${cat.iconClass}`} />
@@ -405,7 +405,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {orderCount > 0 && (
-                    <span className="rounded-md bg-[#FFF0F6] px-1.5 py-0.5 font-display text-[11px] font-extrabold tabular-nums text-[#C9145C] dark:bg-pink-500/20 dark:text-[#FF85B8]">
+                    <span className="rounded-md bg-[#EFF6FF] px-1.5 py-0.5 font-display text-[11px] font-extrabold tabular-nums text-[#0052CC] dark:bg-blue-500/20 dark:text-[#60A5FA]">
                       {orderCount}
                     </span>
                   )}
@@ -526,7 +526,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                   type="button"
                   onClick={() => onSetLocale('en')}
                   className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                    locale === 'en' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
+                    locale === 'en' ? 'bg-[#0066FF] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
                   }`}
                 >
                   EN
@@ -535,7 +535,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                   type="button"
                   onClick={() => onSetLocale('km')}
                   className={`cursor-pointer rounded-lg px-2.5 py-1 text-xs font-extrabold transition-colors ${
-                    locale === 'km' ? 'bg-[#FF4D94] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
+                    locale === 'km' ? 'bg-[#0066FF] text-white' : 'text-[#6B6B6B] dark:text-zinc-300'
                   }`}
                 >
                   ខ្មែរ
@@ -570,7 +570,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                       onClick={() => onSetThemeMode(id)}
                       className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
                         active
-                          ? 'bg-[#FF4D94] text-white'
+                          ? 'bg-[#0066FF] text-white'
                           : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
                       }`}
                     >
@@ -587,7 +587,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                 onClick={() => runAction(onOpenAdmin)}
                 className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 text-xs font-extrabold text-white transition-opacity hover:opacity-90"
               >
-                <ShieldCheck className="h-4 w-4 text-[#FF85B8]" />
+                <ShieldCheck className="h-4 w-4 text-[#60A5FA]" />
                 <span>{isKm ? 'ផ្ទាំងគ្រប់គ្រង Admin' : 'Admin Dashboard'}</span>
               </button>
             )}

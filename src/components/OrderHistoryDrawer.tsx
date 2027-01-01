@@ -71,7 +71,7 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#2A1121]/40 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/40 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={t.history.title}
@@ -79,11 +79,11 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-[#F3C4D8] bg-[#FFF9FB] shadow-[-20px_0_50px_-20px_rgba(42,17,33,0.3)]">
-        <div className="flex items-center justify-between border-b border-[#F4D0E0] bg-gradient-to-r from-[#FFF0F6] to-[#FFE5EF] px-5 py-4">
+      <aside className="flex h-full w-full max-w-md flex-col border-l border-[#E5E7EB] bg-[#FFF9FB] shadow-[-20px_0_50px_-20px_rgba(15, 23, 42,0.3)]">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-gradient-to-r from-[#EFF6FF] to-[#FFE5EF] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-[#C9145C]" />
-            <h2 className="font-display text-lg font-bold text-[#2A1121]">
+            <ShoppingBag className="h-5 w-5 text-[#0052CC]" />
+            <h2 className="font-display text-lg font-bold text-[#0F172A]">
               {t.history.title} ({orders.length})
             </h2>
           </div>
@@ -91,7 +91,7 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="btn-glass-top flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+            className="btn-glass-top flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#1E3A8A]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -112,12 +112,12 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
             </button>
           )}
           {orders.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-dashed border-[#EAC0D4] bg-white p-8 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF0F6] text-[#C9145C]">
+            <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#0052CC]">
                 <Clock className="h-6 w-6" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-[#2A1121]">{t.history.emptyTitle}</p>
-              <p className="mt-1 text-xs text-[#6E455C]">{t.history.emptyDesc}</p>
+              <p className="mt-3 text-sm font-semibold text-[#0F172A]">{t.history.emptyTitle}</p>
+              <p className="mt-1 text-xs text-[#475569]">{t.history.emptyDesc}</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -131,16 +131,16 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-mono text-xs font-bold text-[#C9145C]">{order.id}</div>
-                        <div className="mt-0.5 text-sm font-semibold text-[#2A1121]">
+                        <div className="font-mono text-xs font-bold text-[#0052CC]">{order.id}</div>
+                        <div className="mt-0.5 text-sm font-semibold text-[#0F172A]">
                           {order.productTitle}
                         </div>
-                        <div className="text-xs text-[#6E455C]">
+                        <div className="text-xs text-[#475569]">
                           {order.packageLabel} × {order.quantity}
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <div className="font-display text-base font-bold tabular-nums text-[#2A1121]">
+                        <div className="font-display text-base font-bold tabular-nums text-[#0F172A]">
                           {formatUsd(order.totalUsd)}
                         </div>
                         <div
@@ -149,7 +149,7 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
                               ? 'text-[#059669]'
                               : currentStatus === 'checking'
                                 ? 'text-[#B45309]'
-                                : 'text-[#9B134C]'
+                                : 'text-[#1E40AF]'
                           }`}
                         >
                           {isKm ? meta.shortKm : meta.shortEn}
@@ -160,7 +160,7 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
                     {/* Real-time delivery truck progress line */}
                     <DeliveryStatusTrack status={currentStatus} isKm={isKm} compact />
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F7DCE8] pt-2.5 text-[11px] text-[#7B4D66]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-2.5 text-[11px] text-[#64748B]">
                       <div className="flex items-center gap-2">
                         <PaymentLogo
                           method={order.paymentMethod}
@@ -196,7 +196,7 @@ export const OrderHistoryDrawer: React.FC<OrderHistoryDrawerProps> = ({
         </div>
 
         {canClear && orders.length > 0 && (
-          <div className="border-t border-[#F4D0E0] bg-white p-4">
+          <div className="border-t border-[#E5E7EB] bg-white p-4">
             <button
               type="button"
               onClick={onClearOrders}

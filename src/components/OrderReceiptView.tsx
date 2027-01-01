@@ -44,7 +44,7 @@ function getReceiptMeta(order: OrderRecord, isKm: boolean): ReceiptMeta {
   if (hay.includes('love-gift') || hay.includes('កាតជូនពរ') || hay.includes('gift card studio') || order.productId === 'gift-card-studio') {
     return {
       categoryLabel: isKm ? 'កាតជូនពរ' : 'Gift Card',
-      badgeClass: 'bg-[#FFE4EE] text-[#9B134C] border-[#F7BDD3] dark:bg-pink-500/20 dark:text-pink-200 dark:border-pink-500/35',
+      badgeClass: 'bg-[#DBEAFE] text-[#1E40AF] border-[#F7BDD3] dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/35',
       accountLabel: isKm ? 'អ្នកទទួល / គណនី' : 'Recipient',
       isLink: isUrl,
     };
@@ -84,7 +84,7 @@ function getReceiptMeta(order: OrderRecord, isKm: boolean): ReceiptMeta {
   if (hay.includes('gift') || hay.includes('steam') || hay.includes('apple') || hay.includes('google play') || hay.includes('កាតកាដូ')) {
     return {
       categoryLabel: isKm ? 'កាតកាដូ' : 'Gift Card',
-      badgeClass: 'bg-[#FFE4EE] text-[#9B134C] border-[#F7BDD3] dark:bg-pink-500/20 dark:text-pink-200 dark:border-pink-500/35',
+      badgeClass: 'bg-[#DBEAFE] text-[#1E40AF] border-[#F7BDD3] dark:bg-blue-500/20 dark:text-blue-200 dark:border-blue-500/35',
       accountLabel: isKm ? 'អ៊ីមែល / Telegram ទទួល' : 'Delivery Contact',
       isLink: false,
     };
@@ -194,21 +194,21 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
   return (
     <div
       data-testid="order-receipt"
-      className="mx-auto max-w-xl rounded-[24px] border border-[#F3C4D8] bg-white p-4 text-center shadow-[0_20px_50px_-24px_rgba(179,18,83,0.3)] sm:rounded-[30px] sm:p-9 dark:border-white/10 dark:bg-[#191922]"
+      className="mx-auto max-w-xl rounded-[24px] border border-[#E5E7EB] bg-white p-4 text-center shadow-[0_20px_50px_-24px_rgba(15, 23, 42,0.3)] sm:rounded-[30px] sm:p-9 dark:border-white/10 dark:bg-[#191922]"
     >
       <div className="relative mx-auto flex w-fit items-center justify-center">
         <img
           src={MASCOT_RECEIPT_URL}
           alt=""
           aria-hidden="true"
-          className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_12px_20px_rgba(179,18,83,0.18)]"
+          className="animate-mascot-bob h-28 w-auto object-contain drop-shadow-[0_12px_20px_rgba(15, 23, 42,0.18)]"
         />
-        <div className="absolute -right-2 -bottom-1 flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#FF5CA1] to-[#C9145C] text-white shadow-md dark:border-[#191922]">
+        <div className="absolute -right-2 -bottom-1 flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-br from-[#FF5CA1] to-[#0052CC] text-white shadow-md dark:border-[#191922]">
           <CheckCircle2 className="h-5 w-5" />
         </div>
       </div>
 
-      <h2 className="mt-4 font-display text-2xl font-bold text-[#2A1121] dark:text-zinc-100">
+      <h2 className="mt-4 font-display text-2xl font-bold text-[#0F172A] dark:text-zinc-100">
         {t.topup.orderSuccess}
       </h2>
       <div className="mt-2 flex justify-center">
@@ -219,7 +219,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
           {receiptMeta.categoryLabel}
         </span>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#6E455C] dark:text-zinc-400">
+      <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-zinc-400">
         {t.topup.orderSuccessSub}
       </p>
 
@@ -258,14 +258,14 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
         liveStatus === 'completed' && (
           <div
             data-testid="pro-credentials-box"
-            className="mt-5 rounded-2xl border-2 border-[#F3B7D0] bg-gradient-to-br from-[#FFF1F6] via-white to-[#FFF7FA] p-4 text-left shadow-sm dark:border-pink-500/40 dark:from-[#261420] dark:via-[#191922] dark:to-[#1F1520]"
+            className="mt-5 rounded-2xl border-2 border-[#BFDBFE] bg-gradient-to-br from-[#FFF1F6] via-white to-[#F8FAFC] p-4 text-left shadow-sm dark:border-blue-500/40 dark:from-[#261420] dark:via-[#191922] dark:to-[#1F1520]"
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#9B134C] dark:text-pink-300">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1E40AF] dark:text-blue-300">
                 <KeyRound className="h-4 w-4 shrink-0" />
                 <span>{t.topup.credentialsTitle}</span>
               </div>
-              <span className="rounded-md bg-[#FFE4EE] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-pink-500/20 dark:text-pink-200">
+              <span className="rounded-md bg-[#DBEAFE] px-2 py-0.5 text-[10px] font-bold text-[#B91C1C] dark:bg-blue-500/20 dark:text-blue-200">
                 {t.topup.credentialsDemoBadge}
               </span>
             </div>
@@ -277,16 +277,16 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                 const firstUrl = getFirstSafeUrl(val);
                 const segments = splitTextWithSafeLinks(val);
                 return (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DBEAFE] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#64748B] dark:text-zinc-400">
                         {isEmail ? <Mail className="h-3 w-3" /> : <MessageSquareText className="h-3 w-3" />}
                         {isEmail
                           ? t.topup.emailLabel
                           : isKm ? 'សារណែនាំ / Gmail' : 'Instructions / Gmail'}
                       </div>
                       <div
-                        className={`mt-0.5 break-words text-xs font-bold leading-relaxed text-[#2A1121] dark:text-zinc-100 ${
+                        className={`mt-0.5 break-words text-xs font-bold leading-relaxed text-[#0F172A] dark:text-zinc-100 ${
                           hasKhmerChars(val) ? 'font-sans' : 'font-mono'
                         }`}
                       >
@@ -297,7 +297,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                               href={seg.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 font-semibold text-[#C9145C] underline decoration-[#C9145C]/50 underline-offset-2 hover:text-[#9B134C] dark:text-pink-400"
+                              className="inline-flex items-center gap-0.5 font-semibold text-[#0052CC] underline decoration-[#0052CC]/50 underline-offset-2 hover:text-[#1E40AF] dark:text-blue-400"
                             >
                               <span className="break-all">{seg.text}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -314,7 +314,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                           href={firstUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#C9145C] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9B134C]"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0052CC] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1E40AF]"
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>{isKm ? 'បើកលីង' : 'Open'}</span>
@@ -323,7 +323,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopy('email', val)}
-                        className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7D1844] dark:text-zinc-100"
+                        className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#1E3A8A] dark:text-zinc-100"
                       >
                         {copiedField === 'email' ? (
                           <>
@@ -347,16 +347,16 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                 const firstUrl = getFirstSafeUrl(val);
                 const segments = splitTextWithSafeLinks(val);
                 return (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F5CBE0] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DBEAFE] bg-white px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-900">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7B4D66] dark:text-zinc-400">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#64748B] dark:text-zinc-400">
                         {firstUrl ? <Link2 className="h-3 w-3" /> : <KeyRound className="h-3 w-3" />}
                         {firstUrl
                           ? isKm ? 'លីងចូលប្រើ / Password' : 'Access Link / Password'
                           : t.topup.passwordLabel}
                       </div>
                       <div
-                        className={`mt-0.5 break-words text-xs font-bold leading-relaxed text-[#2A1121] dark:text-zinc-100 ${
+                        className={`mt-0.5 break-words text-xs font-bold leading-relaxed text-[#0F172A] dark:text-zinc-100 ${
                           hasKhmerChars(val) ? 'font-sans' : 'font-mono'
                         }`}
                       >
@@ -367,7 +367,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                               href={seg.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 font-semibold text-[#C9145C] underline decoration-[#C9145C]/50 underline-offset-2 hover:text-[#9B134C] dark:text-pink-400"
+                              className="inline-flex items-center gap-0.5 font-semibold text-[#0052CC] underline decoration-[#0052CC]/50 underline-offset-2 hover:text-[#1E40AF] dark:text-blue-400"
                             >
                               <span className="break-all">{seg.text}</span>
                               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -384,7 +384,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                           href={firstUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#C9145C] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9B134C]"
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0052CC] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1E40AF]"
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>{isKm ? 'បើកលីង' : 'Open'}</span>
@@ -393,7 +393,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopy('password', val)}
-                        className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#7D1844] dark:text-zinc-100"
+                        className="btn-hd-secondary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-[#1E3A8A] dark:text-zinc-100"
                       >
                         {copiedField === 'password' ? (
                           <>
@@ -416,16 +416,16 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
         )}
 
       {/* Detailed Receipt Slip */}
-      <div className="mt-4 rounded-2xl border border-[#F3C4D8] bg-[#FFF9FB] p-4 text-left sm:p-5 dark:border-white/10 dark:bg-[#13131b]">
-        <div className="flex items-center justify-between border-b border-dashed border-[#F2C3D7] pb-3 dark:border-white/15">
+      <div className="mt-4 rounded-2xl border border-[#E5E7EB] bg-[#FFF9FB] p-4 text-left sm:p-5 dark:border-white/10 dark:bg-[#13131b]">
+        <div className="flex items-center justify-between border-b border-dashed border-[#E5E7EB] pb-3 dark:border-white/15">
           <div>
-            <div className="text-[11px] text-[#7B4D66] dark:text-zinc-400">{t.topup.orderIdLabel}</div>
-            <div className="font-mono text-base font-bold text-[#2A1121] dark:text-zinc-100">{order.id}</div>
+            <div className="text-[11px] text-[#64748B] dark:text-zinc-400">{t.topup.orderIdLabel}</div>
+            <div className="font-mono text-base font-bold text-[#0F172A] dark:text-zinc-100">{order.id}</div>
           </div>
           <button
             type="button"
             onClick={() => handleCopy('orderId', order.id)}
-            className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#7D1844] dark:text-pink-200"
+            className="btn-hd-secondary inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1E3A8A] dark:text-blue-200"
           >
             {copiedField === 'orderId' ? (
               <>
@@ -441,10 +441,10 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 space-y-2.5 text-xs text-[#5C3147] dark:text-zinc-300">
+        <div className="mt-3 space-y-2.5 text-xs text-[#334155] dark:text-zinc-300">
           <div className="flex items-center justify-between gap-3">
             <span>{t.topup.buyerLabel}</span>
-            <span className="truncate font-semibold text-[#2A1121] dark:text-zinc-100">
+            <span className="truncate font-semibold text-[#0F172A] dark:text-zinc-100">
               {order.buyerName}
             </span>
           </div>
@@ -466,24 +466,24 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
           )}
           <div className="flex items-center justify-between gap-3">
             <span>{t.topup.dateTimeLabel}</span>
-            <span className="font-mono font-semibold text-[#2A1121] dark:text-zinc-100">
+            <span className="font-mono font-semibold text-[#0F172A] dark:text-zinc-100">
               {order.createdAt}
             </span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span>{t.topup.itemLabel}</span>
-            <span className="truncate font-semibold text-[#2A1121] dark:text-zinc-100">{order.productTitle}</span>
+            <span className="truncate font-semibold text-[#0F172A] dark:text-zinc-100">{order.productTitle}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="shrink-0">{t.topup.packageLabel}</span>
-            <span className="break-all text-right font-semibold text-[#2A1121] dark:text-zinc-100">
+            <span className="break-all text-right font-semibold text-[#0F172A] dark:text-zinc-100">
               {order.packageLabel} × {order.quantity}
             </span>
           </div>
           <div className="flex items-start justify-between gap-3">
             <span className="shrink-0">{receiptMeta.accountLabel}</span>
             <span
-              className={`max-w-[65%] text-right font-mono font-semibold text-[#2A1121] dark:text-zinc-100 ${
+              className={`max-w-[65%] text-right font-mono font-semibold text-[#0F172A] dark:text-zinc-100 ${
                 receiptMeta.isLink ? 'break-all text-[#B91C1C] dark:text-rose-400' : 'break-all'
               }`}
             >
@@ -505,9 +505,9 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
             <span>{t.topup.methodLabel}</span>
             <PaymentLogo method={order.paymentMethod} className="h-6" />
           </div>
-          <div className="flex items-center justify-between border-t border-[#F4D0E0] pt-3 text-sm dark:border-white/10">
-            <span className="font-semibold text-[#2A1121] dark:text-zinc-100">{t.topup.paidTotal}</span>
-            <span className="font-display text-xl font-bold tabular-nums text-[#C9145C] dark:text-pink-400">
+          <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-sm dark:border-white/10">
+            <span className="font-semibold text-[#0F172A] dark:text-zinc-100">{t.topup.paidTotal}</span>
+            <span className="font-display text-xl font-bold tabular-nums text-[#0052CC] dark:text-blue-400">
               {formatUsd(order.totalUsd)}
             </span>
           </div>
@@ -522,7 +522,7 @@ export const OrderReceiptView: React.FC<OrderReceiptViewProps> = ({
           <button
             type="button"
             onClick={onOpenHistory}
-            className="btn-hd-secondary inline-flex min-h-[46px] flex-1 cursor-pointer items-center justify-center rounded-2xl px-5 text-sm font-semibold text-[#7D1844] dark:text-zinc-100"
+            className="btn-hd-secondary inline-flex min-h-[46px] flex-1 cursor-pointer items-center justify-center rounded-2xl px-5 text-sm font-semibold text-[#1E3A8A] dark:text-zinc-100"
           >
             {t.topup.viewHistory}
           </button>

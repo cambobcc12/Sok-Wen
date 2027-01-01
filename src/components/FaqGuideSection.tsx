@@ -61,11 +61,11 @@ export const FaqGuideSection: React.FC<FaqGuideSectionProps> = ({ isKm }) => {
           <div>
             <h2
               id="faq-heading"
-              className="font-display text-base font-extrabold text-[#2A1121] sm:text-lg dark:text-zinc-100"
+              className="font-display text-base font-extrabold text-[#0F172A] sm:text-lg dark:text-zinc-100"
             >
               {isKm ? 'សំណួរញឹកញាប់ & មគ្គុទ្ទេសក៍ទិញ' : 'FAQ & Buying Guide'}
             </h2>
-            <p className="text-[11px] text-[#6E455C] sm:text-xs dark:text-zinc-400">
+            <p className="text-[11px] text-[#475569] sm:text-xs dark:text-zinc-400">
               {isKm
                 ? 'ចម្លើយរហ័សសម្រាប់អតិថិជនថ្មី និងសមាជិក Sakura TopUp'
                 : 'Quick answers for first-time buyers and returning members'}
@@ -82,7 +82,7 @@ export const FaqGuideSection: React.FC<FaqGuideSectionProps> = ({ isKm }) => {
                 key={item.id}
                 className={`overflow-hidden rounded-2xl border-2 transition-colors ${
                   isOpen
-                    ? 'border-[#FF85B8] bg-[#FFF8FB] dark:border-[#7A2A50] dark:bg-[#1F151E]'
+                    ? 'border-[#60A5FA] bg-[#F8FAFC] dark:border-[#2563EB] dark:bg-[#111827]'
                     : 'border-[#E5E5E5] bg-white hover:border-[#D4D4D4] dark:border-[#2A2A38] dark:bg-[#1B1B24] dark:hover:border-[#3D3D52]'
                 }`}
               >
@@ -93,17 +93,17 @@ export const FaqGuideSection: React.FC<FaqGuideSectionProps> = ({ isKm }) => {
                   onClick={() => setOpenId(isOpen ? null : item.id)}
                   className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
                 >
-                  <span className="font-display text-[13px] font-bold leading-snug text-[#2A1121] sm:text-sm dark:text-zinc-100">
+                  <span className="font-display text-[13px] font-bold leading-snug text-[#0F172A] sm:text-sm dark:text-zinc-100">
                     {isKm ? item.qKm : item.qEn}
                   </span>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#8A717E] transition-transform duration-200 dark:text-zinc-400 ${
-                      isOpen ? 'rotate-180 text-[#D81B68] dark:text-[#FF85B8]' : ''
+                    className={`h-4 w-4 shrink-0 text-[#64748B] transition-transform duration-200 dark:text-zinc-400 ${
+                      isOpen ? 'rotate-180 text-[#0052CC] dark:text-[#60A5FA]' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-[#F3D2E0] px-4 py-3 text-xs leading-relaxed text-[#5C3A4C] sm:text-[13px] dark:border-[#3A2232] dark:text-zinc-300">
+                  <div className="border-t border-[#E5E7EB] px-4 py-3 text-xs leading-relaxed text-[#475569] sm:text-[13px] dark:border-[#1E293B] dark:text-zinc-300">
                     {isKm ? item.aKm : item.aEn}
                   </div>
                 )}

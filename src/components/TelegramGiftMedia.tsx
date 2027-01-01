@@ -225,7 +225,7 @@ export const TelegramGiftBackdrop: React.FC<TelegramGiftBackdropProps> = ({
       className={`relative flex items-center justify-center overflow-hidden ${
         hasBackdrop
           ? ''
-          : 'bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-[#FFF4F8]'
+          : 'bg-gradient-to-br from-[#E0F2FE] via-[#F0F9FF] to-[#F8FAFC]'
       } ${className}`}
       style={
         hasBackdrop

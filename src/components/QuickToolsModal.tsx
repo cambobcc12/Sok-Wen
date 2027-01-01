@@ -96,7 +96,7 @@ export const QuickToolsModal: React.FC<QuickToolsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#2A1121]/50 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 p-0 backdrop-blur-[3px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isKm ? 'គណនាលុយ & សំណួរញឹកញាប់' : 'Currency Calculator & FAQ'}
@@ -113,7 +113,7 @@ export const QuickToolsModal: React.FC<QuickToolsModalProps> = ({
               <Calculator className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h2 className="truncate font-display text-base font-extrabold text-[#2A1121] sm:text-lg">
+              <h2 className="truncate font-display text-base font-extrabold text-[#0F172A] sm:text-lg">
                 {isKm ? 'គណនាលុយ & ជំនួយរហ័ស' : 'Converter & Quick Help'}
               </h2>
               <p className="text-[11px] font-medium text-[#0f766e]">
@@ -127,7 +127,7 @@ export const QuickToolsModal: React.FC<QuickToolsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#1E3A8A]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -249,7 +249,7 @@ export const QuickToolsModal: React.FC<QuickToolsModalProps> = ({
                     type="button"
                     onClick={() => setOpenFaqId(isOpen ? '' : item.id)}
                     aria-expanded={isOpen}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left text-xs font-extrabold text-[#2A1121]"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left text-xs font-extrabold text-[#0F172A]"
                   >
                     <span className="min-w-0 leading-snug">{isKm ? item.qKm : item.qEn}</span>
                     <ChevronDown

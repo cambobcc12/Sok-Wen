@@ -7,21 +7,21 @@
   --font-mono: "JetBrains Mono", "Noto Sans Khmer", ui-monospace, monospace;
 
   --color-sakura-canvas: #ffffff;
-  --color-sakura-surface: #fff5f9;
-  --color-sakura-blush: #fce4ec;
-  --color-sakura-border: #e5e5e5;
-  --color-sakura-primary: #ff4d94;
-  --color-sakura-primary-dark: #d81b68;
-  --color-sakura-soft: #ff85b8;
-  --color-sakura-ink: #2f2f2f;
-  --color-sakura-muted: #6b6b6b;
+  --color-sakura-surface: #f8fafc;
+  --color-sakura-blush: #eff6ff;
+  --color-sakura-border: #e5e7eb;
+  --color-sakura-primary: #0066ff;
+  --color-sakura-primary-dark: #0052cc;
+  --color-sakura-soft: #60a5fa;
+  --color-sakura-ink: #0f172a;
+  --color-sakura-muted: #64748b;
 }
 
 html {
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background-color: #ffffff;
+  background-color: #fcfcfd;
   color: #3c3c3c;
   font-family: "Google Sans", "Noto Sans Khmer", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif;
 }
@@ -29,7 +29,7 @@ html {
 body {
   overflow-x: clip;
   max-width: 100vw;
-  background-color: #ffffff;
+  background-color: #fcfcfd;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -42,14 +42,92 @@ textarea {
 }
 
 html.dark {
-  background-color: #0e0e13;
-  color: #f4f4f5;
+  background-color: #080b12;
+  color: #f1f5f9;
   color-scheme: dark;
 }
 
 html.dark body {
-  background-color: #0e0e13;
-  color: #f4f4f5;
+  background-color: #080b12;
+  color: #f1f5f9;
+}
+
+/* Signature KHQR[Pay] architectural dot-matrix outer page canvas */
+.khqr-page-canvas {
+  background-color: #fcfcfd;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+html.dark .khqr-page-canvas {
+  background-color: #080b12;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Crisp framed inner column anchored between vertical hairline rails */
+.khqr-main-rail {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+@media (min-width: 1024px) {
+  .khqr-main-rail {
+    background-color: #ffffff;
+    border-left: 1px solid #e5e7eb;
+    border-right: 1px solid #e5e7eb;
+  }
+}
+
+html.dark .khqr-main-rail {
+  background-color: rgba(13, 17, 26, 0.78);
+}
+
+@media (min-width: 1024px) {
+  html.dark .khqr-main-rail {
+    background-color: #0d111a;
+    border-left-color: #1e293b;
+    border-right-color: #1e293b;
+  }
+}
+
+/* Full-width diagonal hatched section band matching KHQR[Pay] editorial layout */
+.khqr-hatch-band {
+  height: 18px;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(15, 23, 42, 0.055) 6px,
+    rgba(15, 23, 42, 0.055) 7px
+  );
+}
+
+html.dark .khqr-hatch-band {
+  border-color: #1e293b;
+  background-color: #0d111a;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(148, 163, 184, 0.085) 6px,
+    rgba(148, 163, 184, 0.085) 7px
+  );
+}
+
+/* Tiny square intersection marker pinned on hairline rail corners */
+.khqr-corner-node {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+}
+
+html.dark .khqr-corner-node {
+  border-color: #334155;
+  background-color: #0d111a;
 }
 
 .font-display {
@@ -88,28 +166,28 @@ html.dark body {
 }
 
 .btn-glass-top-active {
-  background: #fff0f6;
-  border: 2px solid #ff85b8;
-  box-shadow: 0 3px 0 #ff85b8;
-  color: #c9145c;
+  background: #EFF6FF;
+  border: 2px solid #60A5FA;
+  box-shadow: 0 3px 0 #60A5FA;
+  color: #0052CC;
 }
 
-/* Flat Tactile 3D Primary Sakura Button (KamLingual/Duolingo solid ledge) */
+/* Crisp electric-blue primary button matching the KHQR[Pay] Sign in button */
 .btn-hd-primary {
-  background: #ff4d94;
+  background: #0066ff;
   border: 0;
   color: #ffffff;
-  box-shadow: 0 4px 0 #d81b68;
-  transition: transform 110ms ease, filter 110ms ease, box-shadow 110ms ease;
+  box-shadow: 0 3px 0 #0047b3;
+  transition: transform 110ms ease, background-color 110ms ease, box-shadow 110ms ease;
 }
 
 .btn-hd-primary:hover:not(:disabled) {
-  filter: brightness(1.04);
+  background: #0052cc;
 }
 
 .btn-hd-primary:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #d81b68;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0047b3;
 }
 
 /* Crisp White Duolingo Secondary Button */
@@ -266,11 +344,11 @@ html.dark body {
 
 /* 3. Cheerful Sakura Coral Flat 3D button (promo CTA / gift cards) */
 .btn-sunset-coral {
-  background: #ff5c7c;
+  background: #0066ff;
   border: 0;
   color: #ffffff;
-  box-shadow: 0 4px 0 #d9385a;
-  transition: transform 110ms ease, filter 110ms ease, box-shadow 110ms ease;
+  box-shadow: 0 3px 0 #0047b3;
+  transition: transform 110ms ease, background-color 110ms ease, box-shadow 110ms ease;
 }
 
 .btn-sunset-coral:hover:not(:disabled) {
@@ -278,8 +356,8 @@ html.dark body {
 }
 
 .btn-sunset-coral:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #d9385a;
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0047b3;
 }
 
 /* 4. Crisp White Outline Login Button (matches KamLingual header ចូលគណនី) */
@@ -307,21 +385,21 @@ html.dark body {
 .btn-sakura-jelly {
   background: #ffffff;
   border: 2px solid #e5e5e5;
-  color: #c9145c;
+  color: #0052CC;
   box-shadow: 0 3px 0 #e5e5e5;
   transition: transform 110ms ease, background-color 110ms ease, border-color 110ms ease,
     box-shadow 110ms ease;
 }
 
 .btn-sakura-jelly:hover:not(:disabled) {
-  background: #fff5f9;
-  border-color: #f9a8d4;
-  box-shadow: 0 3px 0 #f9a8d4;
+  background: #F8FAFC;
+  border-color: #93C5FD;
+  box-shadow: 0 3px 0 #93C5FD;
 }
 
 .btn-sakura-jelly:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #f9a8d4;
+  box-shadow: 0 1px 0 #93C5FD;
 }
 
 /* Frosted Crisp White Snow-Capped Flat 3D ICE button */
@@ -488,18 +566,18 @@ html.dark body {
 
 .ice-box-red {
   background: #ffffff;
-  border: 1px solid #f7cddc;
+  border: 1px solid #DBEAFE;
   box-shadow:
-    0 10px 28px -12px rgba(216, 27, 104, 0.24),
+    0 10px 28px -12px rgba(0, 102, 255, 0.24),
     0 2px 8px -2px rgba(24, 18, 30, 0.06);
   transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .ice-box-red:hover {
   transform: translateY(-3px);
-  border-color: #ff4d94;
+  border-color: #0066FF;
   box-shadow:
-    0 18px 36px -12px rgba(216, 27, 104, 0.34),
+    0 18px 36px -12px rgba(0, 102, 255, 0.34),
     0 4px 10px -2px rgba(24, 18, 30, 0.08);
 }
 
@@ -514,7 +592,7 @@ html.dark body {
     rgba(255, 255, 255, 0) 0%,
     rgba(191, 223, 250, 0.85) 22%,
     rgba(255, 255, 255, 1) 50%,
-    rgba(249, 168, 212, 0.88) 78%,
+    rgba(147, 197, 253, 0.88) 78%,
     rgba(255, 255, 255, 0) 100%
   );
   box-shadow:
@@ -524,7 +602,7 @@ html.dark body {
 
 /* HD Wordmark gradient */
 .hd-wordmark {
-  background: linear-gradient(135deg, #2a1121 0%, #9b134c 48%, #e11d6d 100%);
+  background: linear-gradient(135deg, #0F172A 0%, #1E40AF 48%, #0052CC 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -860,11 +938,11 @@ html.dark body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #fff0f5;
+  background: #f8fafc;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #eab0c9;
+  background: #CBD5E1;
   border-radius: 999px;
 }
 
@@ -889,22 +967,22 @@ html.dark .btn-snow-ice:hover:not(:disabled) {
 }
 
 html.dark .btn-glass-top-active {
-  background: #2c1623;
-  border-color: #ff4d94;
-  color: #ff99c2;
-  box-shadow: 0 3px 0 #7a1442;
+  background: #111C2D;
+  border-color: #0066FF;
+  color: #93C5FD;
+  box-shadow: 0 3px 0 #1D4ED8;
 }
 
 html.dark .btn-sakura-jelly {
   background: #1b1b24;
-  border-color: #34212e;
-  color: #ff85b8;
+  border-color: #1E293B;
+  color: #60A5FA;
   box-shadow: 0 3px 0 #111118;
 }
 
 html.dark .btn-sakura-jelly:hover:not(:disabled) {
-  background: #271825;
-  border-color: #ff4d94;
+  background: #16243A;
+  border-color: #0066FF;
 }
 
 html.dark .card-hd-vip,
@@ -926,22 +1004,22 @@ html.dark .ice-box-white:hover {
   border-color: #46465d;
   box-shadow:
     0 18px 36px -12px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(255, 77, 148, 0.25);
+    0 0 0 1px rgba(0, 102, 255, 0.25);
 }
 
 html.dark .ice-box-red {
-  background: #1a1520;
-  border-color: #5b223d;
+  background: #111827;
+  border-color: #1E3A8A;
   box-shadow:
-    0 12px 30px -12px rgba(216, 27, 104, 0.32),
+    0 12px 30px -12px rgba(0, 102, 255, 0.32),
     0 2px 8px -2px rgba(0, 0, 0, 0.45);
 }
 
 html.dark .ice-box-red:hover {
-  border-color: #ff4d94;
+  border-color: #0066FF;
   box-shadow:
-    0 18px 38px -12px rgba(255, 77, 148, 0.38),
-    0 0 0 1px rgba(255, 77, 148, 0.35);
+    0 18px 38px -12px rgba(0, 102, 255, 0.38),
+    0 0 0 1px rgba(0, 102, 255, 0.35);
 }
 
 html.dark .ice-card-white {
@@ -959,7 +1037,7 @@ html.dark .ice-card-white:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 5px 0 #0c0c12,
-    0 14px 26px -10px rgba(255, 77, 148, 0.25);
+    0 14px 26px -10px rgba(0, 102, 255, 0.25);
 }
 
 html.dark .ice-card-red {
@@ -988,7 +1066,7 @@ html.dark .flash-countdown-tile {
 }
 
 html.dark .hd-wordmark {
-  background: linear-gradient(135deg, #ffffff 0%, #ffb3d2 55%, #ff4d94 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #93c5fd 55%, #0066ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1026,13 +1104,13 @@ html.dark ::-webkit-scrollbar-thumb {
   0%,
   100% {
     transform: translateY(0px);
-    filter: drop-shadow(0 0 7px rgba(255, 45, 135, 0.42))
-      drop-shadow(0 0 14px rgba(147, 51, 234, 0.24));
+    filter: drop-shadow(0 0 7px rgba(0, 102, 255, 0.42))
+      drop-shadow(0 0 14px rgba(37, 99, 235, 0.24));
   }
   50% {
     transform: translateY(-1.5px);
-    filter: drop-shadow(0 0 13px rgba(255, 45, 135, 0.72))
-      drop-shadow(0 0 24px rgba(147, 51, 234, 0.48))
+    filter: drop-shadow(0 0 13px rgba(0, 102, 255, 0.72))
+      drop-shadow(0 0 24px rgba(37, 99, 235, 0.48))
       drop-shadow(0 0 6px rgba(14, 165, 233, 0.36));
   }
 }
@@ -1041,12 +1119,12 @@ html.dark ::-webkit-scrollbar-thumb {
   0%,
   100% {
     transform: translateY(0px);
-    filter: drop-shadow(0 0 9px rgba(255, 110, 175, 0.56))
+    filter: drop-shadow(0 0 9px rgba(96, 165, 250, 0.56))
       drop-shadow(0 0 18px rgba(196, 181, 253, 0.34));
   }
   50% {
     transform: translateY(-1.5px);
-    filter: drop-shadow(0 0 16px rgba(255, 110, 175, 0.88))
+    filter: drop-shadow(0 0 16px rgba(96, 165, 250, 0.88))
       drop-shadow(0 0 28px rgba(56, 189, 248, 0.58));
   }
 }
@@ -1054,12 +1132,12 @@ html.dark ::-webkit-scrollbar-thumb {
 @keyframes brandTextGlowStatic {
   0%,
   100% {
-    filter: drop-shadow(0 0 7px rgba(255, 45, 135, 0.42))
-      drop-shadow(0 0 14px rgba(147, 51, 234, 0.24));
+    filter: drop-shadow(0 0 7px rgba(0, 102, 255, 0.42))
+      drop-shadow(0 0 14px rgba(37, 99, 235, 0.24));
   }
   50% {
-    filter: drop-shadow(0 0 12px rgba(255, 45, 135, 0.68))
-      drop-shadow(0 0 22px rgba(147, 51, 234, 0.42));
+    filter: drop-shadow(0 0 12px rgba(0, 102, 255, 0.68))
+      drop-shadow(0 0 22px rgba(37, 99, 235, 0.42));
   }
 }
 
@@ -1067,12 +1145,12 @@ html.dark ::-webkit-scrollbar-thumb {
   0%,
   100% {
     filter:
-      drop-shadow(0 2px 6px rgba(255, 45, 135, 0.28))
+      drop-shadow(0 2px 6px rgba(0, 102, 255, 0.28))
       drop-shadow(0 0 10px rgba(168, 85, 247, 0.2));
   }
   50% {
     filter:
-      drop-shadow(0 2px 10px rgba(255, 45, 135, 0.48))
+      drop-shadow(0 2px 10px rgba(0, 102, 255, 0.48))
       drop-shadow(0 0 16px rgba(168, 85, 247, 0.36));
   }
 }
@@ -1081,20 +1159,18 @@ html.dark ::-webkit-scrollbar-thumb {
   display: inline-block;
   background-image: linear-gradient(
     90deg,
-    #c2185b 0%,
-    #ff2d87 18%,
-    #f59e0b 32%,
-    #ff2d87 46%,
-    #9333ea 64%,
-    #0284c7 82%,
-    #c2185b 100%
+    #0047b3 0%,
+    #0066ff 25%,
+    #2563eb 50%,
+    #0f172a 75%,
+    #0047b3 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: brandShimmerSweep 3.8s linear infinite;
+  animation: brandShimmerSweep 4.2s linear infinite;
 }
 
 html.dark .brand-shimmer-text,
@@ -1102,24 +1178,22 @@ html.dark .brand-shimmer-text,
   display: inline-block;
   background-image: linear-gradient(
     90deg,
-    #ff7eb6 0%,
-    #ff3d90 18%,
-    #fde047 34%,
-    #ffffff 48%,
-    #c4b5fd 64%,
-    #38bdf8 82%,
-    #ff7eb6 100%
+    #60a5fa 0%,
+    #3b82f6 25%,
+    #93c5fd 50%,
+    #ffffff 75%,
+    #60a5fa 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  animation: brandShimmerSweep 3.8s linear infinite;
+  animation: brandShimmerSweep 4.2s linear infinite;
 }
 
 .brand-logo-glow {
-  filter: drop-shadow(0 2px 5px rgba(255, 45, 135, 0.25));
+  filter: drop-shadow(0 2px 5px rgba(0, 102, 255, 0.2));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1158,7 +1232,7 @@ html.dark .brand-shimmer-text,
 /* Sakura Frosted Ice Edition — exclusively for Pro Apps duration selector */
 .pro-frost-panel {
   position: relative;
-  background: linear-gradient(155deg, #f2faff 0%, #ffffff 52%, #fff5f9 100%);
+  background: linear-gradient(155deg, #f2faff 0%, #ffffff 52%, #F8FAFC 100%);
   border: 1px solid #b6dff6;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
@@ -1201,22 +1275,22 @@ html.dark .pro-frost-panel {
 .pro-frost-row-active {
   position: relative;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0.98) 0%, rgba(235, 248, 255, 0.97) 45%, rgba(255, 229, 240, 0.96) 100%);
-  border: 1.5px solid #e11d74;
+  border: 1.5px solid #0052CC;
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 1),
     inset 0 0 0 1px rgba(186, 230, 253, 0.5),
-    0 14px 28px -14px rgba(216, 27, 104, 0.38),
-    0 0 0 3px rgba(244, 114, 182, 0.2);
+    0 14px 28px -14px rgba(0, 102, 255, 0.38),
+    0 0 0 3px rgba(59, 130, 246, 0.2);
 }
 
 .pro-frost-row-active:hover {
-  border-color: #c9145c;
+  border-color: #0052CC;
   background: linear-gradient(115deg, rgba(255, 255, 255, 1) 0%, rgba(232, 246, 255, 0.98) 45%, rgba(255, 222, 237, 0.98) 100%);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 1),
     inset 0 0 0 1px rgba(186, 230, 253, 0.58),
-    0 16px 30px -14px rgba(216, 27, 104, 0.44),
-    0 0 0 3px rgba(244, 114, 182, 0.26);
+    0 16px 30px -14px rgba(0, 102, 255, 0.44),
+    0 0 0 3px rgba(59, 130, 246, 0.26);
 }
 
 html.dark .pro-frost-row {
@@ -1238,11 +1312,11 @@ html.dark .pro-frost-row:hover {
 
 html.dark .pro-frost-row-active {
   background: linear-gradient(115deg, rgba(22, 42, 62, 0.94) 0%, rgba(36, 20, 38, 0.94) 60%, rgba(56, 20, 42, 0.94) 100%);
-  border-color: rgba(255, 77, 148, 0.9);
+  border-color: rgba(0, 102, 255, 0.9);
   box-shadow:
     inset 0 1.5px 0 rgba(224, 242, 254, 0.24),
-    0 14px 28px -14px rgba(255, 77, 148, 0.36),
-    0 0 0 3px rgba(255, 77, 148, 0.18);
+    0 14px 28px -14px rgba(0, 102, 255, 0.36),
+    0 0 0 3px rgba(0, 102, 255, 0.18);
 }
 
 @keyframes proFrostSheen {

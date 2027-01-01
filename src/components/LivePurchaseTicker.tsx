@@ -105,7 +105,7 @@ export const LivePurchaseTicker: React.FC<LivePurchaseTickerProps> = ({ isKm }) 
         <ShoppingBag className="h-3.5 w-3.5" />
       </span>
       <div className="min-w-0 flex-1 text-[10.5px] leading-snug">
-        <div className="truncate font-bold text-[#2A1121] dark:text-zinc-100">
+        <div className="truncate font-bold text-[#0F172A] dark:text-zinc-100">
           <span className="font-mono text-[#0284c7] dark:text-sky-400">{current.maskedBuyer}</span>{' '}
           {isKm ? 'ទើបទិញ' : 'bought'}
         </div>

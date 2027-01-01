@@ -23,10 +23,10 @@ const VARIANT_META: Record<
   }
 > = {
   moba: {
-    bg: 'from-[#FFE4EE] via-[#F9C6DC] to-[#D977A6]',
+    bg: 'from-[#DBEAFE] via-[#F9C6DC] to-[#D977A6]',
     glow: '#FFFFFF',
     facetA: '#FF6AA9',
-    facetB: '#C9145C',
+    facetB: '#0052CC',
     petal: '#FFE6F0',
     label: 'ARENA',
     Icon: Shield,
@@ -35,13 +35,13 @@ const VARIANT_META: Record<
     bg: 'from-[#FFF1F6] via-[#FCD5E5] to-[#E289AF]',
     glow: '#FFFFFF',
     facetA: '#FF85BA',
-    facetB: '#B31253',
-    petal: '#FFF0F6',
+    facetB: '#0047B3',
+    petal: '#EFF6FF',
     label: 'ROYALE',
     Icon: Crown,
   },
   rpg: {
-    bg: 'from-[#FCE7F3] via-[#E9D5FF] to-[#F472B6]',
+    bg: 'from-[#FCE7F3] via-[#E9D5FF] to-[#3B82F6]',
     glow: '#FFFFFF',
     facetA: '#D946EF',
     facetB: '#9D174D',
@@ -52,7 +52,7 @@ const VARIANT_META: Record<
   giftcard: {
     bg: 'from-[#FFF5F8] via-[#FDE2EB] to-[#F2B6CD]',
     glow: '#FFFFFF',
-    facetA: '#F472B6',
+    facetA: '#3B82F6',
     facetB: '#BE185D',
     petal: '#FFF1F6',
     label: 'VOUCHER',
@@ -60,16 +60,16 @@ const VARIANT_META: Record<
   },
   valorant: {
     bg: 'from-[#FFE0EC] via-[#F9A8C8] to-[#D83B7A]',
-    glow: '#FFF5F9',
+    glow: '#F8FAFC',
     facetA: '#FF5C9E',
-    facetB: '#9B134C',
+    facetB: '#1E40AF',
     petal: '#FFEBF3',
     label: 'BATTLE PASS',
     Icon: Flame,
   },
   roblox: {
     bg: 'from-[#F7E4EE] via-[#EBC5D9] to-[#C884A6]',
-    glow: '#FFF8FB',
+    glow: '#F8FAFC',
     facetA: '#D98CB2',
     facetB: '#7A2048',
     petal: '#FCEFF5',
@@ -86,11 +86,11 @@ const VARIANT_META: Record<
     Icon: Gem,
   },
   starlight: {
-    bg: 'from-[#FFF0F6] via-[#FFC8DF] to-[#E6498E]',
+    bg: 'from-[#EFF6FF] via-[#FFC8DF] to-[#E6498E]',
     glow: '#FFFFFF',
     facetA: '#FF70AE',
     facetB: '#AD1457',
-    petal: '#FFF3F8',
+    petal: '#F8FAFC',
     label: 'VIP MEMBER',
     Icon: Sparkles,
   },
@@ -113,7 +113,7 @@ const VARIANT_META: Record<
     Icon: Sparkles,
   },
   boost: {
-    bg: 'from-[#FFF0F6] via-[#F5C6EC] to-[#D946EF]',
+    bg: 'from-[#EFF6FF] via-[#F5C6EC] to-[#D946EF]',
     glow: '#FFFFFF',
     facetA: '#E879F9',
     facetB: '#86198F',
@@ -291,7 +291,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
 
           <div className="relative z-10 flex flex-col items-center gap-1 px-1.5 text-center sm:gap-1.5 sm:px-2">
             <div
-              className={`flex items-center justify-center border border-white/90 bg-white/95 shadow-[0_4px_12px_-6px_rgba(140,20,70,0.3)] ${
+              className={`flex items-center justify-center border border-white/90 bg-white/95 shadow-[0_4px_12px_-6px_rgba(15, 23, 42,0.3)] ${
                 compact
                   ? 'h-7 w-7 rounded-lg'
                   : 'h-9 w-9 rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl'
@@ -300,8 +300,8 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
               <Icon
                 className={
                   compact
-                    ? 'h-3.5 w-3.5 text-[#C9145C]'
-                    : 'h-4 w-4 text-[#C9145C] sm:h-5 sm:w-5'
+                    ? 'h-3.5 w-3.5 text-[#0052CC]'
+                    : 'h-4 w-4 text-[#0052CC] sm:h-5 sm:w-5'
                 }
               />
             </div>
@@ -310,7 +310,7 @@ export const ProductArtwork: React.FC<ProductArtworkProps> = ({
                 <span className="font-display text-[7px] font-bold tracking-[0.14em] text-[#5C1232] sm:text-[9px]">
                   {meta.label}
                 </span>
-                <span className="font-display text-[9px] font-extrabold text-[#2A1121] sm:text-[11px]">
+                <span className="font-display text-[9px] font-extrabold text-[#0F172A] sm:text-[11px]">
                   {product.currencyUnit}
                 </span>
               </div>

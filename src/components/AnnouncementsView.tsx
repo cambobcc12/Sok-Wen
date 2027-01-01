@@ -213,7 +213,7 @@ const MediaRenderer: React.FC<{
             return (
               <div
                 key={`vid-${idx}`}
-                className={`overflow-hidden rounded-2xl border border-[#EAC0D4] bg-black shadow-xs dark:border-[#2E2E42] ${
+                className={`overflow-hidden rounded-2xl border border-[#E2E8F0] bg-black shadow-xs dark:border-[#2E2E42] ${
                   media.length > 1 ? 'sm:col-span-2' : ''
                 }`}
               >
@@ -229,7 +229,7 @@ const MediaRenderer: React.FC<{
                   />
                 </div>
                 {item.caption && (
-                  <p className="bg-[#FFF9FB] px-3 py-2 text-xs text-[#6E455C] dark:bg-[#191923] dark:text-zinc-300">
+                  <p className="bg-[#FFF9FB] px-3 py-2 text-xs text-[#475569] dark:bg-[#191923] dark:text-zinc-300">
                     {item.caption}
                   </p>
                 )}
@@ -240,7 +240,7 @@ const MediaRenderer: React.FC<{
             return (
               <div
                 key={`vid-${idx}`}
-                className={`overflow-hidden rounded-2xl border border-[#EAC0D4] bg-black shadow-xs dark:border-[#2E2E42] ${
+                className={`overflow-hidden rounded-2xl border border-[#E2E8F0] bg-black shadow-xs dark:border-[#2E2E42] ${
                   media.length > 1 ? 'sm:col-span-2' : ''
                 }`}
               >
@@ -252,7 +252,7 @@ const MediaRenderer: React.FC<{
                   className="max-h-[540px] w-full bg-black object-contain"
                 />
                 {item.caption && (
-                  <p className="bg-[#FFF9FB] px-3 py-2 text-xs text-[#6E455C] dark:bg-[#191923] dark:text-zinc-300">
+                  <p className="bg-[#FFF9FB] px-3 py-2 text-xs text-[#475569] dark:bg-[#191923] dark:text-zinc-300">
                     {item.caption}
                   </p>
                 )}
@@ -311,7 +311,7 @@ const MediaRenderer: React.FC<{
               />
             </button>
             {item.caption && (
-              <figcaption className="px-3 py-1.5 text-[11px] font-medium text-[#6E455C] dark:text-zinc-400">
+              <figcaption className="px-3 py-1.5 text-[11px] font-medium text-[#475569] dark:text-zinc-400">
                 {item.caption}
               </figcaption>
             )}
@@ -1007,7 +1007,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           <button
             type="button"
             onClick={() => setComposerOpen(false)}
-            className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] dark:text-pink-200"
+            className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#1E3A8A] dark:text-blue-200"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             <span>{isKm ? 'ត្រឡប់ទៅផ្ទាំងព័ត៌មាន' : 'Back to News'}</span>
@@ -1016,7 +1016,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           <div
             role="tablist"
             aria-label={isKm ? 'របៀបកែសម្រួល' : 'Editor mode'}
-            className="inline-flex items-center gap-1 rounded-2xl border border-[#EAC0D4] bg-[#FFF8FB] p-1 dark:border-[#303044] dark:bg-[#191924]"
+            className="inline-flex items-center gap-1 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-[#303044] dark:bg-[#191924]"
           >
             <button
               type="button"
@@ -1025,8 +1025,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onClick={() => setEditorMode('edit')}
               className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
                 editorMode === 'edit'
-                  ? 'bg-[#D81B68] text-white'
-                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
+                  ? 'bg-[#0052CC] text-white'
+                  : 'text-[#475569] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
               }`}
             >
               <Pencil className="h-3.5 w-3.5 shrink-0" />
@@ -1039,8 +1039,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onClick={() => setEditorMode('split')}
               className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
                 editorMode === 'split'
-                  ? 'bg-[#D81B68] text-white'
-                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
+                  ? 'bg-[#0052CC] text-white'
+                  : 'text-[#475569] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
               }`}
             >
               <Columns2 className="h-3.5 w-3.5 shrink-0" />
@@ -1054,8 +1054,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onClick={() => setEditorMode('preview')}
               className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-xl px-3 text-[11.5px] font-bold transition-colors ${
                 editorMode === 'preview'
-                  ? 'bg-[#D81B68] text-white'
-                  : 'text-[#6E455C] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
+                  ? 'bg-[#0052CC] text-white'
+                  : 'text-[#475569] hover:bg-white dark:text-zinc-300 dark:hover:bg-[#252536]'
               }`}
             >
               <Eye className="h-3.5 w-3.5 shrink-0" />
@@ -1068,7 +1068,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           onSubmit={(e) => {
             void handlePublishPost(e);
           }}
-          className="rounded-[26px] border border-[#F3C4D8] bg-white p-4 shadow-sm sm:p-7 dark:border-[#2C2C3C] dark:bg-[#16161F]"
+          className="rounded-[26px] border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-7 dark:border-[#2C2C3C] dark:bg-[#16161F]"
         >
           <div className="mb-5 flex items-center gap-3 border-b border-[#F5DCE7] pb-4 dark:border-[#272737]">
             <SafeAvatar
@@ -1076,19 +1076,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               alt={user?.displayName || 'Owner'}
               className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
               fallback={
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0052CC]">
                   <Megaphone className="h-5 w-5" />
                 </div>
               }
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate font-display text-sm font-black text-[#2A1121] dark:text-white">
+                <span className="truncate font-display text-sm font-black text-[#0F172A] dark:text-white">
                   {user?.displayName || 'Sakura Owner'}
                 </span>
                 <OwnerBadge />
               </div>
-              <p className="text-[11px] text-[#6E455C] dark:text-zinc-400">
+              <p className="text-[11px] text-[#475569] dark:text-zinc-400">
                 {editingPostId
                   ? isKm ? 'កែប្រែព័ត៌មាន / ប្រកាស' : 'Edit announcement'
                   : isKm ? 'បង្កើតការផ្សព្វផ្សាយថ្មី (គាំទ្រ Paste ពី AI ពេញលេញ)' : 'Create post (full AI paste support)'}
@@ -1104,7 +1104,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
           <div className="grid gap-4 sm:grid-cols-12">
             <div className="sm:col-span-8">
-              <label className="mb-1.5 block text-xs font-bold text-[#5C3147] dark:text-zinc-300">
+              <label className="mb-1.5 block text-xs font-bold text-[#334155] dark:text-zinc-300">
                 {isKm ? 'ចំណងជើងព័ត៌មាន *' : 'Headline *'}
               </label>
               <input
@@ -1114,18 +1114,18 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 value={draftTitle}
                 onChange={(e) => setDraftTitle(e.target.value)}
                 placeholder={isKm ? 'ឧ. 🔥 ប្រូម៉ូសិនពិសេសចុងសប្ដាហ៍!' : 'e.g. Weekend Special Promo!'}
-                className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] px-4 text-sm font-bold text-[#2A1121] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-white"
+                className="min-h-[44px] w-full rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-sm font-bold text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-white"
               />
             </div>
 
             <div className="sm:col-span-4">
-              <label className="mb-1.5 block text-xs font-bold text-[#5C3147] dark:text-zinc-300">
+              <label className="mb-1.5 block text-xs font-bold text-[#334155] dark:text-zinc-300">
                 {isKm ? 'ប្រភេទ' : 'Tag'}
               </label>
               <select
                 value={draftTag}
                 onChange={(e) => setDraftTag(e.target.value as AnnouncementTag)}
-                className="min-h-[44px] w-full rounded-2xl border border-[#EAC0D4] bg-white px-3 text-sm font-semibold text-[#2A1121] dark:border-[#323244] dark:bg-[#1D1D28] dark:text-white"
+                className="min-h-[44px] w-full rounded-2xl border border-[#E2E8F0] bg-white px-3 text-sm font-semibold text-[#0F172A] dark:border-[#323244] dark:bg-[#1D1D28] dark:text-white"
               >
                 {ANNOUNCEMENT_TAGS.map((tg) => (
                   <option key={tg.id} value={tg.id}>
@@ -1138,12 +1138,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
           <div className="mt-4">
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-[#5C3147] dark:text-zinc-300">
+              <label className="text-xs font-bold text-[#334155] dark:text-zinc-300">
                 {isKm
                   ? 'ខ្លឹមសារ (អាច Copy/Paste ផ្ទាល់ពី AI ទាំង Emoji, លេខ, តារាង និងរូបមន្តគណិតវិទ្យា)'
                   : 'Body (Paste directly from AI — emojis, numbers, tables & math preserved)'}
               </label>
-              <span className="text-[11px] font-semibold tabular-nums text-[#8E6A7D] dark:text-zinc-400">
+              <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-zinc-400">
                 {draftBody.length} / {ANNOUNCEMENT_LIMITS.MAX_BODY}
               </span>
             </div>
@@ -1168,12 +1168,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
 
             {/* Formatting + quick insert bar */}
             {editorMode !== 'preview' && (
-              <div className="no-scrollbar mb-2 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#F2D2E0] bg-[#FFF8FB] p-1.5 dark:border-[#2C2C3E] dark:bg-[#1C1C28]">
+              <div className="no-scrollbar mb-2 flex items-center gap-1 overflow-x-auto rounded-2xl border border-[#F2D2E0] bg-[#F8FAFC] p-1.5 dark:border-[#2C2C3E] dark:bg-[#1C1C28]">
                 <button
                   type="button"
                   title={isKm ? 'អក្សរដិត (Bold)' : 'Bold'}
                   onClick={() => handleWrapFormat('**', '**', isKm ? 'អក្សរដិត' : 'bold')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Bold className="h-3.5 w-3.5" />
                 </button>
@@ -1181,7 +1181,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'អក្សរទ្រេត (Italic)' : 'Italic'}
                   onClick={() => handleWrapFormat('*', '*', isKm ? 'អក្សរទ្រេត' : 'italic')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Italic className="h-3.5 w-3.5" />
                 </button>
@@ -1189,7 +1189,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'ចំណងជើងធំ (H1)' : 'Heading 1'}
                   onClick={() => handleWrapFormat('\n# ', '', isKm ? 'ចំណងជើង' : 'Heading')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Heading1 className="h-3.5 w-3.5" />
                 </button>
@@ -1197,7 +1197,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'ចំណងជើងរង (H2)' : 'Heading 2'}
                   onClick={() => handleWrapFormat('\n## ', '', isKm ? 'ចំណងជើងរង' : 'Subheading')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Heading2 className="h-3.5 w-3.5" />
                 </button>
@@ -1205,7 +1205,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'បញ្ជីចំណុច' : 'Bullet list'}
                   onClick={() => handleWrapFormat('\n- ', '', isKm ? 'ចំណុចទី ១' : 'Item')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <List className="h-3.5 w-3.5" />
                 </button>
@@ -1213,7 +1213,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'បញ្ជីលេខ' : 'Numbered list'}
                   onClick={() => handleWrapFormat('\n1. ', '', isKm ? 'ជំហានទី ១' : 'Step')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <ListOrdered className="h-3.5 w-3.5" />
                 </button>
@@ -1221,7 +1221,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'សម្រង់សម្ដី' : 'Quote'}
                   onClick={() => handleWrapFormat('\n> ', '', isKm ? 'ចំណាំ' : 'Note')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Quote className="h-3.5 w-3.5" />
                 </button>
@@ -1229,18 +1229,18 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   type="button"
                   title={isKm ? 'បន្ទាត់ខណ្ឌ' : 'Divider line'}
                   onClick={() => handleInsertToken('\n\n---\n\n')}
-                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#5C3147] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
+                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#334155] hover:bg-white dark:text-zinc-200 dark:hover:bg-[#272736]"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="mx-1 h-4 w-px shrink-0 bg-[#EAC0D4] dark:bg-[#34344A]" />
+                <span className="mx-1 h-4 w-px shrink-0 bg-[#E2E8F0] dark:bg-[#34344A]" />
                 {QUICK_INSERT_TOKENS.map((tk) => (
                   <button
                     key={tk.label}
                     type="button"
                     title={tk.title}
                     onClick={() => handleInsertToken(tk.insert)}
-                    className="shrink-0 cursor-pointer rounded-xl border border-transparent px-2 py-1 text-xs font-bold text-[#5C3147] transition-colors hover:border-[#EAC0D4] hover:bg-white dark:text-zinc-200 dark:hover:border-[#3A3A50] dark:hover:bg-[#272736]"
+                    className="shrink-0 cursor-pointer rounded-xl border border-transparent px-2 py-1 text-xs font-bold text-[#334155] transition-colors hover:border-[#E2E8F0] hover:bg-white dark:text-zinc-200 dark:hover:border-[#3A3A50] dark:hover:bg-[#272736]"
                   >
                     {tk.label}
                   </button>
@@ -1272,7 +1272,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                         ? 'Paste អត្ថបទពី ChatGPT / Gemini / Claude នៅទីនេះ...\n\n• ពេល Paste ផ្ទាល់ ប្រព័ន្ធនឹងរក្សាចំណងជើង អក្សរដិត Emoji បន្ទាត់ខណ្ឌ តារាង និងរូបមន្តគណិតវិទ្យាទាំងអស់។\n• សូមមើលទម្រង់ពិតដែលអតិថិជននឹងឃើញនៅប្រអប់ "មើលពិត (Preview)"!'
                         : 'Paste directly from ChatGPT / Gemini / Claude here...\n\nHeadings, bold text, emojis, dividers, tables & math formulas are preserved automatically.'
                     }
-                    className={`min-h-[280px] w-full flex-1 rounded-2xl border border-[#EAC0D4] bg-[#FFFBFD] p-4 font-sans text-sm leading-relaxed text-[#2A1121] focus:border-[#D81B68] focus:outline-none focus:ring-2 focus:ring-[#D81B68]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-zinc-100 ${
+                    className={`min-h-[280px] w-full flex-1 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 font-sans text-sm leading-relaxed text-[#0F172A] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#323244] dark:bg-[#1D1D28] dark:text-zinc-100 ${
                       editorMode === 'split' ? 'max-h-[560px]' : ''
                     }`}
                   />
@@ -1291,14 +1291,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   )}
                   <div
                     data-testid="composer-live-preview"
-                    className={`min-h-[280px] flex-1 rounded-2xl border border-[#EAC0D4] bg-white p-4 shadow-xs sm:p-6 dark:border-[#323244] dark:bg-[#14141C] ${
+                    className={`min-h-[280px] flex-1 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs sm:p-6 dark:border-[#323244] dark:bg-[#14141C] ${
                       editorMode === 'split' ? 'max-h-[560px] overflow-y-auto' : ''
                     }`}
                   >
                     {draftBody.trim() ? (
                       <RichAiContent content={draftBody} />
                     ) : (
-                      <p className="text-sm text-[#8E6A7D] dark:text-zinc-500">
+                      <p className="text-sm text-[#64748B] dark:text-zinc-500">
                         {isKm
                           ? 'ពេល Paste អត្ថបទពី ChatGPT / AI ចូល ទម្រង់ពិត (ចំណងជើង អក្សរដិត Emoji) នឹងបង្ហាញភ្លាមនៅទីនេះ!'
                           : 'Paste from ChatGPT / AI to see headings, bold text, and emojis rendered live here.'}
@@ -1318,12 +1318,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           {/* Media attachment section */}
           <div className="mt-5 space-y-3 rounded-2xl border border-[#F2D2E0] bg-[#FFF9FB] p-4 dark:border-[#2C2C3E] dark:bg-[#1A1A26]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-[#2A1121] dark:text-white">
+              <span className="text-xs font-extrabold text-[#0F172A] dark:text-white">
                 {isKm
                   ? `រូបភាព និង វីដេអូ (${draftMedia.length}/${ANNOUNCEMENT_LIMITS.MAX_MEDIA})`
                   : `Photos & Videos (${draftMedia.length}/${ANNOUNCEMENT_LIMITS.MAX_MEDIA})`}
               </span>
-              <label className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#7D1844]">
+              <label className="btn-hd-secondary inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#1E3A8A]">
                 {uploadingImage ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -1349,12 +1349,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   value={imageUrlInput}
                   onChange={(e) => setImageUrlInput(e.target.value)}
                   placeholder="https://... (Image URL)"
-                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
+                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={handleAddImageUrl}
-                  className="btn-hd-secondary shrink-0 cursor-pointer rounded-xl px-3 text-xs font-bold text-[#7D1844]"
+                  className="btn-hd-secondary shrink-0 cursor-pointer rounded-xl px-3 text-xs font-bold text-[#1E3A8A]"
                 >
                   <Link2 className="h-3.5 w-3.5" />
                 </button>
@@ -1366,12 +1366,12 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   value={videoUrlInput}
                   onChange={(e) => setVideoUrlInput(e.target.value)}
                   placeholder={isKm ? 'លីងវីដេអូ YouTube / Vimeo / .mp4' : 'YouTube / Vimeo / .mp4 URL'}
-                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
+                  className="min-h-[38px] min-w-0 flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={handleAddVideoUrl}
-                  className="btn-hd-secondary shrink-0 cursor-pointer rounded-xl px-3 text-xs font-bold text-[#7D1844]"
+                  className="btn-hd-secondary shrink-0 cursor-pointer rounded-xl px-3 text-xs font-bold text-[#1E3A8A]"
                 >
                   <Video className="h-3.5 w-3.5" />
                 </button>
@@ -1384,7 +1384,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               value={mediaCaptionInput}
               onChange={(e) => setMediaCaptionInput(e.target.value)}
               placeholder={isKm ? 'ចំណងជើងតូចលើរូប/វីដេអូ (មិនបាច់ដាក់ក៏បាន)' : 'Optional caption for next URL attachment'}
-              className="min-h-[36px] w-full rounded-xl border border-[#EAC0D4] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
+              className="min-h-[36px] w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs dark:border-[#343448] dark:bg-[#14141C] dark:text-white"
             />
 
             {draftMedia.length > 0 && (
@@ -1392,7 +1392,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 {draftMedia.map((m, idx) => (
                   <div
                     key={`draft-m-${idx}`}
-                    className="group relative overflow-hidden rounded-xl border border-[#EAC0D4] bg-white dark:border-[#343448] dark:bg-[#14141C]"
+                    className="group relative overflow-hidden rounded-xl border border-[#E2E8F0] bg-white dark:border-[#343448] dark:bg-[#14141C]"
                   >
                     {m.type === 'image' ? (
                       <img src={m.url} alt="" className="aspect-[4/3] w-full object-cover" />
@@ -1417,14 +1417,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#5C3147] dark:text-zinc-300">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#334155] dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={draftPinned}
                 onChange={(e) => setDraftPinned(e.target.checked)}
-                className="h-4 w-4 accent-[#D81B68]"
+                className="h-4 w-4 accent-[#0052CC]"
               />
-              <Pin className="h-3.5 w-3.5 text-[#D81B68]" />
+              <Pin className="h-3.5 w-3.5 text-[#0052CC]" />
               <span>{isKm ? 'ខ្ទាស់នៅខាងលើបំផុត (Pin to top)' : 'Pin to top'}</span>
             </label>
 
@@ -1460,7 +1460,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           <button
             type="button"
             onClick={closeFullPost}
-            className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] dark:text-pink-200"
+            className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#1E3A8A] dark:text-blue-200"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
             <span>{isKm ? 'ត្រឡប់ទៅព័ត៌មានទាំងអស់' : 'All Announcements'}</span>
@@ -1475,7 +1475,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   setConfirmDeleteId(null);
                   openEditComposer(activePost);
                 }}
-                className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#7D1844]"
+                className="btn-hd-secondary inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-[#1E3A8A]"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 <span>{isKm ? 'កែសម្រួល' : 'Edit'}</span>
@@ -1518,7 +1518,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           )}
         </div>
 
-        <article className="overflow-hidden rounded-[26px] border border-[#F3C4D8] bg-white p-4 shadow-sm sm:rounded-[30px] sm:p-8 dark:border-[#2B2B3C] dark:bg-[#15151E]">
+        <article className="overflow-hidden rounded-[26px] border border-[#E5E7EB] bg-white p-4 shadow-sm sm:rounded-[30px] sm:p-8 dark:border-[#2B2B3C] dark:bg-[#15151E]">
           {/* Author header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F5DCE7] pb-4 dark:border-[#252536]">
             <div className="flex min-w-0 items-center gap-3">
@@ -1527,14 +1527,14 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 alt={activePost.authorName}
                 className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
                 fallback={
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0052CC]">
                     <Megaphone className="h-5 w-5" />
                   </div>
                 }
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate font-display text-sm font-black text-[#2A1121] sm:text-base dark:text-white">
+                  <span className="truncate font-display text-sm font-black text-[#0F172A] sm:text-base dark:text-white">
                     {activePost.authorName}
                   </span>
                   <OwnerBadge />
@@ -1542,7 +1542,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#7D566A] dark:text-zinc-400">
                   <span>{formatAnnouncementTime(activePost.createdAtIso, isKm)}</span>
                   {activePost.pinned && (
-                    <span className="inline-flex items-center gap-1 font-bold text-[#D81B68] dark:text-[#FF85B8]">
+                    <span className="inline-flex items-center gap-1 font-bold text-[#0052CC] dark:text-[#60A5FA]">
                       <Pin className="h-3 w-3" />
                       <span>{isKm ? 'ខ្ទាស់' : 'Pinned'}</span>
                     </span>
@@ -1568,7 +1568,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
           )}
 
           {/* Full title */}
-          <h1 className="mt-5 font-display text-xl font-black leading-[1.35] tracking-tight text-[#2A1121] sm:text-3xl dark:text-white">
+          <h1 className="mt-5 font-display text-xl font-black leading-[1.35] tracking-tight text-[#0F172A] sm:text-3xl dark:text-white">
             {activePost.title}
           </h1>
 
@@ -1590,7 +1590,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               className={`inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border px-4 text-xs font-extrabold transition-all active:scale-95 ${
                 liked
                   ? 'border-[#FDA4AF] bg-[#FFF1F2] text-[#E11D48] dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300'
-                  : 'border-[#E8CEDB] bg-[#FFFBFD] text-[#5C3147] hover:border-[#F8B4CE] hover:text-[#E11D48] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200'
+                  : 'border-[#E8CEDB] bg-[#FFFFFF] text-[#334155] hover:border-[#F8B4CE] hover:text-[#E11D48] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200'
               }`}
             >
               <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} />
@@ -1602,7 +1602,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               type="button"
               data-testid="reader-comment-btn"
               onClick={() => setCommentDrawerPostId(activePost.id)}
-              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFBFD] px-4 text-xs font-extrabold text-[#5C3147] transition-colors hover:border-[#C7D2FE] hover:text-[#1D4ED8] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
+              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFFFF] px-4 text-xs font-extrabold text-[#334155] transition-colors hover:border-[#C7D2FE] hover:text-[#1D4ED8] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
             >
               <MessageCircle className="h-4 w-4" />
               <span>{isKm ? 'មតិ' : 'Comments'}</span>
@@ -1615,7 +1615,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onClick={() => {
                 void handleSharePost(activePost);
               }}
-              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFBFD] px-4 text-xs font-extrabold text-[#5C3147] transition-colors hover:border-[#7DD3FC] hover:text-[#0284C7] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
+              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl border border-[#E8CEDB] bg-[#FFFFFF] px-4 text-xs font-extrabold text-[#334155] transition-colors hover:border-[#7DD3FC] hover:text-[#0284C7] dark:border-[#2F2F42] dark:bg-[#1D1D28] dark:text-zinc-200"
             >
               <Share2 className="h-4 w-4" />
               <span>{isKm ? 'ចែករំលែក' : 'Share'}</span>
@@ -1670,7 +1670,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#7D1844] dark:text-pink-200"
+          className="btn-glass-top inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl px-4 text-xs font-bold text-[#1E3A8A] dark:text-blue-200"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>{isKm ? 'ត្រឡប់ទៅហាង' : 'Back to Store'}</span>
@@ -1690,16 +1690,16 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
       </div>
 
       {/* Hero Header */}
-      <div className="rounded-[26px] border border-[#F3C4D8] bg-gradient-to-br from-[#FFF0F6] via-[#FCE7F3] to-[#EDE9FE] p-5 sm:p-7 dark:border-[#34243A] dark:from-[#211420] dark:via-[#1E1626] dark:to-[#18182C]">
+      <div className="rounded-[26px] border border-[#E5E7EB] bg-gradient-to-br from-[#EFF6FF] via-[#FCE7F3] to-[#EDE9FE] p-5 sm:p-7 dark:border-[#34243A] dark:from-[#211420] dark:via-[#1E1626] dark:to-[#18182C]">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#D81B68] shadow-sm dark:bg-[#2A1B2B] dark:text-[#FF85B8]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0052CC] shadow-sm dark:bg-[#2A1B2B] dark:text-[#60A5FA]">
             <Megaphone className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="font-display text-xl font-black text-[#2A1121] sm:text-2xl dark:text-white">
+            <h1 className="font-display text-xl font-black text-[#0F172A] sm:text-2xl dark:text-white">
               {isKm ? 'ផ្សព្វផ្សាយ & ព័ត៌មាន' : 'News & Announcements'}
             </h1>
-            <p className="mt-0.5 text-xs text-[#6E455C] sm:text-sm dark:text-zinc-300">
+            <p className="mt-0.5 text-xs text-[#475569] sm:text-sm dark:text-zinc-300">
               {isKm
                 ? 'ប្រកាសប្រូម៉ូសិន អាប់ដេតថ្មីៗ និងការណែនាំផ្លូវការពីម្ចាស់ហាង។'
                 : 'Official promos, store updates, and guides straight from the owner.'}
@@ -1714,8 +1714,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             onClick={() => setTagFilter('all')}
             className={`shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
               tagFilter === 'all'
-                ? 'bg-[#D81B68] text-white'
-                : 'bg-white/80 text-[#5C3147] hover:bg-white dark:bg-[#1E1E2B] dark:text-zinc-300'
+                ? 'bg-[#0052CC] text-white'
+                : 'bg-white/80 text-[#334155] hover:bg-white dark:bg-[#1E1E2B] dark:text-zinc-300'
             }`}
           >
             {isKm ? `ទាំងអស់ (${posts.length})` : `All (${posts.length})`}
@@ -1727,8 +1727,8 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
               onClick={() => setTagFilter(tg.id)}
               className={`shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 tagFilter === tg.id
-                  ? 'bg-[#D81B68] text-white'
-                  : 'bg-white/80 text-[#5C3147] hover:bg-white dark:bg-[#1E1E2B] dark:text-zinc-300'
+                  ? 'bg-[#0052CC] text-white'
+                  : 'bg-white/80 text-[#334155] hover:bg-white dark:bg-[#1E1E2B] dark:text-zinc-300'
               }`}
             >
               {isKm ? tg.labelKm : tg.labelEn}
@@ -1749,9 +1749,9 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
             ))}
           </div>
         ) : filteredPosts.length === 0 ? (
-          <div className="rounded-[26px] border border-dashed border-[#EAC0D4] bg-white px-6 py-14 text-center dark:border-[#2D2D3E] dark:bg-[#15151E]">
-            <Megaphone className="mx-auto h-9 w-9 text-[#D81B68]/60" />
-            <h2 className="mt-3 font-display text-base font-extrabold text-[#2A1121] dark:text-white">
+          <div className="rounded-[26px] border border-dashed border-[#E2E8F0] bg-white px-6 py-14 text-center dark:border-[#2D2D3E] dark:bg-[#15151E]">
+            <Megaphone className="mx-auto h-9 w-9 text-[#0052CC]/60" />
+            <h2 className="mt-3 font-display text-base font-extrabold text-[#0F172A] dark:text-white">
               {isKm ? 'មិនទាន់មានព័ត៌មាននៅឡើយទេ' : 'No announcements yet'}
             </h2>
             <p className="mt-1 text-xs text-[#7D566A] dark:text-zinc-400">
@@ -1782,19 +1782,19 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       alt={post.authorName}
                       className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#1D63ED]"
                       fallback={
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF0F6] text-[#C9145C]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#0052CC]">
                           <Megaphone className="h-4.5 w-4.5" />
                         </div>
                       }
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-display text-xs font-black text-[#2A1121] sm:text-sm dark:text-white">
+                        <span className="truncate font-display text-xs font-black text-[#0F172A] sm:text-sm dark:text-white">
                           {post.authorName}
                         </span>
                         <OwnerBadge className="px-1.5 py-0 text-[9px]" />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#8E6A7D] dark:text-zinc-400">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#64748B] dark:text-zinc-400">
                         <span>{formatAnnouncementTime(post.createdAtIso, isKm)}</span>
                         {post.pinned && (
                           <span className="inline-flex items-center gap-0.5 font-bold text-[#D97706] dark:text-amber-400">
@@ -1824,7 +1824,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                   }}
                   className="mt-3.5 cursor-pointer text-left"
                 >
-                  <h2 className="font-display text-base font-black leading-[1.35] text-[#2A1121] hover:text-[#D81B68] sm:text-xl dark:text-white dark:hover:text-[#FF85B8]">
+                  <h2 className="font-display text-base font-black leading-[1.35] text-[#0F172A] hover:text-[#0052CC] sm:text-xl dark:text-white dark:hover:text-[#60A5FA]">
                     {post.title}
                   </h2>
 
@@ -1853,7 +1853,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       className={`inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-all active:scale-95 ${
                         liked
                           ? 'border-[#FDA4AF] bg-[#FFF1F2] text-[#E11D48] dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300'
-                          : 'border-[#F0D5E2] bg-[#FFFBFD] text-[#5C3147] hover:text-[#E11D48] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300'
+                          : 'border-[#F0D5E2] bg-[#FFFFFF] text-[#334155] hover:text-[#E11D48] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300'
                       }`}
                     >
                       <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
@@ -1863,7 +1863,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setCommentDrawerPostId(post.id)}
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFBFD] px-3 text-xs font-extrabold text-[#5C3147] hover:text-[#1D4ED8] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFFFF] px-3 text-xs font-extrabold text-[#334155] hover:text-[#1D4ED8] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       <span className="tabular-nums">{formatCompactCount(post.commentCount)}</span>
@@ -1874,7 +1874,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                       onClick={() => {
                         void handleSharePost(post);
                       }}
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFBFD] px-3 text-xs font-extrabold text-[#5C3147] hover:text-[#0284C7] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#F0D5E2] bg-[#FFFFFF] px-3 text-xs font-extrabold text-[#334155] hover:text-[#0284C7] dark:border-[#2D2D3F] dark:bg-[#1C1C27] dark:text-zinc-300"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       <span className="tabular-nums">{formatCompactCount(post.shareCount)}</span>
@@ -1948,7 +1948,7 @@ export const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openFullPost(post.id)}
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl bg-[#FFF0F6] px-3 text-xs font-extrabold text-[#C9145C] hover:bg-[#FFE0EC] dark:bg-[#2B1726] dark:text-[#FF85B8]"
+                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1 rounded-xl bg-[#EFF6FF] px-3 text-xs font-extrabold text-[#0052CC] hover:bg-[#FFE0EC] dark:bg-[#2B1726] dark:text-[#60A5FA]"
                     >
                       <span>{isKm ? 'អានពេញមួយផ្ទាំង' : 'Read full post'}</span>
                     </button>

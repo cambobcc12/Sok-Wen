@@ -157,7 +157,7 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A1121]/50 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-[3px]"
       role="dialog"
       aria-modal="true"
       aria-label={isKm ? 'កង់សំណាង & Check-in ប្រចាំថ្ងៃ' : 'Daily Check-in & Lucky Spin'}
@@ -172,7 +172,7 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
               <Gift className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#2A1121]">
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A]">
                 {isKm ? 'កង់សំណាង & Check-in' : 'Lucky Spin & Check-in'}
               </h2>
               <p className="text-[11px] font-semibold text-[#0369a1]">
@@ -187,7 +187,7 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
             onClick={onClose}
             disabled={spinning}
             aria-label="Close"
-            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#7D1844]"
+            className="btn-glass-top flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#1E3A8A]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -333,7 +333,7 @@ export const LuckySpinModal: React.FC<LuckySpinModalProps> = ({
               <div className="text-[10px] font-bold text-[#0369a1]">
                 {isKm ? 'រង្វាន់ថ្មីបំផុត' : 'Latest Reward'}
               </div>
-              <div className="truncate text-xs font-extrabold text-[#2A1121]">
+              <div className="truncate text-xs font-extrabold text-[#0F172A]">
                 {isKm ? wonPrize.labelKm : wonPrize.labelEn}
               </div>
             </div>
