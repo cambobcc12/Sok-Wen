@@ -1708,7 +1708,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value)}
                       placeholder={isKm ? 'កូដបញ្ចុះតម្លៃ (COUPON)' : 'COUPON CODE'}
-                      className="min-h-[40px] min-w-0 flex-1 rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 font-mono text-xs font-bold tracking-wider uppercase text-[#0F172A] placeholder:font-sans placeholder:tracking-wider placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-zinc-700 dark:bg-[#191922] dark:text-white dark:placeholder:text-zinc-500"
+                      className="min-h-[40px] min-w-0 flex-1 rounded-[6px] border border-[#CBD5E1] bg-[#F8FAFC] px-3 font-mono text-xs font-bold tracking-wider uppercase text-[#0F172A] placeholder:font-sans placeholder:tracking-wider placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-zinc-700 dark:bg-[#191922] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#191922]"
                     />
                     <button
                       type="button"

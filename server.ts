@@ -781,6 +781,7 @@ interface StoredOrderStatus {
   sourceAuth?: string;
   telegramMessageId?: number;
   telegramChatId?: string;
+  telegramMessages?: Array<{ chatId: string; messageId: number }>;
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -1392,7 +1393,7 @@ function sendSecurityAlertTelegram(opts: {
   detail?: string;
 }): void {
   if (!IMMEDIATE_ALERT_REASONS.has(opts.reason)) return;
-  const { token, chatId, configured } = getTelegramConfig();
+  const { token, chatIds, configured } = getTelegramConfig();
   if (!configured) return;
 
   const dedupeKey = `${opts.reason}|${opts.route}|${opts.ip}`;
@@ -1426,14 +1427,17 @@ function sendSecurityAlertTelegram(opts: {
     '✅ ប្រព័ន្ធបានទប់ស្កាត់សំណើនេះដោយស្វ័យប្រវត្តិ។',
   );
 
-  void telegramApiCall(token, 'sendMessage', {
-    chat_id: chatId,
-    text: lines.join('\n'),
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-  }).catch(() => {
-    // Never break request handling if Telegram API is temporarily unreachable
-  });
+  const text = lines.join('\n');
+  for (const cid of chatIds) {
+    void telegramApiCall(token, 'sendMessage', {
+      chat_id: cid,
+      text,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }).catch(() => {
+      // Never break request handling if Telegram API is temporarily unreachable
+    });
+  }
 }
 
 function recordSecurityEventAndAlert(
@@ -1550,9 +1554,28 @@ async function processTelegramMessage(message: TelegramIncomingMessage): Promise
   const chatId = message.chat?.id !== undefined ? String(message.chat.id) : '';
   const rawUsername = String(message.from?.username ?? '').trim();
   const text = String(message.text ?? '').trim();
-  if (chatType !== 'private' || !chatId) return;
+  if (!chatId) return;
 
   const { token } = getTelegramConfig();
+
+  // Allow admins to type /id or /chatid in a Telegram group OR private chat to copy the exact Chat ID
+  if (token && /^\/(id|chatid)(@[a-zA-Z0-9_]+)?(\s|$)/i.test(text)) {
+    const typeLabel =
+      chatType === 'supergroup'
+        ? 'Supergroup'
+        : chatType === 'group'
+          ? 'Group'
+          : 'Private Chat';
+    await telegramApiCall(token, 'sendMessage', {
+      chat_id: chatId,
+      text: `🆔 <b>${typeLabel} Chat ID៖</b>\n<code>${escapeHtml(chatId)}</code>\n\nសូមចម្លងលេខខាងលើទៅដាក់ក្នុង Secrets ឈ្មោះ <code>TELEGRAM_ADMIN_CHAT_ID</code> (អាចដាក់ច្រើន Admin និង Group ដោយញែកដោយសញ្ញាក្បៀស <code>,</code>)។`,
+      parse_mode: 'HTML',
+    }).catch(() => {});
+    if (chatType !== 'private') return;
+  }
+
+  if (chatType !== 'private') return;
+
   if (!rawUsername) {
     if (token && text.startsWith('/start')) {
       await telegramApiCall(token, 'sendMessage', {
@@ -1601,13 +1624,33 @@ function safeOrderId(raw: unknown): string | null {
   return s;
 }
 
-function getTelegramConfig(): { token: string; chatId: string; configured: boolean } {
+export function parseTelegramChatIds(raw: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of String(raw ?? '').split(/[\s,;]+/)) {
+    const clean = part.trim();
+    if (/^-?\d{5,20}$/.test(clean) && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function getTelegramConfig(): {
+  token: string;
+  chatId: string;
+  chatIds: string[];
+  configured: boolean;
+} {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? '';
-  const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() ?? '';
+  const rawChatIds = process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() ?? '';
+  const chatIds = parseTelegramChatIds(rawChatIds);
   return {
     token,
-    chatId,
-    configured: Boolean(token && chatId),
+    chatId: chatIds[0] ?? '',
+    chatIds,
+    configured: Boolean(token && chatIds.length > 0),
   };
 }
 
@@ -1630,25 +1673,28 @@ function buildOrderTelegramMessage(order: StoredOrderStatus): {
       ? '✅ <b>User ម្នាក់នេះអ្នកបានទិញឱ្យរួចហើយ (រួចរាល់)</b>'
       : order.status === 'checking'
         ? '⏳ <b>ស្ថានភាព៖ ទំនិញរបស់អ្នកកំពុងទិញ / ត្រួតពិនិត្យ</b>'
-        : '🛒 <b>មានការបញ្ជាទិញថ្មី! សូមទិញឱ្យភ្ញៀវ</b>';
+        : '✅ <b>ការបញ្ជាទិញបានជោគជ័យ</b>';
 
   const lines = [
     statusHeader,
     '━━━━━━━━━━━━━━━━━━━━',
     `🆔 លេខបញ្ជាទិញ៖ <code>${escapeHtml(order.id)}</code>`,
+  ];
+  if (order.buyerName) {
+    lines.push(`👤 ឈ្មោះភ្ញៀវ (អ្នកទិញ)៖ <b>${escapeHtml(order.buyerName)}</b>`);
+  }
+  lines.push(
+    `📲 Telegram ភ្ញៀវ៖ <a href="https://t.me/${encodeURIComponent(cleanHandle)}">${escapeHtml(tgHandle)}</a>`,
     `🎮 ទំនិញ៖ <b>${escapeHtml(order.productTitle)}</b>`,
     `💎 កញ្ចប់/ពេជ្រ៖ <b>${escapeHtml(order.packageLabel)}</b> × ${Number(order.quantity)}`,
     `💰 តម្លៃសរុប៖ <b>$${Number(order.totalUsd).toFixed(2)}</b> (${escapeHtml(order.paymentMethod.toUpperCase())})`,
     `🎯 ID របស់ភ្ញៀវ៖ <code>${escapeHtml(idDisplay)}</code>`,
-  ];
+  );
   if (order.verifiedName) {
-    lines.push(`👤 ឈ្មោះក្នុងហ្គេម៖ <b>${escapeHtml(order.verifiedName)}</b>`);
-  }
-  if (order.buyerName) {
-    lines.push(`🧾 អ្នកបញ្ជាទិញ៖ ${escapeHtml(order.buyerName)}`);
+    lines.push(`🏷️ Username ក្នុងហ្គេម៖ <b>${escapeHtml(order.verifiedName)}</b>`);
   }
   lines.push(
-    `📲 Telegram ភ្ញៀវ៖ <a href="https://t.me/${encodeURIComponent(cleanHandle)}">${escapeHtml(tgHandle)}</a>`,
+    `🕒 ម៉ោង៖ <code>${escapeHtml(formatCambodiaTime())}</code> (Cambodia)`,
     '━━━━━━━━━━━━━━━━━━━━',
   );
 
@@ -1708,20 +1754,30 @@ async function updateOrderAndSyncTelegram(
   saveOrdersStore();
 
   const { token } = getTelegramConfig();
-  if (token && order.telegramChatId && order.telegramMessageId) {
+  if (token) {
     const built = buildOrderTelegramMessage(order);
-    try {
-      await telegramApiCall(token, 'editMessageText', {
-        chat_id: order.telegramChatId,
-        message_id: order.telegramMessageId,
-        text: built.text,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-        reply_markup: built.replyMarkup ?? { inline_keyboard: [] },
-      });
-    } catch (err) {
-      console.error('Failed to edit Telegram message:', err);
+    const targets: Array<{ chatId: string; messageId: number }> = [];
+    if (Array.isArray(order.telegramMessages) && order.telegramMessages.length > 0) {
+      targets.push(...order.telegramMessages);
+    } else if (order.telegramChatId && order.telegramMessageId) {
+      targets.push({ chatId: order.telegramChatId, messageId: order.telegramMessageId });
     }
+    await Promise.allSettled(
+      targets.map(async (target) => {
+        try {
+          await telegramApiCall(token, 'editMessageText', {
+            chat_id: target.chatId,
+            message_id: target.messageId,
+            text: built.text,
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+            reply_markup: built.replyMarkup ?? { inline_keyboard: [] },
+          });
+        } catch (err) {
+          console.error('Failed to edit Telegram message:', err);
+        }
+      }),
+    );
   }
   return order;
 }
@@ -1732,15 +1788,15 @@ async function processTelegramCallbackQuery(callbackQuery: {
   from?: { id?: number };
   message?: { chat?: { id?: number | string }; message_id?: number };
 }): Promise<void> {
-  const { token, chatId } = getTelegramConfig();
+  const { token, chatIds } = getTelegramConfig();
   if (!token) return;
 
   const data = String(callbackQuery.data ?? '');
   const cbId = String(callbackQuery.id ?? '');
   const incomingChatId = String(callbackQuery.message?.chat?.id ?? '');
 
-  // Verify button click comes strictly from the configured admin chat (fail closed if unset)
-  if (!chatId || !incomingChatId || incomingChatId !== chatId) {
+  // Verify button click comes strictly from one of the configured admin/group chats (fail closed if unset)
+  if (chatIds.length === 0 || !incomingChatId || !chatIds.includes(incomingChatId)) {
     await telegramApiCall(token, 'answerCallbackQuery', {
       callback_query_id: cbId,
       text: 'គ្មានសិទ្ធិគ្រប់គ្រងការបញ្ជាទិញនេះទេ។',
@@ -1768,10 +1824,16 @@ async function processTelegramCallbackQuery(callbackQuery: {
     return;
   }
 
-  if (callbackQuery.message?.message_id) {
+  if (callbackQuery.message?.message_id && incomingChatId) {
+    const list = Array.isArray(existing.telegramMessages) ? [...existing.telegramMessages] : [];
+    const already = list.some(
+      (m) => m.chatId === incomingChatId && m.messageId === callbackQuery.message!.message_id,
+    );
+    if (!already) {
+      list.push({ chatId: incomingChatId, messageId: callbackQuery.message.message_id });
+    }
+    existing.telegramMessages = list;
     existing.telegramMessageId = callbackQuery.message.message_id;
-  }
-  if (incomingChatId) {
     existing.telegramChatId = incomingChatId;
   }
 
@@ -2014,7 +2076,7 @@ async function dispatchTelegramForWalletDeposit(opts: {
   const ref = String(opts.referenceId ?? '').trim();
   if (ref && notifiedDepositRefs.has(ref)) return false;
 
-  const { token, chatId, configured } = getTelegramConfig();
+  const { token, chatIds, configured } = getTelegramConfig();
   if (!configured) return false;
 
   const tgHandle = opts.telegramUsername ? extractTelegramHandle(opts.telegramUsername) : null;
@@ -2044,45 +2106,92 @@ async function dispatchTelegramForWalletDeposit(opts: {
     '━━━━━━━━━━━━━━━━━━━━',
   );
 
-  const tgRes = await telegramApiCall(token, 'sendMessage', {
-    chat_id: chatId,
-    text: lines.join('\n'),
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-  });
+  const text = lines.join('\n');
+  const results = await Promise.allSettled(
+    chatIds.map((cid) =>
+      telegramApiCall(token, 'sendMessage', {
+        chat_id: cid,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      }),
+    ),
+  );
+  const anyOk = results.some((r) => r.status === 'fulfilled' && r.value.ok);
 
-  if (tgRes.ok && ref) {
+  if (anyOk && ref) {
     notifiedDepositRefs.add(ref);
     if (notifiedDepositRefs.size > 3000) {
       const oldest = notifiedDepositRefs.values().next().value;
       if (oldest) notifiedDepositRefs.delete(oldest);
     }
   }
-  return Boolean(tgRes.ok);
+  return anyOk;
 }
 
-async function dispatchTelegramForOrder(record: StoredOrderStatus): Promise<boolean> {
-  const { token, chatId, configured } = getTelegramConfig();
-  if (!configured) return false;
-  const built = buildOrderTelegramMessage(record);
-  const tgRes = await telegramApiCall(token, 'sendMessage', {
-    chat_id: chatId,
-    text: built.text,
-    parse_mode: 'HTML',
-    disable_web_page_preview: true,
-    reply_markup: built.replyMarkup,
-  });
-  if (tgRes.ok && tgRes.result && typeof tgRes.result === 'object') {
-    const msgId = (tgRes.result as { message_id?: number }).message_id;
-    if (typeof msgId === 'number') {
-      record.telegramMessageId = msgId;
-      record.telegramChatId = chatId;
-      orderStore.set(record.id, record);
-      saveOrdersStore();
-    }
-    return true;
+async function dispatchTelegramForOrder(
+  record: StoredOrderStatus,
+  alertPrefix = '',
+): Promise<{ sent: boolean; sentCount: number; failedCount: number; reason?: string }> {
+  const { token, chatIds, configured } = getTelegramConfig();
+  if (!configured) {
+    return { sent: false, sentCount: 0, failedCount: 0, reason: 'telegram_not_configured' };
   }
-  return false;
+  const built = buildOrderTelegramMessage(record);
+  const sentMessages: Array<{ chatId: string; messageId: number }> = Array.isArray(
+    record.telegramMessages,
+  )
+    ? [...record.telegramMessages]
+    : [];
+  let sentCount = 0;
+  let failedCount = 0;
+  let lastError: string | undefined;
+
+  const settled = await Promise.allSettled(
+    chatIds.map(async (cid) => {
+      const tgRes = await telegramApiCall(token, 'sendMessage', {
+        chat_id: cid,
+        text: `${alertPrefix}${built.text}`,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+        reply_markup: built.replyMarkup,
+      });
+      return { cid, tgRes };
+    }),
+  );
+
+  for (const item of settled) {
+    if (item.status === 'fulfilled' && item.value.tgRes.ok) {
+      sentCount += 1;
+      const resObj = item.value.tgRes.result;
+      if (resObj && typeof resObj === 'object') {
+        const msgId = (resObj as { message_id?: number }).message_id;
+        if (typeof msgId === 'number') {
+          sentMessages.push({ chatId: item.value.cid, messageId: msgId });
+        }
+      }
+    } else {
+      failedCount += 1;
+      if (item.status === 'fulfilled' && item.value.tgRes.description) {
+        lastError = item.value.tgRes.description;
+      }
+    }
+  }
+
+  if (sentMessages.length > 0) {
+    record.telegramMessages = sentMessages;
+    record.telegramChatId = sentMessages[0].chatId;
+    record.telegramMessageId = sentMessages[0].messageId;
+    orderStore.set(record.id, record);
+    saveOrdersStore();
+  }
+
+  return {
+    sent: sentCount > 0,
+    sentCount,
+    failedCount,
+    reason: sentCount > 0 ? undefined : (lastError ?? 'telegram_api_error'),
+  };
 }
 
 async function startServer() {
@@ -2773,8 +2882,11 @@ async function startServer() {
       orderStore.set(id, record);
       saveOrdersStore();
 
-      const { token, chatId, configured } = getTelegramConfig();
-      if (!configured) {
+      const alertPrefix = verifiedPayment
+        ? ''
+        : '⚠️ <b>(សូមពិនិត្យវិក្កយបត្រ/កាបូបមុនទិញឱ្យភ្ញៀវ)</b>\n';
+      const dispatch = await dispatchTelegramForOrder(record, alertPrefix);
+      if (dispatch.reason === 'telegram_not_configured') {
         res.json({
           ok: true,
           sent: false,
@@ -2783,36 +2895,14 @@ async function startServer() {
         });
         return;
       }
-
-      const built = buildOrderTelegramMessage(record);
-      const alertPrefix = verifiedPayment
-        ? ''
-        : '⚠️ <b>(សូមពិនិត្យវិក្កយបត្រ/កាបូបមុនទិញឱ្យភ្ញៀវ)</b>\n';
-      const tgRes = await telegramApiCall(token, 'sendMessage', {
-        chat_id: chatId,
-        text: `${alertPrefix}${built.text}`,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-        reply_markup: built.replyMarkup,
-      });
-
-      if (tgRes.ok && tgRes.result && typeof tgRes.result === 'object') {
-        const msgId = (tgRes.result as { message_id?: number }).message_id;
-        if (typeof msgId === 'number') {
-          record.telegramMessageId = msgId;
-          record.telegramChatId = chatId;
-          orderStore.set(id, record);
-          saveOrdersStore();
-        }
-        res.json({ ok: true, sent: true, status: record.status, verifiedPayment });
-        return;
-      }
-
       res.json({
         ok: true,
-        sent: false,
+        sent: dispatch.sent,
+        sentCount: dispatch.sentCount,
+        failedCount: dispatch.failedCount,
         status: record.status,
-        reason: tgRes.description ?? 'telegram_api_error',
+        verifiedPayment,
+        reason: dispatch.reason,
       });
     } catch (err) {
       console.error('notify-order error:', err);
@@ -4740,7 +4830,7 @@ async function startServer() {
       res.status(authCheck.status).json({ ok: false, error: authCheck.error });
       return;
     }
-    const { token, chatId, configured } = getTelegramConfig();
+    const { token, chatIds, configured } = getTelegramConfig();
     let webhookUrl = '';
     if (token) {
       try {
@@ -4756,7 +4846,8 @@ async function startServer() {
     res.json({
       ok: true,
       hasToken: Boolean(token),
-      hasChatId: Boolean(chatId),
+      hasChatId: chatIds.length > 0,
+      recipientCount: chatIds.length,
       configured,
       webhookUrl,
       pollingActive: telegramPollingActive,
@@ -4765,14 +4856,14 @@ async function startServer() {
     });
   });
 
-  // Protected Admin endpoint: send a test notification to verify the bot connection
+  // Protected Admin endpoint: send a test notification to ALL configured admins & groups
   app.post('/api/admin/telegram-test', async (req, res) => {
     const authCheck = await verifyAdminRequest(req);
     if (!authCheck.ok) {
       res.status(authCheck.status).json({ ok: false, error: authCheck.error });
       return;
     }
-    const { token, chatId, configured } = getTelegramConfig();
+    const { token, chatIds, configured } = getTelegramConfig();
     if (!configured) {
       res.status(400).json({
         ok: false,
@@ -4781,14 +4872,36 @@ async function startServer() {
       return;
     }
     try {
-      const result = await telegramApiCall(token, 'sendMessage', {
-        chat_id: chatId,
-        text: '✅ <b>Sakura TopUp Telegram Bot បានភ្ជាប់ជោគជ័យ!</b>\nពេលមានភ្ញៀវបញ្ជាទិញ ប្រព័ន្ធនឹងផ្ញើ ID ភ្ញៀវ + Telegram Username និងប៊ូតុងទាំង ២ មកទីនេះភ្លាមៗ។',
-        parse_mode: 'HTML',
-      });
+      const text =
+        '✅ <b>ការបញ្ជាទិញបានជោគជ័យ (សារសាកល្បង)</b>\n━━━━━━━━━━━━━━━━━━━━\nSakura TopUp Telegram Bot បានភ្ជាប់ជោគជ័យ!\nពេលមានភ្ញៀវបញ្ជាទិញ ប្រព័ន្ធនឹងផ្ញើឈ្មោះភ្ញៀវ, Username, Telegram និងប៊ូតុងទាំង ២ មក Admin / Group ទាំងអស់ភ្លាមៗ។';
+      const settled = await Promise.allSettled(
+        chatIds.map((cid) =>
+          telegramApiCall(token, 'sendMessage', {
+            chat_id: cid,
+            text,
+            parse_mode: 'HTML',
+          }),
+        ),
+      );
+      let sent = 0;
+      let failed = 0;
+      let firstError: string | undefined;
+      for (const item of settled) {
+        if (item.status === 'fulfilled' && item.value.ok) {
+          sent += 1;
+        } else {
+          failed += 1;
+          if (item.status === 'fulfilled' && item.value.description && !firstError) {
+            firstError = item.value.description;
+          }
+        }
+      }
       res.json({
-        ok: result.ok,
-        error: result.ok ? undefined : (result.description ?? 'Telegram API error'),
+        ok: sent > 0,
+        sent,
+        failed,
+        total: chatIds.length,
+        error: sent > 0 ? undefined : (firstError ?? 'Telegram API error'),
       });
     } catch {
       res.status(500).json({ ok: false, error: 'Failed to reach Telegram Bot API' });

@@ -372,7 +372,7 @@
         },
         "systemNotice": {
           "type": "object",
-          "description": "Admin-controlled broadcast/maintenance/update popup pushed to all users and installed PWAs"
+          "description": "Admin-controlled broadcast/maintenance/fixed/update popup with optional banner imageUrl pushed to all users and installed PWAs"
         },
         "updatedAt": {
           "type": "string",

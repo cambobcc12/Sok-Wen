@@ -1196,6 +1196,147 @@ html.dark .brand-shimmer-text,
   filter: drop-shadow(0 2px 5px rgba(0, 102, 255, 0.2));
 }
 
+/* Signature animated header lockup (electric blue/cyan energy streak + staggered wordmark reveal) */
+@keyframes sakuraLogoSlideCycle {
+  0%, 10% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  18% {
+    transform: translate3d(58px, 0, 0) scale(1.06);
+  }
+  30% {
+    transform: translate3d(62px, 0, 0) scale(1.1);
+  }
+  37% {
+    transform: translate3d(58px, 0, 0) scale(1.03);
+  }
+  49%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sakuraBeamStreakCycle {
+  0%, 16% {
+    opacity: 0;
+    transform: translate3d(-44px, -50%, 0) scaleX(0.35);
+  }
+  21% {
+    opacity: 1;
+    transform: translate3d(-8px, -50%, 0) scaleX(1.15);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(42px, -50%, 0) scaleX(0.9);
+  }
+  33%, 100% {
+    opacity: 0;
+    transform: translate3d(58px, -50%, 0) scaleX(0.2);
+  }
+}
+
+@keyframes sakuraLogoFlashCycle {
+  0%, 26% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  30% {
+    opacity: 0.95;
+    transform: scale(1.42);
+  }
+  37% {
+    opacity: 0.35;
+    transform: scale(1.72);
+  }
+  42%, 100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes sakuraLetterCycle {
+  0%, 7% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  12%, 41% {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0) scale(0.5);
+  }
+  47% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.14);
+  }
+  52%, 100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sakura-anim-logo-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  will-change: transform;
+  animation: sakuraLogoSlideCycle 7.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sakura-anim-beam {
+  position: absolute;
+  top: 46%;
+  left: -26px;
+  width: 58px;
+  height: 11px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 102, 255, 0) 0%,
+    rgba(0, 102, 255, 0.72) 45%,
+    rgba(56, 189, 248, 0.98) 82%,
+    #ffffff 100%
+  );
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85), 0 0 24px rgba(0, 102, 255, 0.45);
+  transform-origin: right center;
+  will-change: transform, opacity;
+  opacity: 0;
+  animation: sakuraBeamStreakCycle 7.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sakura-anim-flash {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(56, 189, 248, 0.82) 34%,
+    rgba(0, 102, 255, 0.35) 62%,
+    rgba(0, 102, 255, 0) 100%
+  );
+  will-change: transform, opacity;
+  opacity: 0;
+  animation: sakuraLogoFlashCycle 7.8s ease-out infinite;
+}
+
+.sakura-anim-letter {
+  display: inline-block;
+  will-change: transform, opacity;
+  transform-origin: center bottom;
+  animation: sakuraLetterCycle 7.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: calc(var(--i, 0) * 42ms);
+}
+
+@media (max-width: 639px) {
+  .sakura-anim-logo-track {
+    animation: none;
+  }
+  .sakura-anim-beam,
+  .sakura-anim-flash {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .brand-shimmer-text,
   html.dark .brand-shimmer-text,
@@ -1206,6 +1347,16 @@ html.dark .brand-shimmer-text,
   }
   .brand-logo-glow {
     animation: brandLogoAura 3.4s ease-in-out infinite;
+  }
+  .sakura-anim-logo-track,
+  .sakura-anim-letter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sakura-anim-beam,
+  .sakura-anim-flash {
+    display: none !important;
   }
 }
 

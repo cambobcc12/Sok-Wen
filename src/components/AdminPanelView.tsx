@@ -86,6 +86,7 @@ interface AdminPanelViewProps {
 interface TelegramStatusInfo {
   hasToken: boolean;
   hasChatId: boolean;
+  recipientCount?: number;
   configured: boolean;
   webhookUrl: string;
   pollingActive: boolean;
@@ -490,13 +491,23 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     try {
       const headers = await getAuthHeaders();
       const res = await fetch('/api/admin/telegram-test', { method: 'POST', headers });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        sent?: number;
+        failed?: number;
+        total?: number;
+        error?: string;
+      };
       if (data.ok) {
+        const sentLabel =
+          typeof data.sent === 'number' && typeof data.total === 'number'
+            ? ` (${data.sent}/${data.total})`
+            : '';
         setTgMessage({
           ok: true,
           text: isKm
-            ? 'បានផ្ញើសារសាកល្បងទៅ Telegram ជោគជ័យ! សូមពិនិត្យ Telegram របស់អ្នក។'
-            : 'Test message sent! Check your Telegram chat.',
+            ? `បានផ្ញើសារសាកល្បងទៅ Telegram ជោគជ័យ${sentLabel}! សូមពិនិត្យ Admin / Group របស់អ្នក។`
+            : `Test message sent${sentLabel}! Check your Telegram admin chats & group.`,
         });
       } else {
         setTgMessage({
@@ -2083,16 +2094,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <TelegramLogoSvg className="mt-0.5 h-9 w-9 shrink-0" />
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
-                    {isKm ? 'ប្រព័ន្ធជូនដំណឹងការបញ្ជាទិញ Telegram' : 'Telegram Order Notification Bot'}
+                    {isKm ? 'ប្រព័ន្ធផ្ញើសារ «ការបញ្ជាទិញបានជោគជ័យ» Telegram' : 'Telegram Order Succeeded Bot'}
                   </h2>
                   <p className="mt-0.5 text-xs leading-relaxed text-[#0369A1]">
                     {tgStatus?.configured
                       ? isKm
-                        ? `បានភ្ជាប់រួចរាល់ · ពេលភ្ញៀវទិញនឹងលោត ID + ឈ្មោះគណនី + ប៊ូតុង ២ មក Telegram (${tgStatus.webhookUrl ? 'ទទួលសារស្វ័យប្រវត្តិ' : tgStatus.pollingActive ? 'តាមដានផ្ទាល់' : 'រួចរាល់'})`
-                        : `Connected · New orders arrive with ID, Telegram username & inline buttons (${tgStatus.webhookUrl ? 'Webhook Active' : tgStatus.pollingActive ? 'Live Polling Active' : 'Ready'}).`
+                        ? `បានភ្ជាប់ · ${tgStatus.recipientCount ?? 1} អ្នកទទួល (Admin/Group) · ពេលភ្ញៀវទិញនឹងលោត «ការបញ្ជាទិញបានជោគជ័យ» + ឈ្មោះ + Username + Telegram (${tgStatus.webhookUrl ? 'Webhook' : tgStatus.pollingActive ? 'Live' : 'រួចរាល់'})`
+                        : `Connected · ${tgStatus.recipientCount ?? 1} recipients · Orders send "Order Succeeded" with buyer name, username & Telegram (${tgStatus.webhookUrl ? 'Webhook' : tgStatus.pollingActive ? 'Live Polling' : 'Ready'}).`
                       : isKm
-                        ? 'សូមបន្ថែមលេខកូដ Bot Telegram នៅក្នុងការកំណត់សម្ងាត់ (Secrets) ដើម្បីឱ្យសារលោតចូល Telegram ដោយស្វ័យប្រវត្តិ។'
-                        : 'Add TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID in AI Studio → Secrets to receive live order alerts.'}
+                        ? 'សូមបន្ថែម TELEGRAM_BOT_TOKEN និង TELEGRAM_ADMIN_CHAT_ID (អាចដាក់ 2 Admin + Group ID ញែកដោយសញ្ញាក្បៀស) ក្នុង Secrets។'
+                        : 'Add TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID (comma-separated for 2 admins + group ID) in Secrets.'}
                   </p>
                 </div>
               </div>
@@ -2539,13 +2550,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#0C4A6E]">
                     {isKm
-                      ? `ប្រព័ន្ធជូនដំណឹង Telegram (${tgStatus?.configured ? 'បានភ្ជាប់' : 'មិនទាន់ភ្ជាប់'})`
-                      : `Telegram Bot (${tgStatus?.configured ? 'Connected' : 'Not Configured'})`}
+                      ? `ប្រព័ន្ធ Telegram Bot (${tgStatus?.configured ? `បានភ្ជាប់ · ${tgStatus.recipientCount ?? 1} អ្នកទទួល` : 'មិនទាន់ភ្ជាប់'})`
+                      : `Telegram Bot (${tgStatus?.configured ? `Connected · ${tgStatus.recipientCount ?? 1} recipients` : 'Not Configured'})`}
                   </h2>
-                  <p className="mt-1 text-xs text-[#0369A1]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#0369A1]">
                     {isKm
-                      ? 'ដាក់លេខកូដ Bot Telegram ពី @BotFather និង Chat ID ពី @userinfobot ក្នុងការកំណត់សម្ងាត់ (Secrets)'
-                      : 'Add in Secrets: TELEGRAM_BOT_TOKEN (from @BotFather) and TELEGRAM_ADMIN_CHAT_ID (from @userinfobot)'}
+                      ? 'ផ្ញើសារ «ការបញ្ជាទិញបានជោគជ័យ» ទៅ Admin ២ នាក់ ឬ Group ព្រមគ្នាបាន៖ ដាក់ Chat ID ញែកដោយសញ្ញាក្បៀស (,) ក្នុង Secrets ឈ្មោះ TELEGRAM_ADMIN_CHAT_ID (ឧ. 111111111,222222222,-100987654321)។ ចង់បាន Group ID៖ បន្ថែម Bot ចូល Group រួចវាយ /id ក្នុង Group!'
+                      : 'Send "Order Succeeded" alerts to 2+ Admins and/or a Group simultaneously: put comma-separated IDs in Secrets → TELEGRAM_ADMIN_CHAT_ID (e.g. 111111111,222222222,-100987654321). Add the bot to your Telegram group and send /id to copy the group ID.'}
                   </p>
                 </div>
               </div>

@@ -485,7 +485,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
                     placeholder={isKm ? 'វាយឈ្មោះថ្មីរបស់អ្នក...' : 'Enter your display name...'}
-                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-sm font-semibold text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-sm font-semibold text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white dark:focus:border-[#60A5FA] dark:focus:bg-[#231C2B]"
                   />
                 </div>
 
@@ -503,7 +503,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
                     value={draftPhotoUrl}
                     onChange={(e) => setDraftPhotoUrl(e.target.value)}
                     placeholder="https://example.com/avatar.jpg"
-                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white"
+                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#0F172A] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-white/15 dark:bg-[#231C2B] dark:text-white dark:focus:border-[#60A5FA] dark:focus:bg-[#231C2B]"
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className="text-[11px] font-semibold text-[#64748B] dark:text-zinc-400">

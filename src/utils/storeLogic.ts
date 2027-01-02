@@ -142,7 +142,7 @@ export const DEFAULT_BANK_LOGOS: BankLogoItem[] = [
   { id: 'prince', name: 'Prince Bank', imageUrl: '', active: true },
 ];
 
-export type SystemNoticeType = 'info' | 'warning' | 'update' | 'maintenance';
+export type SystemNoticeType = 'info' | 'warning' | 'update' | 'maintenance' | 'fixed';
 
 export interface SystemNotice {
   enabled: boolean;
@@ -152,6 +152,7 @@ export interface SystemNotice {
   titleEn: string;
   messageKm: string;
   messageEn: string;
+  imageUrl?: string;
   showChannelBtn: boolean;
   channelUrl: string;
   showAdminBtn: boolean;
@@ -167,6 +168,7 @@ export const DEFAULT_SYSTEM_NOTICE: SystemNotice = {
   titleEn: '',
   messageKm: '',
   messageEn: '',
+  imageUrl: '',
   showChannelBtn: true,
   channelUrl: 'https://t.me/sakuratopup_kh',
   showAdminBtn: true,
@@ -180,6 +182,21 @@ export function sanitizeTelegramLink(raw: string): string {
   return /^https:\/\/(t|telegram)\.me\/.*/i.test(trimmed) ? trimmed : '';
 }
 
+export function sanitizeNoticeImageUrl(raw: string): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || trimmed.length > 240000) return '';
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^https:\/\/.+/i.test(trimmed) && trimmed.length <= 500) {
+    return trimmed;
+  }
+  if (/^\/[a-zA-Z0-9_./-]+$/.test(trimmed) && !trimmed.startsWith('//') && trimmed.length <= 300) {
+    return trimmed;
+  }
+  return '';
+}
+
 export function normalizeSystemNotice(raw: unknown, fallbackTelegramUrl = ''): SystemNotice {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -190,9 +207,15 @@ export function normalizeSystemNotice(raw: unknown, fallbackTelegramUrl = ''): S
   const src = raw as Record<string, unknown>;
   const rawType = String(src.type ?? 'info');
   const type: SystemNoticeType =
-    rawType === 'warning' || rawType === 'update' || rawType === 'maintenance' ? rawType : 'info';
+    rawType === 'warning' ||
+    rawType === 'update' ||
+    rawType === 'maintenance' ||
+    rawType === 'fixed'
+      ? rawType
+      : 'info';
   const rawChannel = sanitizeTelegramLink(String(src.channelUrl ?? ''));
   const fallbackChannel = sanitizeTelegramLink(fallbackTelegramUrl);
+  const cleanImageUrl = sanitizeNoticeImageUrl(String(src.imageUrl ?? ''));
   return {
     enabled: src.enabled === true,
     revision: String(src.revision ?? 'rev_initial').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'rev_initial',
@@ -201,6 +224,7 @@ export function normalizeSystemNotice(raw: unknown, fallbackTelegramUrl = ''): S
     titleEn: String(src.titleEn ?? '').slice(0, 120),
     messageKm: String(src.messageKm ?? '').slice(0, 800),
     messageEn: String(src.messageEn ?? '').slice(0, 800),
+    imageUrl: cleanImageUrl,
     showChannelBtn: src.showChannelBtn !== false,
     channelUrl: rawChannel || fallbackChannel,
     showAdminBtn: src.showAdminBtn !== false,

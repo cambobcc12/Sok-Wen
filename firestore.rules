@@ -318,6 +318,7 @@ service cloud.firestore {
           'titleEn',
           'messageKm',
           'messageEn',
+          'imageUrl',
           'showChannelBtn',
           'channelUrl',
           'showAdminBtn',
@@ -330,7 +331,7 @@ service cloud.firestore {
         && n.revision.size() <= 64
         && n.revision.matches('^[a-zA-Z0-9_-]+$')
         && n.type is string
-        && n.type in ['info', 'warning', 'update', 'maintenance']
+        && n.type in ['info', 'warning', 'update', 'maintenance', 'fixed']
         && n.titleKm is string
         && n.titleKm.size() <= 120
         && n.titleEn is string
@@ -339,6 +340,16 @@ service cloud.firestore {
         && n.messageKm.size() <= 800
         && n.messageEn is string
         && n.messageEn.size() <= 800
+        && (!('imageUrl' in n) || (
+          n.imageUrl is string
+          && n.imageUrl.size() <= 250000
+          && (
+            n.imageUrl == ''
+            || n.imageUrl.matches('^https://.*')
+            || n.imageUrl.matches('^/[a-zA-Z0-9_./-]+$')
+            || n.imageUrl.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$')
+          )
+        ))
         && n.showChannelBtn is bool
         && n.channelUrl is string
         && n.channelUrl.size() <= 200

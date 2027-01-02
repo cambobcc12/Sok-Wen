@@ -44,6 +44,56 @@ export const SakuraWordmark: React.FC<{
   </span>
 );
 
+const SAKURA_PART = ['S', 'a', 'k', 'u', 'r', 'a'] as const;
+const TOPUP_PART = ['T', 'o', 'p', 'u', 'p'] as const;
+
+/**
+ * Animated header brand lockup:
+ * Logo slides right as an electric cyan/blue energy streak hits it with a crisp flash,
+ * then glides back left while the letters of `SakuraTopup` pop cleanly into place.
+ */
+export const SakuraAnimatedBrandLockup: React.FC<{
+  logoSize?: number;
+  wordmarkClassName?: string;
+}> = ({ logoSize = 36, wordmarkClassName = 'text-[18px] sm:text-[21px]' }) => (
+  <span
+    data-testid="sakura-animated-lockup"
+    className="relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap sm:gap-2"
+  >
+    <span className="sakura-anim-logo-track">
+      <span aria-hidden="true" className="sakura-anim-beam" />
+      <span aria-hidden="true" className="sakura-anim-flash" />
+      <SakuraLogoMark
+        size={logoSize}
+        className="brand-logo-glow relative z-10 h-[30px] w-[30px] shrink-0 sm:h-9 sm:w-9"
+      />
+    </span>
+    <span
+      className={`hidden items-baseline font-display font-black tracking-[-0.03em] whitespace-nowrap select-none sm:inline-flex ${wordmarkClassName}`}
+      aria-label="SakuraTopup"
+    >
+      {SAKURA_PART.map((ch, idx) => (
+        <span
+          key={`s-${idx}`}
+          style={{ ['--i' as string]: idx }}
+          className="sakura-anim-letter text-[#0066FF] dark:text-[#60A5FA]"
+        >
+          {ch}
+        </span>
+      ))}
+      {TOPUP_PART.map((ch, idx) => (
+        <span
+          key={`t-${idx}`}
+          style={{ ['--i' as string]: SAKURA_PART.length + idx }}
+          className="sakura-anim-letter text-[#0F172A] dark:text-[#F8FAFC]"
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
 /**
  * Real crisp SVG vector flag of Cambodia — zero emojis.
  */

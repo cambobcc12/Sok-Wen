@@ -94,6 +94,7 @@ import {
   FlagCambodia,
   FlagUK,
   KhqrRealLogo,
+  SakuraAnimatedBrandLockup,
   SakuraLogoMark,
   SakuraWordmark,
   TelegramLogoSvg,
@@ -2388,17 +2389,14 @@ export default function App() {
       {/* Clean Pure-White / Dark Architectural Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white transition-colors duration-200 sm:bg-white/95 sm:backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0D111A] dark:sm:bg-[#0D111A]/95">
         <div className="mx-auto flex h-[56px] max-w-[1240px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-5 sm:px-6 lg:border-x lg:border-[#E5E7EB] dark:lg:border-[#1E293B]">
-          {/* Zone 1: HD Logo (+ wordmark on sm+) */}
+          {/* Zone 1: Animated HD Logo + Wordmark lockup */}
           <button
             type="button"
             onClick={goHome}
             aria-label="SakuraTopup Home"
             className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066FF] sm:gap-2"
           >
-            <SakuraLogoMark size={30} className="brand-logo-glow shrink-0 sm:h-9 sm:w-9" />
-            <span className="hidden sm:inline-flex">
-              <SakuraWordmark className="shrink-0 py-1 pr-0.5 text-[18px] sm:text-[21px]" />
-            </span>
+            <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[18px] sm:text-[21px]" />
           </button>
 
           {/* Mobile Inline Search Bar (clean single-row feel matching modern top-up apps) */}
@@ -2425,7 +2423,7 @@ export default function App() {
               aria-label={t.catalog.searchPlaceholder}
               placeholder={locale === 'km' ? 'ស្វែងរកហ្គេម...' : 'Search games...'}
               data-testid="mobile-header-search"
-              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#0F172A] placeholder:text-[#8E8E98] focus:border-[#60A5FA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#0F172A] placeholder:text-[#8E8E98] focus:border-[#60A5FA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#1C1C26]"
             />
           </div>
 

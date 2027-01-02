@@ -308,7 +308,7 @@ export const WalletTopUpPageView: React.FC<WalletTopUpPageViewProps> = ({
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder="Enter amount"
-                  className="min-h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] pr-4 pl-8 font-display text-sm font-bold tabular-nums text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-[#2E344A] dark:bg-[#1B1F2D] dark:text-white dark:placeholder:text-zinc-500"
+                  className="min-h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] pr-4 pl-8 font-display text-sm font-bold tabular-nums text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D63ED] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63ED]/20 dark:border-[#2E344A] dark:bg-[#1B1F2D] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#1B1F2D]"
                 />
               </div>
             </div>
