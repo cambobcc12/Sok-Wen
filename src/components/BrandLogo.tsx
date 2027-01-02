@@ -95,6 +95,98 @@ export const SakuraAnimatedBrandLockup: React.FC<{
 );
 
 /**
+ * Dynamic Client Store Brand Lockup:
+ * Renders the client's uploaded logo (or clean blank monogram icon if none uploaded yet)
+ * paired with their Store Name animated via white_shimmer, beam_flash, neon_pulse, or static.
+ */
+export const TenantBrandLockup: React.FC<{
+  name: string;
+  logoUrl?: string;
+  accentColor: string;
+  secondaryColor?: string;
+  animation: 'white_shimmer' | 'beam_flash' | 'neon_pulse' | 'none';
+  onDark?: boolean;
+}> = ({
+  name,
+  logoUrl,
+  accentColor,
+  animation,
+  onDark = false,
+}) => {
+  const displayName = name.trim() || 'MY STORE';
+  const chars = Array.from(displayName);
+  const initial = displayName.charAt(0).toUpperCase() || 'S';
+
+  return (
+    <span
+      data-testid="tenant-brand-lockup"
+      style={{ ['--store-accent' as string]: accentColor }}
+      className="relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap"
+    >
+      <span
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm ${
+          animation === 'beam_flash' ? 'sakura-anim-logo-track' : ''
+        }`}
+        style={{ backgroundColor: logoUrl ? 'transparent' : accentColor }}
+      >
+        {animation === 'beam_flash' && (
+          <>
+            <span aria-hidden="true" className="sakura-anim-beam" />
+            <span aria-hidden="true" className="sakura-anim-flash" />
+          </>
+        )}
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt={displayName}
+            className="relative z-10 h-full w-full object-contain"
+          />
+        ) : (
+          <span className="relative z-10 font-display text-base font-black text-white">
+            {initial}
+          </span>
+        )}
+      </span>
+
+      {animation === 'beam_flash' ? (
+        <span
+          className="inline-flex items-baseline py-1 pr-0.5 font-display text-[17px] font-black tracking-[-0.025em] whitespace-nowrap select-none sm:text-[20px]"
+          aria-label={displayName}
+        >
+          {chars.map((ch, idx) => (
+            <span
+              key={`${ch}-${idx}`}
+              style={{
+                ['--i' as string]: idx,
+                color: ch === ' ' ? undefined : idx < Math.ceil(chars.length / 2) ? accentColor : onDark ? '#F8FAFC' : '#0F172A',
+              }}
+              className={`sakura-anim-letter ${ch === ' ' ? 'w-1.5' : ''}`}
+            >
+              {ch}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span
+          className={`inline-block py-1 pr-0.5 font-display text-[17px] font-black tracking-[-0.025em] whitespace-nowrap select-none sm:text-[20px] ${
+            animation === 'white_shimmer'
+              ? 'store-wordmark-shimmer'
+              : animation === 'neon_pulse'
+                ? 'store-wordmark-neon'
+                : onDark
+                  ? 'text-white'
+                  : 'text-[#0F172A] dark:text-white'
+          }`}
+          style={animation === 'none' ? { color: accentColor } : undefined}
+        >
+          {displayName}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/**
  * Real crisp SVG vector flag of Cambodia — zero emojis.
  */
 export const FlagCambodia: React.FC<{ className?: string }> = ({ className = 'h-4 w-6' }) => (

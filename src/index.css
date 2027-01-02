@@ -1513,3 +1513,124 @@ html.dark .pro-frost-row-active {
   }
 }
 
+/* Multi-Store Wordmark Animations: White Shimmer Sweep & Soft Neon Pulse */
+@keyframes storeWordmarkShimmer {
+  0% {
+    background-position: 180% center;
+  }
+  55% {
+    background-position: -80% center;
+  }
+  100% {
+    background-position: -80% center;
+  }
+}
+
+.store-wordmark-shimmer {
+  background-image: linear-gradient(
+    112deg,
+    var(--store-accent, #0066FF) 0%,
+    var(--store-accent, #0066FF) 36%,
+    #FFFFFF 50%,
+    var(--store-accent, #0066FF) 64%,
+    var(--store-accent, #0066FF) 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: storeWordmarkShimmer 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  filter: drop-shadow(0 1px 0 rgba(15, 23, 42, 0.08));
+}
+
+@keyframes storeWordmarkNeon {
+  0%, 100% {
+    text-shadow:
+      0 0 8px color-mix(in srgb, var(--store-accent, #059669) 40%, transparent),
+      0 0 18px color-mix(in srgb, var(--store-accent, #059669) 18%, transparent);
+    transform: translateZ(0);
+  }
+  50% {
+    text-shadow:
+      0 0 14px color-mix(in srgb, var(--store-accent, #059669) 75%, transparent),
+      0 0 28px color-mix(in srgb, var(--store-accent, #059669) 38%, transparent);
+    transform: translateZ(0);
+  }
+}
+
+.store-wordmark-neon {
+  color: var(--store-accent, #059669);
+  animation: storeWordmarkNeon 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .store-wordmark-shimmer,
+  .store-wordmark-neon {
+    animation: none;
+  }
+}
+
+/* 4 Distinct Client Store Themes */
+[data-store-theme="sakura_cute"] {
+  background-color: #FFF1F5;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(251, 113, 133, 0.22), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.2), transparent 34%),
+    linear-gradient(180deg, #FFF5F8 0%, #FFE4EC 100%);
+}
+
+[data-store-theme="sakura_cute"] header {
+  background-color: rgba(255, 248, 250, 0.94);
+  border-color: #FBCFE8;
+}
+
+[data-store-theme="royal_arena"] {
+  background-color: #081533;
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(29, 78, 216, 0.36), transparent 40%),
+    radial-gradient(circle at 88% 16%, rgba(245, 158, 11, 0.16), transparent 32%),
+    linear-gradient(180deg, #091839 0%, #0D2252 100%);
+  color: #F1F5F9;
+}
+
+[data-store-theme="royal_arena"] header {
+  background-color: rgba(8, 21, 51, 0.95);
+  border-color: rgba(147, 197, 253, 0.2);
+}
+
+[data-store-theme="royal_arena"] .store-theme-card {
+  background-color: rgba(17, 41, 88, 0.92);
+  border-color: rgba(96, 165, 250, 0.28);
+  color: #F8FAFC;
+}
+
+[data-store-theme="emerald_frost"] {
+  background-color: #ECFDF5;
+  background-image:
+    radial-gradient(circle at 10% 12%, rgba(20, 184, 166, 0.22), transparent 36%),
+    radial-gradient(circle at 90% 8%, rgba(16, 185, 129, 0.2), transparent 34%),
+    linear-gradient(180deg, #F0FDF9 0%, #DCFCE7 100%);
+}
+
+[data-store-theme="emerald_frost"] header {
+  background-color: rgba(236, 253, 245, 0.95);
+  border-color: #A7F3D0;
+}
+
+[data-store-theme="shiryu_clean"] {
+  background-color: #F4F7FC;
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F1F5FA 100%);
+}
+
+[data-store-theme="shiryu_clean"] header {
+  background-color: rgba(255, 255, 255, 0.97);
+  border-color: #E2E8F0;
+}
+
+/* Make main inner wrapper transparent when a custom full-page background image is set */
+[data-has-custom-bg="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+

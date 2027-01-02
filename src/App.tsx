@@ -98,6 +98,7 @@ import {
   SakuraLogoMark,
   SakuraWordmark,
   TelegramLogoSvg,
+  TenantBrandLockup,
   VerifiedBadge,
 } from './components/BrandLogo';
 import { SafeAvatar } from './components/SafeAvatar';
@@ -118,6 +119,13 @@ import { CouponCenterSection } from './components/CouponCenterSection';
 import { CommunityTrustSection } from './components/CommunityTrustSection';
 import { LivePurchaseTicker } from './components/LivePurchaseTicker';
 import { RichStoreFooter } from './components/RichStoreFooter';
+import { MasterStoreHubView } from './components/MasterStoreHubView';
+import { TenantAdminDrawer } from './components/TenantAdminDrawer';
+import {
+  isTenantOwnerEmail,
+  type TenantStoreConfig,
+} from './utils/tenantStores';
+import { subscribeTenantStoreBySlug } from './utils/tenantStoresRepo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SystemNoticeModal } from './components/SystemNoticeModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -171,7 +179,7 @@ const STORAGE_CASHBACK_CLAIMED_KEY = 'sakura_cashback_claimed_v1';
 const STORAGE_WISHLIST_KEY = 'sakura_wishlist_v1';
 const STORAGE_CLAIMED_COUPONS_KEY = 'sakura_claimed_coupons_v1';
 
-type AppView = 'store' | 'topup' | 'profile' | 'wallet_topup' | 'admin' | 'telegram_market' | 'announcements';
+type AppView = 'store' | 'topup' | 'profile' | 'wallet_topup' | 'admin' | 'telegram_market' | 'announcements' | 'store_hub';
 
 function buildEnBanners(kmBanners: PromoBanner[]): PromoBanner[] {
   return kmBanners.map((b, idx) => {
@@ -700,6 +708,73 @@ export default function App() {
       auth.currentUser?.emailVerified &&
       isAuthorizedAdminEmail(firebaseUser.email),
   );
+
+  // Multi-Store Factory state: active client storefront from ?store=<slug>
+  const [activeStoreSlug, setActiveStoreSlug] = useState<string>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('store')?.trim().toLowerCase() ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const [activeTenantStore, setActiveTenantStore] = useState<TenantStoreConfig | null>(null);
+  const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!activeStoreSlug) {
+      setActiveTenantStore(null);
+      return;
+    }
+    const unsub = subscribeTenantStoreBySlug(activeStoreSlug, (found) => {
+      setActiveTenantStore(found);
+    });
+    return () => unsub();
+  }, [activeStoreSlug]);
+
+  // Allow Super Owner to jump directly to /?hub=1
+  useEffect(() => {
+    if (!isAdmin) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('hub') === '1') {
+        setView('store_hub');
+      }
+    } catch {
+      // ignore
+    }
+  }, [isAdmin]);
+
+  const isTenantOwner = Boolean(
+    activeTenantStore &&
+      firebaseUser &&
+      auth.currentUser?.emailVerified &&
+      isTenantOwnerEmail(activeTenantStore, firebaseUser.email),
+  );
+
+  const openClientStoreSlug = useCallback((slug: string) => {
+    const clean = slug.trim().toLowerCase();
+    setActiveStoreSlug(clean);
+    try {
+      const url = new URL(window.location.href);
+      if (clean) {
+        url.searchParams.set('store', clean);
+        url.searchParams.delete('hub');
+      } else {
+        url.searchParams.delete('store');
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // ignore
+    }
+    setView('store');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    if (activeTenantStore?.name) {
+      document.title = `${activeTenantStore.name} — Top-Up`;
+    }
+  }, [activeTenantStore?.name]);
 
   // Persist locale, local orders, alerts, and telegram demo session
   useEffect(() => {
@@ -1395,17 +1470,26 @@ export default function App() {
   );
 
   const showPinnedTelegramMarketCard = useMemo(() => {
+    if (activeTenantStore && !activeTenantStore.showTgMarket) return false;
     if (wishlistOnly) return false;
     if (mallCategory !== 'all' && mallCategory !== 'pro_apps') return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return /telegram|tg|gift|fragment|star|nft|username/.test(q);
-  }, [wishlistOnly, mallCategory, searchQuery]);
+  }, [activeTenantStore, wishlistOnly, mallCategory, searchQuery]);
 
+  const showAnnouncementsFeature = activeTenantStore ? activeTenantStore.showAnnouncements : true;
+  const showReviewsFeature = activeTenantStore ? activeTenantStore.showReviews : true;
+  const effectiveTelegramUrl =
+    (activeTenantStore?.telegramUrl?.trim() ? activeTenantStore.telegramUrl : siteConfig.telegramUrl);
+  const effectiveTelegramHandle =
+    (activeTenantStore?.telegramHandle?.trim() ? activeTenantStore.telegramHandle : siteConfig.telegramHandle);
 
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
-  const christmasSnowEnabled = siteConfig.christmasSnowEnabled !== false;
+  const christmasSnowEnabled = activeTenantStore
+    ? activeTenantStore.showSnow
+    : siteConfig.christmasSnowEnabled !== false;
 
   const vipStatus = useMemo(() => computeVipStatus(orders), [orders]);
 
@@ -2422,19 +2506,59 @@ export default function App() {
   }
 
   return (
-    <div id="top" className="khqr-page-canvas min-h-screen overflow-x-clip pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:text-zinc-100">
+    <div
+      id="top"
+      data-store-theme={activeTenantStore?.templateId || undefined}
+      data-has-custom-bg={activeTenantStore?.backgroundImageUrl ? 'true' : undefined}
+      style={
+        activeTenantStore
+          ? ({ ['--store-accent' as string]: activeTenantStore.accentColor } as React.CSSProperties)
+          : undefined
+      }
+      className="khqr-page-canvas relative min-h-screen overflow-x-clip pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:text-zinc-100"
+    >
+      {/* Full-page responsive custom background layer for client stores (PC + iOS/Android safe) */}
+      {activeTenantStore?.backgroundImageUrl && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+        >
+          <img
+            src={activeTenantStore.backgroundImageUrl}
+            alt=""
+            className="h-full w-full object-cover object-center"
+          />
+          <div
+            style={{
+              backgroundColor: `rgba(15, 23, 42, ${activeTenantStore.backgroundOverlayOpacity ?? 0.35})`,
+            }}
+            className="absolute inset-0"
+          />
+        </div>
+      )}
       {splashMounted && <DuckSplashLoader visible={splashVisible} isKm={locale === 'km'} />}
       {/* Clean Pure-White / Dark Architectural Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white transition-colors duration-200 sm:bg-white/95 sm:backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0D111A] dark:sm:bg-[#0D111A]/95">
         <div className="mx-auto flex h-[56px] max-w-[1240px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-5 sm:px-6 lg:border-x lg:border-[#E5E7EB] dark:lg:border-[#1E293B]">
-          {/* Zone 1: Animated HD Logo + Wordmark lockup */}
+          {/* Zone 1: Animated HD Logo + Wordmark lockup (switches to client store logo & name on ?store=<slug>) */}
           <button
             type="button"
             onClick={goHome}
-            aria-label="SakuraTopup Home"
+            aria-label={activeTenantStore?.name || 'SakuraTopup Home'}
             className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066FF] sm:gap-2"
           >
-            <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[16.5px] sm:text-[21px]" />
+            {activeTenantStore ? (
+              <TenantBrandLockup
+                name={activeTenantStore.name || activeTenantStore.slug}
+                logoUrl={activeTenantStore.logoUrl}
+                accentColor={activeTenantStore.accentColor}
+                secondaryColor={activeTenantStore.secondaryColor}
+                animation={activeTenantStore.wordmarkAnim}
+                onDark={activeTenantStore.templateId === 'royal_arena'}
+              />
+            ) : (
+              <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[16.5px] sm:text-[21px]" />
+            )}
           </button>
 
           {/* Zone 2: Clean typographic nav links (Desktop) */}
@@ -2471,18 +2595,20 @@ export default function App() {
             >
               {t.nav.catalog}
             </a>
-            <button
-              type="button"
-              data-testid="header-announcements-btn"
-              onClick={() => handleOpenAnnouncements(null)}
-              className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
-                view === 'announcements'
-                  ? 'border-b-2 border-[#0066FF] text-[#0052CC] dark:text-[#60A5FA]'
-                  : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
-              }`}
-            >
-              {locale === 'km' ? 'ផ្សព្វផ្សាយ' : 'News'}
-            </button>
+            {showAnnouncementsFeature && (
+              <button
+                type="button"
+                data-testid="header-announcements-btn"
+                onClick={() => handleOpenAnnouncements(null)}
+                className={`cursor-pointer py-1 text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  view === 'announcements'
+                    ? 'border-b-2 border-[#0066FF] text-[#0052CC] dark:text-[#60A5FA]'
+                    : 'text-[#6B6B6B] hover:text-[#2F2F2F] dark:text-zinc-400 dark:hover:text-white'
+                }`}
+              >
+                {locale === 'km' ? 'ផ្សព្វផ្សាយ' : 'News'}
+              </button>
+            )}
             <a
               href="#support"
               onClick={() => {
@@ -2496,6 +2622,17 @@ export default function App() {
 
           {/* Zone 3: Compact actions (mobile: gift + install + circle profile/login + menu; desktop: language + install + login + menu) */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {/* Client Store Owner Settings button (only visible to assigned owner Gmail or Super Owner on a client store) */}
+            {activeTenantStore && (isTenantOwner || isAdmin) && (
+              <button
+                type="button"
+                data-testid="tenant-owner-manage-btn"
+                onClick={() => setTenantDrawerOpen(true)}
+                className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[#0066FF] px-2.5 text-[11px] font-extrabold text-white shadow-xs transition hover:bg-[#0052CC]"
+              >
+                <span>{locale === 'km' ? 'គ្រប់គ្រងហាង' : 'Manage'}</span>
+              </button>
+            )}
             {/* One-tap direct Install App icon (triggers native browser install prompt immediately) */}
             {!pwaInstall.isInstalled && pwaInstall.isInstallable && (
               <button
@@ -2775,6 +2912,18 @@ export default function App() {
           />
         )}
 
+        {view === 'store_hub' && isAdmin && (
+          <MasterStoreHubView
+            isKm={locale === 'km'}
+            onBack={() => {
+              setView('admin');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenStoreSlug={openClientStoreSlug}
+            onToast={showToast}
+          />
+        )}
+
         {view === 'admin' && isAdmin && firebaseUser && (
           <AdminPanelView
             products={products}
@@ -2791,6 +2940,12 @@ export default function App() {
             onSaveSiteConfig={handleSaveSiteConfig}
             onResetDefaults={handleResetDefaults}
             onOpenAnnouncements={() => handleOpenAnnouncements(null)}
+            onOpenStoreHub={() => {
+              if (isAdmin) {
+                setView('store_hub');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
             onAdminSetOwnWallet={async (amountUsd: number, mode: 'add' | 'set') => {
               const clampedInput = Math.min(10000, Math.max(0, Math.round(amountUsd * 100) / 100));
               const nextBalance =
@@ -3198,19 +3353,21 @@ export default function App() {
             </div>
 
             <div className="khqr-main-rail mx-auto max-w-[1240px] pt-4 pb-6 sm:pt-6 sm:pb-10">
-            <div className="pt-1">
-              <CommunityTrustSection
-                isKm={locale === 'km'}
-                snowEnabled={christmasSnowEnabled}
-                defaultAuthor={activeUser?.displayName ?? ''}
-                productTitles={storefrontProducts.map((p) => p.title)}
-                isGoogleSignedIn={Boolean(activeUser)}
-                isOwner={isAdmin}
-                ownerPhotoUrl={activeUser?.photoUrl ?? ''}
-                onRequestSignIn={() => setAuthModalOpen(true)}
-                onToast={showToast}
-              />
-            </div>
+            {showReviewsFeature && (
+              <div className="pt-1">
+                <CommunityTrustSection
+                  isKm={locale === 'km'}
+                  snowEnabled={christmasSnowEnabled}
+                  defaultAuthor={activeUser?.displayName ?? ''}
+                  productTitles={storefrontProducts.map((p) => p.title)}
+                  isGoogleSignedIn={Boolean(activeUser)}
+                  isOwner={isAdmin}
+                  ownerPhotoUrl={activeUser?.photoUrl ?? ''}
+                  onRequestSignIn={() => setAuthModalOpen(true)}
+                  onToast={showToast}
+                />
+              </div>
+            )}
 
             {/* 3.75 FAQ & Buying Guide Accordion */}
             <FaqGuideSection isKm={locale === 'km'} />
@@ -3331,8 +3488,8 @@ export default function App() {
         safetyText={locale === 'km' ? siteConfig.footerSafetyKm : siteConfig.footerSafetyEn}
         footerNote={locale === 'km' ? siteConfig.footerNoteKm : siteConfig.footerNoteEn}
         hoursText={t.support.hours}
-        telegramHandle={siteConfig.telegramHandle}
-        telegramUrl={siteConfig.telegramUrl}
+        telegramHandle={effectiveTelegramHandle}
+        telegramUrl={effectiveTelegramUrl}
         facebookUrl={siteConfig.facebookUrl}
         bankLogos={siteConfig.bankLogos}
         themeMode={themeMode}
@@ -3464,6 +3621,18 @@ export default function App() {
         onToast={showToast}
       />
 
+      {/* Client Store Owner Settings Drawer */}
+      {activeTenantStore && (isTenantOwner || isAdmin) && (
+        <TenantAdminDrawer
+          key={`${activeTenantStore.slug}-${tenantDrawerOpen ? 'open' : 'closed'}`}
+          open={tenantDrawerOpen}
+          isKm={locale === 'km'}
+          store={activeTenantStore}
+          onClose={() => setTenantDrawerOpen(false)}
+          onToast={showToast}
+        />
+      )}
+
       {/* Right-Side Compact Menu Drawer (both mobile & desktop) */}
       <SideMenuDrawer
         open={menuDrawerOpen}
@@ -3531,7 +3700,7 @@ export default function App() {
         isSignedIn={Boolean(activeUser)}
         isKm={locale === 'km'}
         onHome={goHome}
-        onOpenAnnouncements={() => handleOpenAnnouncements(null)}
+        onOpenAnnouncements={showAnnouncementsFeature ? () => handleOpenAnnouncements(null) : goHome}
         onOpenTracker={() => setTrackerOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenProfileOrLogin={() => {

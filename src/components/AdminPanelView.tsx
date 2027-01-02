@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Store,
   Tag,
   Trash2,
   Truck,
@@ -79,6 +80,7 @@ interface AdminPanelViewProps {
   onSaveSiteConfig: (next: SiteConfig) => Promise<boolean>;
   onResetDefaults: () => Promise<void>;
   onOpenAnnouncements?: () => void;
+  onOpenStoreHub?: () => void;
   onAdminSetOwnWallet?: (amountUsd: number, mode: 'add' | 'set') => Promise<number>;
   onToast?: (message: string) => void;
 }
@@ -268,6 +270,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onSaveSiteConfig,
   onResetDefaults,
   onOpenAnnouncements,
+  onOpenStoreHub,
   onAdminSetOwnWallet,
   onToast,
 }) => {
@@ -923,6 +926,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               >
                 <Megaphone className="h-4 w-4 shrink-0 text-[#0052CC]" />
                 <span>{isKm ? 'ផ្សព្វផ្សាយ' : 'News'}</span>
+              </button>
+            )}
+            {onOpenStoreHub && (
+              <button
+                type="button"
+                data-testid="admin-open-store-hub-btn"
+                onClick={onOpenStoreHub}
+                className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-2xl bg-gradient-to-r from-[#0052CC] to-[#7C3AED] px-4 text-xs font-extrabold whitespace-nowrap text-white shadow-sm transition hover:opacity-95"
+              >
+                <Store className="h-4 w-4 shrink-0" />
+                <span>{isKm ? 'ផ្ទាំងវេបសាយមេ (4)' : 'Store Hub (4)'}</span>
               </button>
             )}
           </div>

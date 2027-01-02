@@ -780,6 +780,57 @@
         }
       },
       "required": ["id", "role", "updatedAt"]
+    },
+    "TenantStore": {
+      "title": "TenantStore",
+      "description": "Multi-store client storefront configuration created in the hidden owner-only Master Store Builder hub",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-z0-9][a-z0-9\\-]{2,39}$" },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-z0-9][a-z0-9\\-]{2,39}$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 140 },
+        "ownerEmail": { "type": "string", "maxLength": 160 },
+        "templateId": { "type": "string", "enum": ["sakura_cute", "royal_arena", "emerald_frost", "shiryu_clean"] },
+        "wordmarkAnim": { "type": "string", "enum": ["white_shimmer", "beam_flash", "neon_pulse", "none"] },
+        "accentColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "secondaryColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "logoUrl": { "type": "string", "maxLength": 320000 },
+        "backgroundImageUrl": { "type": "string", "maxLength": 320000 },
+        "backgroundOverlayOpacity": { "type": "number" },
+        "telegramUrl": { "type": "string", "maxLength": 200 },
+        "telegramHandle": { "type": "string", "maxLength": 64 },
+        "showAnnouncements": { "type": "boolean" },
+        "showTgMarket": { "type": "boolean" },
+        "showReviews": { "type": "boolean" },
+        "showSnow": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "name",
+        "tagline",
+        "ownerEmail",
+        "templateId",
+        "wordmarkAnim",
+        "accentColor",
+        "secondaryColor",
+        "logoUrl",
+        "backgroundImageUrl",
+        "backgroundOverlayOpacity",
+        "telegramUrl",
+        "telegramHandle",
+        "showAnnouncements",
+        "showTgMarket",
+        "showReviews",
+        "showSnow",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -834,6 +885,10 @@
     "/verifiedBadges/{badgeId}": {
       "schema": { "$ref": "#/entities/VerifiedBadge" },
       "description": "Permanent non-PII admin-assigned verified/admin badge markers readable by exact hashed ID only (no listing)"
+    },
+    "/tenantStores/{storeId}": {
+      "schema": { "$ref": "#/entities/TenantStore" },
+      "description": "Client storefronts created by the Super Owner; readable by exact slug, listable only by Super Owner, editable by Super Owner or the assigned verified store owner Gmail"
     }
   }
 }
