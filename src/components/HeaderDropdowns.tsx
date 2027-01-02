@@ -11,6 +11,7 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Sun,
   User,
 } from 'lucide-react';
@@ -129,6 +130,7 @@ interface HeaderAccountDropdownProps {
   onOpenRedeem: () => void;
   onOpenCoins: () => void;
   onOpenAdmin: () => void;
+  onOpenStoreHub?: () => void;
   onSignOut: () => void;
 }
 
@@ -143,6 +145,7 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
   onOpenRedeem,
   onOpenCoins,
   onOpenAdmin,
+  onOpenStoreHub,
   onSignOut,
 }) => {
   const [open, setOpen] = useState(false);
@@ -330,15 +333,28 @@ export const HeaderAccountDropdown: React.FC<HeaderAccountDropdownProps> = ({
             </button>
 
             {isAdmin && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => run(onOpenAdmin)}
-                className="flex min-h-[41px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-bold text-[#B45309] transition-colors hover:bg-[#FFFBEB] dark:text-amber-300 dark:hover:bg-amber-950/35"
-              >
-                <ShieldCheck className="h-4.5 w-4.5 shrink-0" />
-                <span>{isKm ? 'ផ្ទាំងគ្រប់គ្រង Admin' : 'Admin Panel'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => run(onOpenAdmin)}
+                  className="flex min-h-[41px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-bold text-[#B45309] transition-colors hover:bg-[#FFFBEB] dark:text-amber-300 dark:hover:bg-amber-950/35"
+                >
+                  <ShieldCheck className="h-4.5 w-4.5 shrink-0" />
+                  <span>{isKm ? 'ផ្ទាំងគ្រប់គ្រង Admin' : 'Admin Panel'}</span>
+                </button>
+                {onOpenStoreHub && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => run(onOpenStoreHub)}
+                    className="flex min-h-[41px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[13px] font-extrabold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF] dark:text-indigo-300 dark:hover:bg-indigo-950/35"
+                  >
+                    <Store className="h-4.5 w-4.5 shrink-0" />
+                    <span>{isKm ? 'ផ្ទាំងវេបសាយមេ (4)' : 'Master Store Hub (4)'}</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
 

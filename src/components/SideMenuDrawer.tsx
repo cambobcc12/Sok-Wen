@@ -16,6 +16,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Store,
   Sun,
   TrendingUp,
   Wallet,
@@ -57,6 +58,7 @@ interface SideMenuDrawerProps {
   onOpenLogin: () => void;
   onOpenProfile: (tab?: 'overview' | 'deposit') => void;
   onOpenAdmin: () => void;
+  onOpenStoreHub?: () => void;
   onSignOut: () => void;
   onOpenSpin: () => void;
   onOpenTracker: () => void;
@@ -86,6 +88,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   onOpenLogin,
   onOpenProfile,
   onOpenAdmin,
+  onOpenStoreHub,
   onSignOut,
   onOpenSpin,
   onOpenTracker,
@@ -582,14 +585,26 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
             </div>
 
             {isAdmin && (
-              <button
-                type="button"
-                onClick={() => runAction(onOpenAdmin)}
-                className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 text-xs font-extrabold text-white transition-opacity hover:opacity-90"
-              >
-                <ShieldCheck className="h-4 w-4 text-[#60A5FA]" />
-                <span>{isKm ? 'ផ្ទាំងគ្រប់គ្រង Admin' : 'Admin Dashboard'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => runAction(onOpenAdmin)}
+                  className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 text-xs font-extrabold text-white transition-opacity hover:opacity-90"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#60A5FA]" />
+                  <span>{isKm ? 'ផ្ទាំងគ្រប់គ្រង Admin' : 'Admin Dashboard'}</span>
+                </button>
+                {onOpenStoreHub && (
+                  <button
+                    type="button"
+                    onClick={() => runAction(onOpenStoreHub)}
+                    className="flex min-h-[42px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0052CC] to-[#7C3AED] px-4 text-xs font-extrabold text-white shadow-sm transition-opacity hover:opacity-95"
+                  >
+                    <Store className="h-4 w-4" />
+                    <span>{isKm ? 'ផ្ទាំងវេបសាយមេ (4)' : 'Master Store Hub (4)'}</span>
+                  </button>
+                )}
+              </>
             )}
 
             {user && (

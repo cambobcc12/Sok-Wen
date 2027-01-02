@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Store,
   User,
   Wallet,
   X,
@@ -70,6 +71,7 @@ interface ProfilePageViewProps {
   onUpdateProfile?: (displayName: string, photoUrl: string) => Promise<void> | void;
   onSignOut: () => Promise<void> | void;
   onOpenAdmin?: () => void;
+  onOpenStoreHub?: () => void;
   onOpenSpin?: () => void;
   onOpenTracker?: () => void;
   onOpenHistory?: () => void;
@@ -107,6 +109,7 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
   onUpdateProfile,
   onSignOut,
   onOpenAdmin,
+  onOpenStoreHub,
   onOpenSpin,
   onOpenTracker,
   onOpenHistory,
@@ -617,6 +620,17 @@ export const ProfilePageView: React.FC<ProfilePageViewProps> = ({
             >
               <ShieldCheck className="h-4 w-4 shrink-0" />
               <span>{t.profile.adminPanelBtn}</span>
+            </button>
+          )}
+          {isAdmin && onOpenStoreHub && (
+            <button
+              type="button"
+              data-testid="profile-open-store-hub-btn"
+              onClick={onOpenStoreHub}
+              className="col-span-2 inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#0052CC] to-[#7C3AED] px-4 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95 sm:col-span-1 sm:min-h-[44px] sm:px-5 sm:text-sm sm:whitespace-nowrap"
+            >
+              <Store className="h-4 w-4 shrink-0" />
+              <span>{t.admin.title.includes('គ្រប់គ្រង') ? 'ផ្ទាំងវេបសាយមេ (4)' : 'Store Hub (4)'}</span>
             </button>
           )}
         </div>

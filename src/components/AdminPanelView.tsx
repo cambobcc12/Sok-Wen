@@ -941,6 +941,38 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Dedicated prominent Master Store Builder & Custom Domain entry (Super Owner only) */}
+        {onOpenStoreHub && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur-sm">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0052CC] to-[#7C3AED] text-white shadow-sm">
+                <Store className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-black text-[#0F172A] sm:text-base">
+                  {isKm
+                    ? 'ផ្ទាំងវេបសាយមេ — បង្កើតហាងឱ្យភ្ញៀវ & ភ្ជាប់ Domain (4 ប្រភេទ)'
+                    : 'Master Store Builder & Custom Domains (4 Templates)'}
+                </div>
+                <p className="text-[11.5px] font-medium text-[#475569]">
+                  {isKm
+                    ? 'សម្ងាត់ឃើញតែបងម្នាក់ឯង · បង្កើតហាងពណ៌ផ្សេងៗ ដាក់ Gmail ម្ចាស់ហាង និងភ្ជាប់ Domain ផ្ទាល់ខ្លួន'
+                    : 'Super Owner only · Create client stores, assign owner Gmail & connect custom domains'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="admin-store-hub-banner-btn"
+              onClick={onOpenStoreHub}
+              className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-[#0052CC] to-[#7C3AED] px-4 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95"
+            >
+              <Store className="h-4 w-4" />
+              <span>{isKm ? 'បើកផ្ទាំងវេបសាយមេ →' : 'Open Store Hub →'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* TAB 1: PRODUCTS CRUD + PERSISTENT LOCK/HIDE */}

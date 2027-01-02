@@ -2796,6 +2796,12 @@ export default function App() {
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                   }}
+                  onOpenStoreHub={() => {
+                    if (isAdmin) {
+                      setView('store_hub');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
                   onSignOut={() => {
                     void handleSignOut();
                   }}
@@ -2919,6 +2925,12 @@ export default function App() {
             onOpenAdmin={() => {
               if (isAdmin) {
                 setView('admin');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            onOpenStoreHub={() => {
+              if (isAdmin) {
+                setView('store_hub');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
@@ -3687,6 +3699,12 @@ export default function App() {
         onOpenAdmin={() => {
           if (isAdmin) {
             setView('admin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        onOpenStoreHub={() => {
+          if (isAdmin) {
+            setView('store_hub');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }
         }}
