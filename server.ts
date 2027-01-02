@@ -1131,7 +1131,7 @@ function createSignedTelegramSessionToken(username: string): string {
       sub: `tg_${username}`,
       u: username,
       iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
+      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
     }),
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
@@ -1166,7 +1166,7 @@ function isHttpsRequest(req: express.Request): boolean {
 }
 
 function setSessionCookie(req: express.Request, res: express.Response, token: string): void {
-  const maxAgeSec = 60 * 60 * 24 * 7;
+  const maxAgeSec = 60 * 60 * 24 * 30;
   const attrs = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -3642,6 +3642,41 @@ async function startServer() {
     };
   };
 
+  // Live deployed app build version endpoint (never cached) for automatic update popups
+  const SERVER_BOOT_BUILD_ID =
+    process.env.RENDER_GIT_COMMIT?.trim().slice(0, 12) ||
+    process.env.BUILD_ID?.trim().slice(0, 24) ||
+    'dev';
+  app.get('/api/app-version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    try {
+      const versionFile = path.resolve(__dirname, 'dist', 'version.json');
+      if (fs.existsSync(versionFile)) {
+        const parsed = JSON.parse(fs.readFileSync(versionFile, 'utf8')) as {
+          buildId?: string;
+          builtAt?: string;
+        };
+        if (parsed.buildId) {
+          res.json({
+            ok: true,
+            buildId: String(parsed.buildId),
+            builtAt: String(parsed.builtAt ?? ''),
+          });
+          return;
+        }
+      }
+    } catch {
+      // fall through to env fallback
+    }
+    res.json({
+      ok: true,
+      buildId: SERVER_BOOT_BUILD_ID,
+      builtAt: '',
+    });
+  });
+
   // Silent session probe on page load (returns 200 with authenticated: false for guests so console stays clean)
   app.get('/api/auth/session', (req, res) => {
     const authCheck = verifyTelegramSessionToken(req);
@@ -3654,6 +3689,8 @@ async function startServer() {
       res.json({ ok: true, authenticated: false });
       return;
     }
+    // Sliding renewal: refresh 30-day HttpOnly cookie on every valid visit so active users stay signed in
+    setSessionCookie(req, res, createSignedTelegramSessionToken(account.username));
     res.json({
       ok: true,
       authenticated: true,

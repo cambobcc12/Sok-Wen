@@ -1,5 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  setPersistence,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -8,6 +13,11 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// Guarantee login sessions survive tab closes, mobile sleep, and installed PWA restarts
+void setPersistence(auth, browserLocalPersistence).catch(() => {
+  // Ignore on restricted storage environments (falls back to default persistence)
+});
 
 export enum OperationType {
   CREATE = 'create',
@@ -71,4 +81,9 @@ export async function testConnection(): Promise<void> {
   }
 }
 
-void testConnection();
+// Defer connectivity probe so it never competes with initial catalog/account hydration
+if (typeof window !== 'undefined') {
+  window.setTimeout(() => {
+    void testConnection();
+  }, 4000);
+}

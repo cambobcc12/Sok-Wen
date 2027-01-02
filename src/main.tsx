@@ -1,9 +1,24 @@
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { initPWAInstallListener } from './hooks/usePWAInstall';
-import { markAppUpdateAvailable, registerAppUpdateController } from './hooks/useAppUpdate';
+import {
+  checkForNewBuild,
+  markAppUpdateAvailable,
+  registerAppUpdateController,
+} from './hooks/useAppUpdate';
 import App from './App.tsx';
 import './index.css';
+
+// Clean up transient update reload query param without triggering navigation
+try {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('appv')) {
+    url.searchParams.delete('appv');
+    window.history.replaceState({}, '', url.toString());
+  }
+} catch {
+  // ignore
+}
 
 initPWAInstallListener();
 
@@ -14,12 +29,21 @@ const updateSW = registerSW({
   },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return;
-    // Check for a fresh app build whenever the user returns to the app/tab
+    const triggerCheck = () => {
+      void registration.update().catch(() => {});
+      void checkForNewBuild(false);
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        void registration.update().catch(() => {});
+        triggerCheck();
       }
     });
+    window.addEventListener('focus', triggerCheck);
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        triggerCheck();
+      }
+    }, 120_000);
   },
 });
 

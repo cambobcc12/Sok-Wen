@@ -160,6 +160,7 @@ const STORAGE_THEME_KEY = 'sakura_theme_mode_v1';
 const STORAGE_ORDERS_KEY = 'sakura_topup_orders_v1';
 
 const STORAGE_NOTIFY_KEY = 'sakura_topup_restock_alerts_v1';
+const STORAGE_FB_USER_KEY = 'sakura_topup_fb_user_v1';
 const STORAGE_TG_USER_KEY = 'sakura_topup_tg_user_v1';
 const STORAGE_TG_TX_KEY = 'sakura_topup_tg_tx_v1';
 const STORAGE_PRODUCTS_KEY = 'sakura_topup_products_v4';
@@ -618,7 +619,9 @@ export default function App() {
     safeReadJson<string[]>(STORAGE_CASHBACK_CLAIMED_KEY, []),
   );
 
-  const [firebaseUser, setFirebaseUser] = useState<UserProfileData | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<UserProfileData | null>(() =>
+    safeReadJson<UserProfileData | null>(STORAGE_FB_USER_KEY, null),
+  );
   const [telegramUser, setTelegramUser] = useState<UserProfileData | null>(() =>
     safeReadJson<UserProfileData | null>(STORAGE_TG_USER_KEY, null),
   );
@@ -657,8 +660,9 @@ export default function App() {
       const deletedSet = new Set(safeReadJson<string[]>(STORAGE_DELETED_IDS_KEY, []));
       return cached.filter((item) => !item.deleted && !deletedSet.has(item.id));
     }
-    // Wait for Firestore behind the splash loader instead of flashing old default items
-    return [];
+    // Render bundled catalog immediately on first visit instead of flashing 0 items, then sync live Firestore prices
+    const deletedSet = new Set(safeReadJson<string[]>(STORAGE_DELETED_IDS_KEY, []));
+    return CATALOG_PRODUCTS.filter((item) => !deletedSet.has(item.id));
   });
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
     const cached = safeReadJson<SiteConfig>(STORAGE_SITE_CONFIG_KEY, DEFAULT_SITE_CONFIG);
@@ -745,6 +749,18 @@ export default function App() {
       // ignore
     }
   }, [restockAlerts]);
+
+  useEffect(() => {
+    try {
+      if (firebaseUser) {
+        window.localStorage.setItem(STORAGE_FB_USER_KEY, JSON.stringify(firebaseUser));
+      } else {
+        window.localStorage.removeItem(STORAGE_FB_USER_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [firebaseUser]);
 
   useEffect(() => {
     try {
@@ -1067,6 +1083,22 @@ export default function App() {
       const userPath = `users/${fbUser.uid}`;
       const ordersPath = `users/${fbUser.uid}/orders`;
       const txPath = `users/${fbUser.uid}/walletTransactions`;
+
+      // Paint signed-in account IMMEDIATELY without waiting on Firestore round-trip
+      const cachedSameUser = (() => {
+        const c = safeReadJson<UserProfileData | null>(STORAGE_FB_USER_KEY, null);
+        return c && c.uid === fbUser.uid ? c : null;
+      })();
+      setFirebaseUser(
+        cachedSameUser ?? {
+          uid: fbUser.uid,
+          displayName: (fbUser.displayName ?? 'Sakura Member').slice(0, 100),
+          email: (fbUser.email ?? '').slice(0, 200),
+          photoUrl: (fbUser.photoURL ?? '').slice(0, 500),
+          provider: 'google',
+          walletBalanceUsd: 0,
+        },
+      );
 
       try {
         const userRef = doc(db, 'users', fbUser.uid);
@@ -1556,10 +1588,17 @@ export default function App() {
       await firebaseSignOut(auth);
     }
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setFirebaseUser(null);
     setTelegramUser(null);
     setTelegramSessionToken(null);
     setMemberCookieReady(false);
     setServerBadgeOverlay(null);
+    try {
+      window.localStorage.removeItem(STORAGE_FB_USER_KEY);
+      window.localStorage.removeItem(STORAGE_TG_USER_KEY);
+    } catch {
+      // ignore
+    }
     setLocalOrders([]);
     setLocalTx([]);
     setView('store');
@@ -3351,25 +3390,26 @@ export default function App() {
         const swFallbackNotice: SystemNotice = {
           ...DEFAULT_SYSTEM_NOTICE,
           enabled: true,
-          revision: 'sw_update',
+          revision: appUpdate.latestBuildId || 'sw_update',
           type: 'update',
           titleKm: 'មានកំណែអាប់ដេត App ថ្មី!',
           titleEn: 'New App Update Available!',
           messageKm:
-            'យើងបានអាប់ដេតប្រព័ន្ធរួចរាល់ហើយ។ ចុចប៊ូតុងខាងក្រោមដើម្បីដំឡើងកំណែថ្មីភ្លាមៗ!',
+            'វេបសាយទើបតែបានអាប់ដេតកំណែថ្មីរួចរាល់ដោយស្វ័យប្រវត្តិ។ ចុចប៊ូតុងខាងក្រោមដើម្បីដំឡើងកំណែថ្មីភ្លាមៗ (គណនីរបស់អ្នកមិនបាត់ទេ)!',
           messageEn:
-            'A newer version of Sakura TopUp is ready. Tap below to update right now!',
+            'A new version of Sakura TopUp is live! Tap below to update right away (your account stays signed in).',
           showChannelBtn: false,
           showAdminBtn: false,
           showUpdateBtn: true,
-          appVersion: cloudNotice?.appVersion || 'New',
+          appVersion: appUpdate.latestBuildId ? appUpdate.latestBuildId.slice(0, 8) : (cloudNotice?.appVersion || 'New'),
         };
 
-        const activeNotice = showCloudNotice
-          ? cloudNotice!
-          : appUpdate.needRefresh && !dismissedSwUpdate && view !== 'admin'
+        const activeNotice =
+          appUpdate.needRefresh && !dismissedSwUpdate && view !== 'admin'
             ? swFallbackNotice
-            : null;
+            : showCloudNotice
+              ? cloudNotice!
+              : null;
 
         if (!activeNotice) return null;
 
