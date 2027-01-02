@@ -653,6 +653,16 @@ async function verifyViaCekIdFallback(
         messageEn: `Live player nickname verified from ${label}.`,
       };
     }
+    const rawMsg = typeof data.message === 'string' ? data.message.trim() : '';
+    if (/role_null|not\s*found|invalid\s*id|invalid\s*user|no\s*user/i.test(rawMsg)) {
+      return {
+        ok: false,
+        live: false,
+        source: `${label} Live`,
+        messageKm: `រកមិនឃើញគណនី ${label} សម្រាប់ ID ${playerId}${serverId ? ` (${serverId})` : ''} ទេ។ សូមពិនិត្យលេខ ID ឡើងវិញ។`,
+        messageEn: `${label} account not found for ID ${playerId}${serverId ? ` (${serverId})` : ''}. Please double-check.`,
+      };
+    }
     return null;
   } catch {
     return null;
@@ -665,19 +675,23 @@ async function verifyViaRapidApiOrHonestNotice(
   playerId: string,
   serverId: string,
 ): Promise<VerifyResponse> {
-  // 1. Try free public api.isan.eu.org endpoint first for MLBB, Free Fire & Valorant
-  if (gameKey === 'mobile-legends' || gameKey === 'free-fire' || gameKey === 'valorant') {
-    const route =
-      gameKey === 'mobile-legends' ? 'ml' : gameKey === 'free-fire' ? 'ff' : 'valo';
+  // 1. Try live api-cek-id-game first for MLBB & Free Fire (more reliable than api.isan.eu.org which can return 1101)
+  if (gameKey === 'mobile-legends' || gameKey === 'free-fire') {
+    const cekResult = await verifyViaCekIdFallback(gameKey, label, playerId, serverId);
+    if (cekResult && cekResult.ok) return cekResult;
+
+    const route = gameKey === 'mobile-legends' ? 'ml' : 'ff';
     const isanResult = await verifyViaIsanApi(route, label, playerId, serverId);
     if (isanResult && isanResult.ok) return isanResult;
 
-    // 1b. Secondary free fallback for MLBB / Free Fire when api.isan.eu.org returns 1101 or no name
-    if (gameKey === 'mobile-legends' || gameKey === 'free-fire') {
-      const cekResult = await verifyViaCekIdFallback(gameKey, label, playerId, serverId);
-      if (cekResult && cekResult.ok) return cekResult;
+    const apiKeyPresent = Boolean(process.env.RAPIDAPI_GAME_CHECK_KEY?.trim());
+    if (!apiKeyPresent) {
+      if (cekResult) return cekResult;
+      if (isanResult) return isanResult;
     }
-
+  } else if (gameKey === 'valorant') {
+    const isanResult = await verifyViaIsanApi('valo', label, playerId, serverId);
+    if (isanResult && isanResult.ok) return isanResult;
     const apiKeyPresent = Boolean(process.env.RAPIDAPI_GAME_CHECK_KEY?.trim());
     if (isanResult && !apiKeyPresent) return isanResult;
   }
@@ -1670,10 +1684,10 @@ function buildOrderTelegramMessage(order: StoredOrderStatus): {
 
   const statusHeader =
     order.status === 'completed'
-      ? '✅ <b>User ម្នាក់នេះអ្នកបានទិញឱ្យរួចហើយ (រួចរាល់)</b>'
+      ? '✅ <b>ការបញ្ជាទិញត្រូវបានជោគជ័យ</b>'
       : order.status === 'checking'
         ? '⏳ <b>ស្ថានភាព៖ ទំនិញរបស់អ្នកកំពុងទិញ / ត្រួតពិនិត្យ</b>'
-        : '✅ <b>ការបញ្ជាទិញបានជោគជ័យ</b>';
+        : '✅ <b>ការបញ្ជាទិញត្រូវបានជោគជ័យ</b>';
 
   const lines = [
     statusHeader,
@@ -1699,7 +1713,7 @@ function buildOrderTelegramMessage(order: StoredOrderStatus): {
   );
 
   if (order.status === 'completed') {
-    lines.push('🎉 បានបញ្ចប់ការទិញឱ្យភ្ញៀវរួចរាល់ — កុំឱ្យច្រឡំជាមួយភ្ញៀវផ្សេង!');
+    lines.push('🎉 ការបញ្ជាទិញត្រូវបានជោគជ័យ — បានបញ្ចប់ការទិញឱ្យភ្ញៀវរួចរាល់!');
     return { text: lines.join('\n') };
   }
 
@@ -2519,13 +2533,22 @@ async function startServer() {
         return;
       }
 
+      const lookupHaystack = `${productId} ${artworkVariant} ${productTitle}`;
+      const isMlbbLookup =
+        productId === 'mlbb' ||
+        productId === 'starlight-pass' ||
+        artworkVariant === 'starlight' ||
+        /(mlbb|mobile[\s_-]*legends?|starlight)/i.test(lookupHaystack);
+      const isFreeFireLookup =
+        productId === 'free-fire' ||
+        /(free[\s_-]*fire|\bff\b)/i.test(lookupHaystack);
+
       if (
         productId.includes('telegram') ||
         /t\.me\//i.test(playerId) ||
         (playerId.startsWith('@') &&
-          productId !== 'mlbb' &&
-          productId !== 'starlight-pass' &&
-          productId !== 'free-fire' &&
+          !isMlbbLookup &&
+          !isFreeFireLookup &&
           productId !== 'valorant' &&
           productId !== 'pubg')
       ) {
@@ -2534,7 +2557,7 @@ async function startServer() {
         return;
       }
 
-      if (productId === 'mlbb' || productId === 'starlight-pass') {
+      if (isMlbbLookup) {
         if (!/^[0-9]{5,15}$/.test(playerId) || !/^[0-9]{3,6}$/.test(serverId)) {
           res.json({
             ok: false,
@@ -2551,7 +2574,7 @@ async function startServer() {
         return;
       }
 
-      if (productId === 'free-fire') {
+      if (isFreeFireLookup) {
         if (!/^[0-9]{6,14}$/.test(playerId)) {
           res.json({
             ok: false,
@@ -3070,7 +3093,7 @@ async function startServer() {
         points: Math.floor(Math.max(0, entry.totalUsd) * 10),
       }))
       .sort((a, b) => b.points - a.points || b.totalUsd - a.totalUsd || b.orderCount - a.orderCount)
-      .slice(0, 10)
+      .slice(0, 100)
       .map((entry, idx) => ({ rank: idx + 1, ...entry }));
 
     res.json({
@@ -4910,7 +4933,7 @@ async function startServer() {
     }
     try {
       const text =
-        '✅ <b>ការបញ្ជាទិញបានជោគជ័យ (សារសាកល្បង)</b>\n━━━━━━━━━━━━━━━━━━━━\nSakura TopUp Telegram Bot បានភ្ជាប់ជោគជ័យ!\nពេលមានភ្ញៀវបញ្ជាទិញ ប្រព័ន្ធនឹងផ្ញើឈ្មោះភ្ញៀវ, Username, Telegram និងប៊ូតុងទាំង ២ មក Admin / Group ទាំងអស់ភ្លាមៗ។';
+        '✅ <b>ការបញ្ជាទិញត្រូវបានជោគជ័យ (សារសាកល្បង)</b>\n━━━━━━━━━━━━━━━━━━━━\nSakura TopUp Telegram Bot បានភ្ជាប់ជោគជ័យ!\nពេលមានភ្ញៀវបញ្ជាទិញ ប្រព័ន្ធនឹងផ្ញើឈ្មោះភ្ញៀវ, Username, Telegram និងប៊ូតុងទាំង ២ មក Admin / Group ទាំងអស់ភ្លាមៗ។';
       const settled = await Promise.allSettled(
         chatIds.map((cid) =>
           telegramApiCall(token, 'sendMessage', {
@@ -4923,21 +4946,27 @@ async function startServer() {
       let sent = 0;
       let failed = 0;
       let firstError: string | undefined;
-      for (const item of settled) {
+      const results: Array<{ index: number; ok: boolean; error?: string }> = [];
+      settled.forEach((item, idx) => {
         if (item.status === 'fulfilled' && item.value.ok) {
           sent += 1;
+          results.push({ index: idx + 1, ok: true });
         } else {
           failed += 1;
-          if (item.status === 'fulfilled' && item.value.description && !firstError) {
-            firstError = item.value.description;
-          }
+          const desc =
+            item.status === 'fulfilled'
+              ? (item.value.description ?? 'Telegram API error')
+              : 'Network error';
+          if (!firstError) firstError = desc;
+          results.push({ index: idx + 1, ok: false, error: desc });
         }
-      }
+      });
       res.json({
         ok: sent > 0,
         sent,
         failed,
         total: chatIds.length,
+        results,
         error: sent > 0 ? undefined : (firstError ?? 'Telegram API error'),
       });
     } catch {

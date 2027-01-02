@@ -496,23 +496,41 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         sent?: number;
         failed?: number;
         total?: number;
+        results?: Array<{ index: number; ok: boolean; error?: string }>;
         error?: string;
       };
+      const failedItems = Array.isArray(data.results)
+        ? data.results.filter((r) => !r.ok)
+        : [];
+      const failedSummary =
+        failedItems.length > 0
+          ? failedItems
+              .map((r) => `#${r.index}: ${r.error || 'failed'}`)
+              .join(' | ')
+          : '';
       if (data.ok) {
         const sentLabel =
           typeof data.sent === 'number' && typeof data.total === 'number'
             ? ` (${data.sent}/${data.total})`
             : '';
+        const partialHint =
+          failedItems.length > 0
+            ? isKm
+              ? ` — មិនបានផ្ញើ ${failedSummary} (សូមឱ្យម្ចាស់ Bot នោះចុច START លើ Bot និងពិនិត្យ TELEGRAM_ADMIN_CHAT_ID លើ Render)`
+              : ` — Failed: ${failedSummary} (Ask that admin to press START on the bot & verify TELEGRAM_ADMIN_CHAT_ID on Render)`
+            : '';
         setTgMessage({
-          ok: true,
+          ok: failedItems.length === 0,
           text: isKm
-            ? `បានផ្ញើសារសាកល្បងទៅ Telegram ជោគជ័យ${sentLabel}! សូមពិនិត្យ Admin / Group របស់អ្នក។`
-            : `Test message sent${sentLabel}! Check your Telegram admin chats & group.`,
+            ? `បានផ្ញើសារសាកល្បងទៅ Telegram ជោគជ័យ${sentLabel}! សូមពិនិត្យ Admin / Group របស់អ្នក។${partialHint}`
+            : `Test message sent${sentLabel}! Check your Telegram admin chats & group.${partialHint}`,
         });
       } else {
         setTgMessage({
           ok: false,
-          text: data.error ?? 'Failed to send test message.',
+          text: failedSummary
+            ? `${data.error ?? 'Failed to send test message.'} (${failedSummary})`
+            : (data.error ?? 'Failed to send test message.'),
         });
       }
     } catch {
@@ -2270,8 +2288,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>
                               {isKm
-                                ? 'User ម្នាក់នេះអ្នកបានទិញឱ្យរួចហើយ'
-                                : 'Already fulfilled for this user'}
+                                ? 'ការបញ្ជាទិញត្រូវបានជោគជ័យ'
+                                : 'Order completed successfully'}
                             </span>
                           </span>
                         )}

@@ -227,7 +227,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
     [reviews, showAllReviews],
   );
   const leaderboard = useMemo(
-    () => aggregateTopBuyers(firestorePurchases, serverLeaderboard, 10),
+    () => aggregateTopBuyers(firestorePurchases, serverLeaderboard, 100),
     [firestorePurchases, serverLeaderboard],
   );
 
@@ -640,10 +640,15 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                 <Trophy className="h-3.5 w-3.5 text-amber-500" />
                 <span>
                   {isKm
-                    ? 'រាល់ការទិញ $1 = 10 ពិន្ទុ · រក្សាទុកអចិន្ត្រៃយ៍លើ Cloud (លាក់ឈ្មោះឯកជន)'
-                    : 'Every $1 spent = 10 pts · Saved permanently on Cloud (privacy masked)'}
+                    ? 'រាល់ការទិញ $1 = 10 ពិន្ទុ · បង្ហាញអ្នកទិញទាំងអស់តាមលេខរៀង (លាក់ឈ្មោះឯកជន)'
+                    : 'Every $1 spent = 10 pts · All buyers ranked in order (privacy masked)'}
                 </span>
               </span>
+              {leaderboard.length > 0 && (
+                <span className="font-mono text-[11px] font-bold text-[#0052CC] dark:text-[#60A5FA]">
+                  {isKm ? `សរុប ${leaderboard.length} នាក់` : `${leaderboard.length} buyers`}
+                </span>
+              )}
             </div>
 
             {leaderboard.length === 0 ? (
@@ -653,7 +658,7 @@ export const CommunityTrustSection: React.FC<CommunityTrustSectionProps> = ({
                   : 'No leaderboard orders yet — real purchases will automatically appear here with points and rankings.'}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="grid max-h-[540px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
                 {leaderboard.map((row) => {
                   const badgeClass =
                     row.rank === 1

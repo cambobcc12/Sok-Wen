@@ -288,7 +288,7 @@ export function aggregateTopBuyers(
     totalUsd: number;
     points?: number;
   }> = [],
-  limitRows = 10,
+  limitRows = 100,
 ): LeaderboardRow[] {
   const buckets = new Map<
     string,

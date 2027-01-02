@@ -372,14 +372,29 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       Boolean(product.demoDeliveryEmail?.trim() || product.demoDeliveryPassword?.trim()) ||
       proAppNameHint.test(`${product.id} ${product.title} ${product.publisher}`));
   const isRoblox = !isBoost && !isTelegramProduct && isRobloxProduct(product);
+  const gameLookupHint = `${product.id} ${product.artworkVariant ?? ''} ${product.title}`;
+  const isMlbbProduct =
+    !isBoost &&
+    !isTelegramProduct &&
+    !isProApp &&
+    (product.id === 'mlbb' ||
+      product.id === 'starlight-pass' ||
+      product.artworkVariant === 'starlight' ||
+      /(mlbb|mobile[\s_-]*legends?|starlight)/i.test(gameLookupHint));
+  const isFreeFireProduct =
+    !isBoost &&
+    !isTelegramProduct &&
+    !isProApp &&
+    (product.id === 'free-fire' ||
+      /(free[\s_-]*fire|\bff\b)/i.test(gameLookupHint));
+  const effectiveNeedsServerId = Boolean(product.needsServerId || isMlbbProduct);
   const supportsNameVerify =
     isTelegramProduct ||
     isBoost ||
     isRoblox ||
+    isMlbbProduct ||
+    isFreeFireProduct ||
     product.id === 'genshin' ||
-    product.id === 'mlbb' ||
-    product.id === 'starlight-pass' ||
-    product.id === 'free-fire' ||
     product.id === 'valorant';
   const showVerifyButton =
     supportsNameVerify && (!isBoost || boostPlatform === 'telegram' || boostPlatform === 'tiktok');
@@ -634,7 +649,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       ready = /^[a-zA-Z0-9_]{3,20}$/.test(idVal.replace(/^@+/, ''));
     } else if (isTelegramProduct) {
       ready = idVal.replace(/^@+/, '').length >= 4 || /t\.me\//i.test(idVal);
-    } else if (product.needsServerId) {
+    } else if (effectiveNeedsServerId) {
       ready = /^[0-9]{5,15}$/.test(idVal) && /^[0-9]{3,6}$/.test(srvVal);
     } else {
       ready = /^[0-9]{6,14}$/.test(idVal);
@@ -656,7 +671,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     playerId,
     serverId,
     product.id,
-    product.needsServerId,
+    effectiveNeedsServerId,
     handleVerifyAccount,
   ]);
 
@@ -801,7 +816,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     const validation = validateTopUpForm({
       playerId,
       serverId,
-      needsServerId: product.needsServerId,
+      needsServerId: effectiveNeedsServerId,
     });
     setFormErrors({
       playerIdError: validation.playerIdError,
@@ -858,7 +873,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
         productTitle: product.title,
         packageLabel: selectedPackage.label,
         playerId: resolvedPlayerId,
-        serverId: supportsNameVerify && product.needsServerId ? serverId.trim() : undefined,
+        serverId: supportsNameVerify && effectiveNeedsServerId ? serverId.trim() : undefined,
         telegramUsername: resolvedContact,
         verifiedName: supportsNameVerify && verifyResult?.ok ? verifyResult.label : undefined,
         buyerName: user?.displayName ?? (isKm ? 'ភ្ញៀវទូទៅ (Guest)' : 'Guest Customer'),
@@ -918,7 +933,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
       productTitle: product.title,
       packageLabel: selectedPackage.label,
       playerId: supportsNameVerify ? playerId.trim() : resolvedContact,
-      serverId: supportsNameVerify && product.needsServerId ? serverId.trim() : undefined,
+      serverId: supportsNameVerify && effectiveNeedsServerId ? serverId.trim() : undefined,
       telegramUsername: resolvedContact,
       verifiedName: supportsNameVerify && verifyResult?.ok ? verifyResult.label : undefined,
       buyerName: user?.displayName ?? (isKm ? 'ភ្ញៀវទូទៅ (Guest)' : 'Guest Customer'),
@@ -930,7 +945,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
     pendingOrderId,
     pricing.totalUsd,
     product.title,
-    product.needsServerId,
+    effectiveNeedsServerId,
     selectedPackage.label,
     playerId,
     serverId,
@@ -1361,8 +1376,8 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
 
                 {supportsNameVerify && (
                   <>
-                    <div className={product.needsServerId ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'}>
-                      <div className={product.needsServerId ? 'sm:col-span-2' : ''}>
+                    <div className={effectiveNeedsServerId ? 'grid gap-3 sm:grid-cols-3' : 'grid gap-3'}>
+                      <div className={effectiveNeedsServerId ? 'sm:col-span-2' : ''}>
                         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                           <label
                             htmlFor="player-id-input"
@@ -1512,7 +1527,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                         )}
                       </div>
 
-                      {product.needsServerId && (
+                      {effectiveNeedsServerId && (
                         <div>
                           <label
                             htmlFor="server-id-input"
@@ -2007,7 +2022,7 @@ export const TopUpPageView: React.FC<TopUpPageViewProps> = ({
                   <span className="shrink-0 dark:text-zinc-400">{t.topup.accountLabel}</span>
                   <span className="truncate font-mono font-semibold text-[#0F172A] dark:text-zinc-100">
                     {playerId.trim()}
-                    {product.needsServerId && serverId.trim() ? ` (${serverId.trim()})` : ''}
+                    {effectiveNeedsServerId && serverId.trim() ? ` (${serverId.trim()})` : ''}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2 py-1">
