@@ -3,10 +3,15 @@ import test from 'node:test';
 import {
   STORE_TEMPLATES,
   createDraftTenantStore,
+  domainToDocId,
+  getCandidateLookupDomains,
   getStoreShareUrl,
+  isPlatformDefaultHost,
   isTenantOwnerEmail,
+  isValidCustomDomain,
   isValidOwnerEmail,
   isValidStoreSlug,
+  normalizeCustomDomain,
   normalizeStoreSlug,
   sanitizeStoreImageUrl,
   sanitizeTelegramUrl,
@@ -50,4 +55,26 @@ test('sanitizes image and Telegram URLs safely', () => {
     getStoreShareUrl('lin-store', 'https://sakuratopup.onrender.com/'),
     'https://sakuratopup.onrender.com/?store=lin-store',
   );
+  assert.equal(
+    getStoreShareUrl('lin-store', 'https://sakuratopup.onrender.com/', 'https://LinStore.com/shop'),
+    'https://linstore.com',
+  );
+});
+
+test('normalizes, validates, and guards custom client domains', () => {
+  assert.equal(normalizeCustomDomain(' https://WWW.LinStore.com/path?a=1 '), 'www.linstore.com');
+  assert.equal(isValidCustomDomain(''), true);
+  assert.equal(isValidCustomDomain('linstore.com'), true);
+  assert.equal(isValidCustomDomain('shop.linstore.kh'), true);
+  assert.equal(isValidCustomDomain('localhost'), false);
+  assert.equal(isValidCustomDomain('127.0.0.1'), false);
+  assert.equal(isValidCustomDomain('sakuratopup.onrender.com'), false);
+  assert.equal(isValidCustomDomain('evil.run.app'), false);
+  assert.equal(isValidCustomDomain('not_a_domain.com'), false);
+  assert.equal(domainToDocId('www.linstore.com'), 'www__linstore__com');
+  assert.equal(isPlatformDefaultHost('sakuratopup.onrender.com'), true);
+  assert.equal(isPlatformDefaultHost('linstore.com'), false);
+  assert.deepEqual(getCandidateLookupDomains('www.linstore.com'), ['www.linstore.com', 'linstore.com']);
+  assert.deepEqual(getCandidateLookupDomains('linstore.com'), ['linstore.com']);
+  assert.deepEqual(getCandidateLookupDomains('sakuratopup.onrender.com'), []);
 });

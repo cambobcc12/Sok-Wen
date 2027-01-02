@@ -1004,6 +1004,23 @@ service cloud.firestore {
         );
     }
 
+    // Helper: safe optional custom domain hostname (empty or lowercase valid hostname, no scheme/path/port)
+    function isValidCustomDomain(d) {
+      return d is string
+        && d.size() <= 120
+        && (
+          d == ''
+          || d.matches('^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$')
+        );
+    }
+
+    function isValidDomainDocId(domainId) {
+      return domainId is string
+        && domainId.size() >= 4
+        && domainId.size() <= 160
+        && domainId.matches('^[a-z0-9-]+(__[a-z0-9-]+)+$');
+    }
+
     // Validation blueprint: TenantStore (multi-store client storefronts)
     function isValidTenantStore(data, storeId) {
       return data.keys().hasAll([
@@ -1032,6 +1049,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id',
           'slug',
+          'customDomain',
           'name',
           'tagline',
           'ownerEmail',
@@ -1057,6 +1075,7 @@ service cloud.firestore {
         && data.id.matches('^[a-z0-9][a-z0-9-]{2,39}$')
         && data.slug is string
         && data.slug == storeId
+        && (!('customDomain' in data) || isValidCustomDomain(data.customDomain))
         && data.name is string
         && data.name.size() <= 80
         && data.tagline is string
@@ -1093,6 +1112,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidTenantDomain(data, domainId) {
+      return data.keys().hasAll(['id', 'domain', 'slug', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'domain', 'slug', 'updatedAt'])
+        && isValidDomainDocId(domainId)
+        && data.id is string
+        && data.id == domainId
+        && data.domain is string
+        && data.domain.size() >= 4
+        && data.domain.size() <= 120
+        && data.domain.matches('^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$')
+        && data.slug is string
+        && data.slug.matches('^[a-z0-9][a-z0-9-]{2,39}$')
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function isTenantStoreOwner(data) {
       return isSignedIn()
         && request.auth.token.email_verified == true
@@ -1101,7 +1136,7 @@ service cloud.firestore {
     }
 
     // Client storefronts created by Super Owner via hidden Master Store Builder Hub.
-    // Exact slug get for visitors; list/create/delete strictly Super Owner; assigned owner Gmail can customize branding & toggles.
+    // Exact slug get for visitors; list/create/delete/customDomain strictly Super Owner; assigned owner Gmail can customize branding & toggles.
     match /tenantStores/{storeId} {
       allow get: if isValidId(storeId) && storeId.matches('^[a-z0-9][a-z0-9-]{2,39}$');
       allow list: if isAdmin();
@@ -1143,6 +1178,22 @@ service cloud.firestore {
           )
         );
       allow delete: if isAdmin() && isValidId(storeId);
+    }
+
+    // Public non-PII exact hostname -> store slug mapping for custom client domains.
+    // Writable strictly by Super Owner so client owners cannot hijack another store's domain.
+    match /tenantDomains/{domainId} {
+      allow get: if isValidDomainDocId(domainId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidDomainDocId(domainId)
+        && isValidTenantDomain(incoming(), domainId)
+        && existsAfter(/databases/$(database)/documents/tenantStores/$(incoming().slug));
+      allow update: if isAdmin()
+        && isValidDomainDocId(domainId)
+        && isValidTenantDomain(incoming(), domainId)
+        && existsAfter(/databases/$(database)/documents/tenantStores/$(incoming().slug));
+      allow delete: if isAdmin() && isValidDomainDocId(domainId);
     }
   }
 }

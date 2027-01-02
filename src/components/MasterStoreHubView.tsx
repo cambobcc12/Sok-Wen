@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Globe,
   ImagePlus,
   LayoutGrid,
   PauseCircle,
@@ -25,8 +26,10 @@ import {
   createDraftTenantStore,
   getStoreShareUrl,
   getStoreTemplate,
+  isValidCustomDomain,
   isValidOwnerEmail,
   isValidStoreSlug,
+  normalizeCustomDomain,
   normalizeStoreSlug,
   type StoreTemplateId,
   type TenantStoreConfig,
@@ -122,6 +125,7 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingIsCreate, setEditingIsCreate] = useState(true);
   const [draft, setDraft] = useState<TenantStoreConfig>(() => createDraftTenantStore('sakura_cute'));
+  const [editingPreviousDomain, setEditingPreviousDomain] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<'logo' | 'bg' | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -143,12 +147,14 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
 
   const openCreateFromTemplate = (templateId: StoreTemplateId) => {
     setDraft(createDraftTenantStore(templateId));
+    setEditingPreviousDomain('');
     setEditingIsCreate(true);
     setEditorOpen(true);
   };
 
   const openEditStore = (store: TenantStoreConfig) => {
-    setDraft({ ...store });
+    setDraft({ ...store, customDomain: store.customDomain ?? '' });
+    setEditingPreviousDomain(normalizeCustomDomain(store.customDomain));
     setEditingIsCreate(false);
     setEditorOpen(true);
   };
@@ -217,9 +223,33 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
       );
       return;
     }
+    const cleanDomain = normalizeCustomDomain(draft.customDomain);
+    if (!isValidCustomDomain(cleanDomain)) {
+      onToast(
+        isKm
+          ? 'Domain មិនត្រឹមត្រូវទេ — សូមវាយឧទាហរណ៍ linstore.com ឬ shop.client.kh (កុំដាក់ https:// ឬ /)'
+          : 'Invalid custom domain. Example: linstore.com or shop.client.kh',
+      );
+      return;
+    }
+    if (
+      cleanDomain &&
+      stores.some((s) => s.slug !== cleanSlug && normalizeCustomDomain(s.customDomain) === cleanDomain)
+    ) {
+      onToast(
+        isKm
+          ? `Domain "${cleanDomain}" ត្រូវបានភ្ជាប់ជាមួយហាងផ្សេងរួចហើយ!`
+          : `Domain "${cleanDomain}" is already assigned to another store.`,
+      );
+      return;
+    }
     setSaving(true);
     try {
-      await saveTenantStoreAsAdmin({ ...draft, id: cleanSlug, slug: cleanSlug }, editingIsCreate);
+      await saveTenantStoreAsAdmin(
+        { ...draft, id: cleanSlug, slug: cleanSlug, customDomain: cleanDomain },
+        editingIsCreate,
+        editingPreviousDomain,
+      );
       setEditorOpen(false);
       onToast(
         editingIsCreate
@@ -242,6 +272,7 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
       await saveTenantStoreAsAdmin(
         { ...store, status: store.status === 'active' ? 'paused' : 'active' },
         false,
+        store.customDomain,
       );
       onToast(
         store.status === 'active'
@@ -259,7 +290,7 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
 
   const handleDelete = async (store: TenantStoreConfig) => {
     try {
-      await deleteTenantStoreAsAdmin(store.slug);
+      await deleteTenantStoreAsAdmin(store.slug, store.customDomain);
       onToast(
         isKm
           ? `បានលុបហាង ${store.name || store.slug} រួចរាល់`
@@ -270,8 +301,8 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
     }
   };
 
-  const handleCopyLink = async (slug: string) => {
-    const url = getStoreShareUrl(slug);
+  const handleCopyLink = async (slug: string, customDomain?: string) => {
+    const url = getStoreShareUrl(slug, undefined, customDomain);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedSlug(slug);
@@ -419,7 +450,8 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {stores.map((st) => {
               const tpl = getStoreTemplate(st.templateId);
-              const shareUrl = getStoreShareUrl(st.slug);
+              const shareUrl = getStoreShareUrl(st.slug, undefined, st.customDomain);
+              const fallbackUrl = getStoreShareUrl(st.slug);
               return (
                 <div
                   key={st.slug}
@@ -439,6 +471,12 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                           <strong>Gmail ម្ចាស់៖</strong>{' '}
                           <span className="font-mono">{st.ownerEmail}</span>
                         </div>
+                        {st.customDomain && (
+                          <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                            <Globe className="h-3.5 w-3.5 shrink-0" />
+                            <span className="font-mono font-bold">{st.customDomain}</span>
+                          </div>
+                        )}
                         <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-[#64748B] dark:text-zinc-400">
                           <span>{isKm ? tpl.nameKm : tpl.nameEn}</span>
                           <span>·</span>
@@ -452,14 +490,20 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-[#F8FAFC] px-3 py-2 font-mono text-[11px] text-[#334155] break-all dark:bg-[#1B2231] dark:text-zinc-300">
-                    {shareUrl}
+                  <div className="space-y-1 rounded-xl bg-[#F8FAFC] px-3 py-2 font-mono text-[11px] text-[#334155] break-all dark:bg-[#1B2231] dark:text-zinc-300">
+                    <div className={st.customDomain ? 'font-bold text-[#0052CC] dark:text-[#60A5FA]' : ''}>{shareUrl}</div>
+                    {st.customDomain && (
+                      <div className="text-[10px] text-[#64748B] dark:text-zinc-400">
+                        {isKm ? 'Link បម្រុង៖ ' : 'Preview: '}
+                        {fallbackUrl}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => void handleCopyLink(st.slug)}
+                      onClick={() => void handleCopyLink(st.slug, st.customDomain)}
                       className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-bold text-[#0F172A] hover:border-[#0066FF] dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
                     >
                       {copiedSlug === st.slug ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
@@ -614,6 +658,47 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                   className="min-h-[40px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 font-mono text-sm text-[#0F172A] focus:border-[#0066FF] focus:outline-none dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
                 />
               </label>
+
+              {/* Custom Domain Mapping (Super Owner Only) */}
+              <div className="space-y-2 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-3 dark:border-blue-500/30 dark:bg-[#101C30]/70">
+                <label className="block space-y-1">
+                  <span className="flex items-center gap-1.5 font-bold text-[#0F172A] dark:text-blue-100">
+                    <Globe className="h-3.5 w-3.5 text-[#0052CC] dark:text-[#60A5FA]" />
+                    <span>
+                      {isKm
+                        ? 'Domain ផ្ទាល់ខ្លួនរបស់ភ្ញៀវ (មិនបង្ខំ · ដាក់ដើម្បីឱ្យភ្ញៀវប្រើ Link ដាច់ដោយឡែក)'
+                        : 'Client Custom Domain (Optional)'}
+                    </span>
+                  </span>
+                  <input
+                    type="text"
+                    data-testid="hub-custom-domain-input"
+                    value={draft.customDomain ?? ''}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, customDomain: e.target.value }))}
+                    onBlur={(e) => setDraft((prev) => ({ ...prev, customDomain: normalizeCustomDomain(e.target.value) }))}
+                    placeholder="linstore.com  ឬ  shop.client.kh"
+                    className="min-h-[40px] w-full rounded-xl border border-[#93C5FD] bg-white px-3 font-mono text-sm text-[#0F172A] focus:border-[#0066FF] focus:outline-none dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
+                  />
+                </label>
+                <div className="space-y-0.5 text-[11px] leading-relaxed text-[#1E3A8A] dark:text-blue-200">
+                  <div>
+                    {isKm
+                      ? '1. ចូល Render → Settings → Custom Domains → បន្ថែម Domain នេះ (ឧ. linstore.com)'
+                      : '1. Add this domain in Render → Settings → Custom Domains.'}
+                  </div>
+                  <div>
+                    {isKm
+                      ? '2. ដាក់ DNS CNAME ក្នុង Cloudflare/Namecheap ចង្អុលទៅ៖ '
+                      : '2. Point DNS CNAME to: '}
+                    <span className="font-mono font-bold">sakuratopup.onrender.com</span>
+                  </div>
+                  <div>
+                    {isKm
+                      ? '3. បន្ថែម Domain នេះក្នុង Firebase → Authentication → Authorized domains (ដើម្បី Login Google បាន)។'
+                      : '3. Add it in Firebase → Authentication → Authorized domains for Google Login.'}
+                  </div>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block space-y-1">

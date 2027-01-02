@@ -20,6 +20,7 @@ export type StoreStatus = 'active' | 'paused';
 export interface TenantStoreConfig {
   id: string;
   slug: string;
+  customDomain?: string;
   name: string;
   tagline: string;
   ownerEmail: string;
@@ -258,11 +259,65 @@ export function isTenantOwnerEmail(
   return store.ownerEmail.trim().toLowerCase() === userEmail.trim().toLowerCase();
 }
 
+export function normalizeCustomDomain(raw: string | undefined): string {
+  const cleaned = (raw ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .split('/')[0]
+    .split('?')[0]
+    .split('#')[0]
+    .replace(/:\d+$/, '')
+    .replace(/\.+$/, '');
+  return cleaned.slice(0, 120);
+}
+
+export function isValidCustomDomain(raw: string | undefined): boolean {
+  const domain = normalizeCustomDomain(raw);
+  if (!domain) return true; // optional field
+  if (domain.length > 120 || domain === 'localhost' || domain.endsWith('.localhost')) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(domain)) return false; // reject bare IPv4
+  if (isPlatformDefaultHost(domain)) return false; // prevent hijacking shared hostnames
+  return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(domain);
+}
+
+export function domainToDocId(domain: string): string {
+  return normalizeCustomDomain(domain).replace(/\./g, '__');
+}
+
+export function isPlatformDefaultHost(hostname: string | undefined): boolean {
+  const host = (hostname ?? '').trim().toLowerCase().replace(/:\d+$/, '');
+  if (!host) return true;
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+  if (
+    host === 'sakuratopup.onrender.com' ||
+    host.endsWith('.onrender.com') ||
+    host.endsWith('.run.app') ||
+    host.endsWith('.web.app') ||
+    host.endsWith('.firebaseapp.com') ||
+    host.endsWith('.aistudio.google.com')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function getCandidateLookupDomains(hostname: string | undefined): string[] {
+  const host = normalizeCustomDomain(hostname);
+  if (!host || isPlatformDefaultHost(host)) return [];
+  const out = [host];
+  if (host.startsWith('www.') && host.length > 4) {
+    out.push(host.slice(4));
+  }
+  return out;
+}
+
 export function createDraftTenantStore(templateId: StoreTemplateId): TenantStoreConfig {
   const tpl = getStoreTemplate(templateId);
   return {
     id: '',
     slug: '',
+    customDomain: '',
     name: '',
     tagline: '',
     ownerEmail: '',
@@ -283,7 +338,11 @@ export function createDraftTenantStore(templateId: StoreTemplateId): TenantStore
   };
 }
 
-export function getStoreShareUrl(slug: string, origin?: string): string {
+export function getStoreShareUrl(slug: string, origin?: string, customDomain?: string): string {
+  const cleanDomain = normalizeCustomDomain(customDomain);
+  if (cleanDomain && isValidCustomDomain(cleanDomain)) {
+    return `https://${cleanDomain}`;
+  }
   const base =
     origin ?? (typeof window !== 'undefined' ? window.location.origin : 'https://sakuratopup.onrender.com');
   return `${base.replace(/\/+$/, '')}/?store=${encodeURIComponent(slug)}`;

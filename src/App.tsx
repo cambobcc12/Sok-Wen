@@ -122,10 +122,14 @@ import { RichStoreFooter } from './components/RichStoreFooter';
 import { MasterStoreHubView } from './components/MasterStoreHubView';
 import { TenantAdminDrawer } from './components/TenantAdminDrawer';
 import {
+  isPlatformDefaultHost,
   isTenantOwnerEmail,
   type TenantStoreConfig,
 } from './utils/tenantStores';
-import { subscribeTenantStoreBySlug } from './utils/tenantStoresRepo';
+import {
+  resolveStoreSlugByHostname,
+  subscribeTenantStoreBySlug,
+} from './utils/tenantStoresRepo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SystemNoticeModal } from './components/SystemNoticeModal';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -719,6 +723,23 @@ export default function App() {
   });
   const [activeTenantStore, setActiveTenantStore] = useState<TenantStoreConfig | null>(null);
   const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
+
+  // Auto-resolve client storefront when visited via its own Custom Domain (no ?store= needed!)
+  useEffect(() => {
+    if (activeStoreSlug) return;
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname;
+    if (isPlatformDefaultHost(host)) return;
+    let cancelled = false;
+    void resolveStoreSlugByHostname(host).then((resolvedSlug) => {
+      if (!cancelled && resolvedSlug) {
+        setActiveStoreSlug(resolvedSlug);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeStoreSlug]);
 
   useEffect(() => {
     if (!activeStoreSlug) {

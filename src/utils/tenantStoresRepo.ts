@@ -1,19 +1,22 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   onSnapshot,
   serverTimestamp,
-  setDoc,
   updateDoc,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import {
+  domainToDocId,
+  getCandidateLookupDomains,
   getStoreTemplate,
+  isValidCustomDomain,
   isValidOwnerEmail,
   isValidStoreSlug,
+  normalizeCustomDomain,
   sanitizeHexColor,
   sanitizeStoreImageUrl,
   sanitizeTelegramUrl,
@@ -21,6 +24,7 @@ import {
 } from './tenantStores';
 
 const COLLECTION_NAME = 'tenantStores';
+const DOMAIN_COLLECTION = 'tenantDomains';
 
 function mapDocToTenantStore(id: string, data: Record<string, unknown>): TenantStoreConfig {
   const tpl = getStoreTemplate(typeof data.templateId === 'string' ? data.templateId : 'sakura_cute');
@@ -29,6 +33,7 @@ function mapDocToTenantStore(id: string, data: Record<string, unknown>): TenantS
   return {
     id,
     slug: typeof data.slug === 'string' ? data.slug : id,
+    customDomain: typeof data.customDomain === 'string' ? normalizeCustomDomain(data.customDomain) : '',
     name: typeof data.name === 'string' ? data.name : '',
     tagline: typeof data.tagline === 'string' ? data.tagline : '',
     ownerEmail: typeof data.ownerEmail === 'string' ? data.ownerEmail : '',
@@ -116,7 +121,31 @@ export async function fetchTenantStoreBySlug(slug: string): Promise<TenantStoreC
   return mapDocToTenantStore(snap.id, snap.data() as Record<string, unknown>);
 }
 
-export async function saveTenantStoreAsAdmin(store: TenantStoreConfig, isCreate: boolean): Promise<void> {
+export async function resolveStoreSlugByHostname(hostname: string): Promise<string> {
+  const candidates = getCandidateLookupDomains(hostname);
+  for (const domain of candidates) {
+    const docId = domainToDocId(domain);
+    if (!docId) continue;
+    try {
+      const snap = await getDoc(doc(db, DOMAIN_COLLECTION, docId));
+      if (snap.exists()) {
+        const data = snap.data() as { slug?: unknown };
+        if (typeof data.slug === 'string' && isValidStoreSlug(data.slug)) {
+          return data.slug;
+        }
+      }
+    } catch {
+      // Fall through to next candidate domain safely
+    }
+  }
+  return '';
+}
+
+export async function saveTenantStoreAsAdmin(
+  store: TenantStoreConfig,
+  isCreate: boolean,
+  previousCustomDomain?: string,
+): Promise<void> {
   const cleanSlug = store.slug.trim().toLowerCase();
   if (!isValidStoreSlug(cleanSlug)) {
     throw new Error('Invalid store link slug. Use 3–40 lowercase letters, numbers, or hyphens.');
@@ -125,10 +154,29 @@ export async function saveTenantStoreAsAdmin(store: TenantStoreConfig, isCreate:
   if (!isValidOwnerEmail(cleanOwner)) {
     throw new Error('Please enter a valid owner Gmail address.');
   }
+  const cleanDomain = normalizeCustomDomain(store.customDomain);
+  if (!isValidCustomDomain(cleanDomain)) {
+    throw new Error('Invalid custom domain. Example: linstore.com or shop.client.kh');
+  }
+  const prevDomain = normalizeCustomDomain(previousCustomDomain);
+
+  // Prevent reassigning a domain that already belongs to a different store
+  if (cleanDomain) {
+    const domRef = doc(db, DOMAIN_COLLECTION, domainToDocId(cleanDomain));
+    const existingDom = await getDoc(domRef);
+    if (existingDom.exists()) {
+      const data = existingDom.data() as { slug?: unknown };
+      if (typeof data.slug === 'string' && data.slug !== cleanSlug) {
+        throw new Error(`Domain "${cleanDomain}" is already connected to another store (${data.slug}).`);
+      }
+    }
+  }
+
   const tpl = getStoreTemplate(store.templateId);
   const payload = {
     id: cleanSlug,
     slug: cleanSlug,
+    customDomain: cleanDomain,
     name: store.name.trim().slice(0, 80),
     tagline: store.tagline.trim().slice(0, 140),
     ownerEmail: cleanOwner,
@@ -149,12 +197,28 @@ export async function saveTenantStoreAsAdmin(store: TenantStoreConfig, isCreate:
     updatedAt: serverTimestamp(),
   };
 
-  const ref = doc(db, COLLECTION_NAME, cleanSlug);
+  const batch = writeBatch(db);
+  const storeRef = doc(db, COLLECTION_NAME, cleanSlug);
   if (isCreate) {
-    await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    batch.set(storeRef, { ...payload, createdAt: serverTimestamp() });
   } else {
-    await updateDoc(ref, payload);
+    batch.update(storeRef, payload);
   }
+
+  if (prevDomain && prevDomain !== cleanDomain) {
+    batch.delete(doc(db, DOMAIN_COLLECTION, domainToDocId(prevDomain)));
+  }
+  if (cleanDomain) {
+    const domId = domainToDocId(cleanDomain);
+    batch.set(doc(db, DOMAIN_COLLECTION, domId), {
+      id: domId,
+      domain: cleanDomain,
+      slug: cleanSlug,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
 }
 
 export async function updateTenantStoreAsOwner(
@@ -201,8 +265,14 @@ export async function updateTenantStoreAsOwner(
   });
 }
 
-export async function deleteTenantStoreAsAdmin(storeSlug: string): Promise<void> {
+export async function deleteTenantStoreAsAdmin(storeSlug: string, customDomain?: string): Promise<void> {
   const cleanSlug = storeSlug.trim().toLowerCase();
   if (!isValidStoreSlug(cleanSlug)) throw new Error('Invalid store ID');
-  await deleteDoc(doc(db, COLLECTION_NAME, cleanSlug));
+  const batch = writeBatch(db);
+  batch.delete(doc(db, COLLECTION_NAME, cleanSlug));
+  const cleanDomain = normalizeCustomDomain(customDomain);
+  if (cleanDomain) {
+    batch.delete(doc(db, DOMAIN_COLLECTION, domainToDocId(cleanDomain)));
+  }
+  await batch.commit();
 }
