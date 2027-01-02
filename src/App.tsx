@@ -46,7 +46,7 @@ import {
   MASCOT_SCOOTER_URL,
   MASCOT_WALLET_URL,
 } from './data/catalog';
-import { resolveAssetUrl, resolveBannerImageUrl } from './utils/assetUrls';
+import { BUNDLED_IMAGES, resolveAssetUrl, resolveBannerImageUrl } from './utils/assetUrls';
 import { isAuthorizedAdminEmail } from './config/admins';
 import {
   auth,
@@ -127,7 +127,6 @@ import {
   IconLuckyWheel,
   IconReorderBadge,
   IconShoppingBag,
-  IconTelegramSpark,
   IconTrackParcel,
   IconVipCrown,
 } from './components/DuolingoIcons';
@@ -2435,36 +2434,8 @@ export default function App() {
             aria-label="SakuraTopup Home"
             className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066FF] sm:gap-2"
           >
-            <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[18px] sm:text-[21px]" />
+            <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[16.5px] sm:text-[21px]" />
           </button>
-
-          {/* Mobile Inline Search Bar (clean single-row feel matching modern top-up apps) */}
-          <div className="relative min-w-0 flex-1 sm:hidden">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF] dark:text-zinc-500"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                if (view !== 'store') setView('store');
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (view !== 'store') setView('store');
-                  window.setTimeout(() => {
-                    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
-                  }, 40);
-                }
-              }}
-              aria-label={t.catalog.searchPlaceholder}
-              placeholder={locale === 'km' ? 'ស្វែងរកហ្គេម...' : 'Search games...'}
-              data-testid="mobile-header-search"
-              className="min-h-[36px] w-full rounded-full border border-[#ECECEF] bg-[#F4F5F7] pr-3 pl-8.5 text-[12px] font-medium text-[#0F172A] placeholder:text-[#8E8E98] focus:border-[#60A5FA] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0066FF]/20 dark:border-[#2C2C3A] dark:bg-[#1C1C26] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#1C1C26]"
-            />
-          </div>
 
           {/* Zone 2: Clean typographic nav links (Desktop) */}
           <nav
@@ -2947,19 +2918,20 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Search input (desktop/tablet; mobile uses inline search inside top header) */}
-                <div className="relative hidden w-full sm:block sm:w-[260px]">
+                {/* Search input (shown on both mobile and desktop so the header stays clean with the full website name) */}
+                <div className="relative block w-full sm:w-[260px]">
                   <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#A4718B] dark:text-zinc-500"
                   />
                   <input
                     type="search"
+                    data-testid="mobile-header-search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     aria-label={t.catalog.searchPlaceholder}
                     placeholder={t.catalog.searchPlaceholder}
-                    className="min-h-[38px] w-full rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-9 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0052CC] focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#2F2F3E] dark:bg-[#181821] dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                    className="min-h-[38px] w-full rounded-xl border border-[#E2E8F0] bg-white pr-3 pl-9 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0052CC] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0052CC]/20 dark:border-[#2F2F3E] dark:bg-[#181821] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#1C1C26]"
                   />
                 </div>
               </div>
@@ -3083,9 +3055,13 @@ export default function App() {
                         className="flex h-full w-full cursor-pointer flex-col text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
                         aria-label="TG Gift & Fragment"
                       >
-                        <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[7px] bg-gradient-to-br from-[#E0F5FF] via-[#BAE6FD] to-[#38BDF8] sm:rounded-[8px] dark:from-[#123047] dark:via-[#0F273B] dark:to-[#0A1E2E]">
-                          <IconTelegramSpark className="h-11 w-11 transition-transform duration-150 group-hover:scale-105 sm:h-14 sm:w-14" />
-                          <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-[6px] bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white sm:px-2 sm:text-[9.5px]">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-[7px] bg-[#041B4E] sm:rounded-[8px]">
+                          <img
+                            src={BUNDLED_IMAGES.tgGiftFragmentCard}
+                            alt="TG Gift & Fragment"
+                            className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105"
+                          />
+                          <span className="absolute top-0 right-0 inline-flex items-center gap-0.5 rounded-bl-[6px] bg-[#0284C7] px-1.5 py-0.5 font-cute text-[8.5px] font-extrabold text-white shadow-sm sm:px-2 sm:text-[9.5px]">
                             <Pin className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                             <span>{locale === 'km' ? 'ខ្ទាស់' : 'Pinned'}</span>
                           </span>

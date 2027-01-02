@@ -9,6 +9,7 @@ import giftCardSakura from '../assets/images/gift_card_sakura_1797756944817.jpg'
 import heroPromoGems from '../assets/images/sakura_hero_apps_1798559326353.jpg';
 import heroPromoSakura from '../assets/images/sakura_hero_gaming_1798559326864.jpg';
 import proAppsPack from '../assets/images/pro_apps_pack_1797697029889.jpg';
+import tgGiftFragmentCard from '../assets/images/tg_gift_fragment_card_1798900737865.jpg';
 
 export const BUNDLED_IMAGES = {
   boostSocialPack,
@@ -22,6 +23,7 @@ export const BUNDLED_IMAGES = {
   heroPromoGems,
   heroPromoSakura,
   proAppsPack,
+  tgGiftFragmentCard,
 } as const;
 
 const LEGACY_ASSET_PATH_MAP: Record<string, string> = {

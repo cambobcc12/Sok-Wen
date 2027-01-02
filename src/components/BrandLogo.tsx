@@ -69,7 +69,7 @@ export const SakuraAnimatedBrandLockup: React.FC<{
       />
     </span>
     <span
-      className={`hidden items-baseline font-display font-black tracking-[-0.03em] whitespace-nowrap select-none sm:inline-flex ${wordmarkClassName}`}
+      className={`inline-flex items-baseline font-display font-black tracking-[-0.03em] whitespace-nowrap select-none ${wordmarkClassName}`}
       aria-label="SakuraTopup"
     >
       {SAKURA_PART.map((ch, idx) => (
