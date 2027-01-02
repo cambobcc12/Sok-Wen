@@ -4,9 +4,11 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Eye,
   Globe,
   ImagePlus,
   LayoutGrid,
+  Loader2,
   PauseCircle,
   Pencil,
   PlayCircle,
@@ -17,7 +19,9 @@ import {
   Trash2,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
+import { auth } from '../lib/firebase';
 import {
   BACKGROUND_IMAGE_GUIDE,
   STORE_TEMPLATES,
@@ -44,8 +48,11 @@ import { TenantBrandLockup } from './BrandLogo';
 
 interface MasterStoreHubViewProps {
   isKm: boolean;
+  initialCreateTemplateId?: StoreTemplateId | null;
+  onClearInitialCreate?: () => void;
   onBack: () => void;
   onOpenStoreSlug: (slug: string) => void;
+  onPreviewTemplate: (templateId: StoreTemplateId) => void;
   onToast: (msg: string) => void;
 }
 
@@ -115,8 +122,11 @@ const TemplateMiniPreview: React.FC<{
 
 export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
   isKm,
+  initialCreateTemplateId = null,
+  onClearInitialCreate,
   onBack,
   onOpenStoreSlug,
+  onPreviewTemplate,
   onToast,
 }) => {
   const [stores, setStores] = useState<TenantStoreConfig[]>([]);
@@ -129,6 +139,65 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<'logo' | 'bg' | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [domainStatus, setDomainStatus] = useState<{
+    loaded: boolean;
+    porkbunConfigured: boolean;
+    renderConfigured: boolean;
+    targetHost: string;
+  }>({
+    loaded: false,
+    porkbunConfigured: false,
+    renderConfigured: false,
+    targetHost: 'sakuratopup.onrender.com',
+  });
+  const [connectingDomain, setConnectingDomain] = useState(false);
+  const [connectResult, setConnectResult] = useState<{
+    ok: boolean;
+    porkbun: { status: string; message: string };
+    render: { status: string; message: string };
+  } | null>(null);
+
+  useEffect(() => {
+    if (!initialCreateTemplateId) return;
+    setDraft(createDraftTenantStore(initialCreateTemplateId));
+    setEditingPreviousDomain('');
+    setEditingIsCreate(true);
+    setConnectResult(null);
+    setEditorOpen(true);
+    onClearInitialCreate?.();
+  }, [initialCreateTemplateId, onClearInitialCreate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) return;
+        const resp = await fetch('/api/admin/domain-integrations', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          ok?: boolean;
+          porkbunConfigured?: boolean;
+          renderConfigured?: boolean;
+          targetHost?: string;
+        };
+        if (!cancelled && data.ok) {
+          setDomainStatus({
+            loaded: true,
+            porkbunConfigured: Boolean(data.porkbunConfigured),
+            renderConfigured: Boolean(data.renderConfigured),
+            targetHost: data.targetHost || 'sakuratopup.onrender.com',
+          });
+        }
+      } catch {
+        // leave default status
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const unsub = subscribeAllTenantStores(
@@ -148,6 +217,7 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
   const openCreateFromTemplate = (templateId: StoreTemplateId) => {
     setDraft(createDraftTenantStore(templateId));
     setEditingPreviousDomain('');
+    setConnectResult(null);
     setEditingIsCreate(true);
     setEditorOpen(true);
   };
@@ -155,8 +225,72 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
   const openEditStore = (store: TenantStoreConfig) => {
     setDraft({ ...store, customDomain: store.customDomain ?? '' });
     setEditingPreviousDomain(normalizeCustomDomain(store.customDomain));
+    setConnectResult(null);
     setEditingIsCreate(false);
     setEditorOpen(true);
+  };
+
+  const handleAutoConnectDomain = async () => {
+    const cleanDomain = normalizeCustomDomain(draft.customDomain);
+    if (!cleanDomain || !isValidCustomDomain(cleanDomain)) {
+      onToast(
+        isKm
+          ? 'សូមវាយ Domain ឱ្យត្រឹមត្រូវសិន (ឧ. linstore.com)'
+          : 'Please enter a valid domain first (e.g. linstore.com).',
+      );
+      return;
+    }
+    setDraft((prev) => ({ ...prev, customDomain: cleanDomain }));
+    setConnectingDomain(true);
+    setConnectResult(null);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        throw new Error(isKm ? 'សូមចូលគណនី Super Owner ឡើងវិញ។' : 'Please sign in again.');
+      }
+      const resp = await fetch('/api/admin/domain-connect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ domain: cleanDomain }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        porkbun?: { status: string; message: string };
+        render?: { status: string; message: string };
+      };
+      if (!resp.ok && data.error) {
+        throw new Error(data.error);
+      }
+      const result = {
+        ok: Boolean(data.ok),
+        porkbun: data.porkbun ?? { status: 'error', message: 'No response from Porkbun.' },
+        render: data.render ?? { status: 'missing_keys', message: 'Render API not configured.' },
+      };
+      setConnectResult(result);
+      onToast(
+        result.ok
+          ? isKm
+            ? `បានភ្ជាប់ Domain ${cleanDomain} ស្វ័យប្រវត្តិរួចរាល់!`
+            : `Auto-connected ${cleanDomain}!`
+          : isKm
+            ? 'មិនទាន់ភ្ជាប់បានទេ — សូមពិនិត្យសារពន្យល់ខាងក្រោម។'
+            : 'Could not auto-connect yet — check details below.',
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Connection failed.';
+      setConnectResult({
+        ok: false,
+        porkbun: { status: 'error', message: msg },
+        render: { status: 'missing_keys', message: '' },
+      });
+      onToast(msg);
+    } finally {
+      setConnectingDomain(false);
+    }
   };
 
   const handleUploadImage = async (field: 'logo' | 'bg', file: File | undefined) => {
@@ -384,14 +518,25 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                   <span>KHQR/ABA</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => openCreateFromTemplate(tpl.id)}
-                style={{ backgroundColor: tpl.buttonBg, color: tpl.buttonText }}
-                className="mt-3 min-h-[38px] w-full cursor-pointer rounded-xl text-xs font-extrabold transition hover:opacity-90"
-              >
-                {isKm ? 'ប្រើគំរូនេះបង្កើតហាង' : 'Use This Template'}
-              </button>
+              <div className="mt-3 flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  data-testid={`preview-template-btn-${tpl.id}`}
+                  onClick={() => onPreviewTemplate(tpl.id)}
+                  className="inline-flex min-h-[36px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] text-xs font-bold text-[#0F172A] transition hover:border-[#0066FF] hover:bg-white dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
+                >
+                  <Eye className="h-3.5 w-3.5 text-[#0052CC] dark:text-[#60A5FA]" />
+                  <span>{isKm ? 'មើលសាកល្បង' : 'Live Preview'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openCreateFromTemplate(tpl.id)}
+                  style={{ backgroundColor: tpl.buttonBg, color: tpl.buttonText }}
+                  className="min-h-[38px] w-full cursor-pointer rounded-xl text-xs font-extrabold transition hover:opacity-90"
+                >
+                  {isKm ? 'ប្រើគំរូនេះបង្កើតហាង' : 'Use This Template'}
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -659,17 +804,40 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                 />
               </label>
 
-              {/* Custom Domain Mapping (Super Owner Only) */}
-              <div className="space-y-2 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-3 dark:border-blue-500/30 dark:bg-[#101C30]/70">
-                <label className="block space-y-1">
+              {/* Custom Domain Mapping + Porkbun One-Click Auto-Connect (Super Owner Only) */}
+              <div className="space-y-2.5 rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF]/75 p-3.5 dark:border-blue-500/30 dark:bg-[#101C30]/75">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 font-bold text-[#0F172A] dark:text-blue-100">
                     <Globe className="h-3.5 w-3.5 text-[#0052CC] dark:text-[#60A5FA]" />
                     <span>
                       {isKm
-                        ? 'Domain ផ្ទាល់ខ្លួនរបស់ភ្ញៀវ (មិនបង្ខំ · ដាក់ដើម្បីឱ្យភ្ញៀវប្រើ Link ដាច់ដោយឡែក)'
-                        : 'Client Custom Domain (Optional)'}
+                        ? 'ភ្ជាប់ Domain ផ្ទាល់ខ្លួនស្វ័យប្រវត្តិ (Porkbun)'
+                        : 'Auto-Connect Custom Domain (Porkbun)'}
                     </span>
                   </span>
+                  <div className="flex items-center gap-1.5 text-[10.5px] font-bold">
+                    <span
+                      className={`rounded-full px-2 py-0.5 ${
+                        domainStatus.porkbunConfigured
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
+                      }`}
+                    >
+                      Porkbun: {domainStatus.porkbunConfigured ? 'Ready' : 'Key needed'}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 ${
+                        domainStatus.renderConfigured
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                          : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      Render: {domainStatus.renderConfigured ? 'Auto' : 'Manual'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     type="text"
                     data-testid="hub-custom-domain-input"
@@ -677,25 +845,61 @@ export const MasterStoreHubView: React.FC<MasterStoreHubViewProps> = ({
                     onChange={(e) => setDraft((prev) => ({ ...prev, customDomain: e.target.value }))}
                     onBlur={(e) => setDraft((prev) => ({ ...prev, customDomain: normalizeCustomDomain(e.target.value) }))}
                     placeholder="linstore.com  ឬ  shop.client.kh"
-                    className="min-h-[40px] w-full rounded-xl border border-[#93C5FD] bg-white px-3 font-mono text-sm text-[#0F172A] focus:border-[#0066FF] focus:outline-none dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
+                    className="min-h-[40px] flex-1 rounded-xl border border-[#93C5FD] bg-white px-3 font-mono text-sm text-[#0F172A] focus:border-[#0066FF] focus:outline-none dark:border-[#334155] dark:bg-[#1B2231] dark:text-zinc-100"
                   />
-                </label>
+                  <button
+                    type="button"
+                    data-testid="hub-auto-connect-domain-btn"
+                    disabled={connectingDomain}
+                    onClick={() => void handleAutoConnectDomain()}
+                    className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0052CC] to-[#059669] px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
+                  >
+                    {connectingDomain ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="h-3.5 w-3.5" />
+                    )}
+                    <span>{connectingDomain ? (isKm ? 'កំពុងភ្ជាប់...' : 'Connecting...') : isKm ? 'ភ្ជាប់ភ្លាមៗ' : 'Connect Now'}</span>
+                  </button>
+                </div>
+
+                {connectResult && (
+                  <div
+                    className={`space-y-1 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+                      connectResult.ok
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/35 dark:text-emerald-200'
+                        : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200'
+                    }`}
+                  >
+                    <div>Porkbun DNS: {connectResult.porkbun.message}</div>
+                    {connectResult.render.message && <div>Render: {connectResult.render.message}</div>}
+                  </div>
+                )}
+
                 <div className="space-y-0.5 text-[11px] leading-relaxed text-[#1E3A8A] dark:text-blue-200">
                   <div>
+                    {isKm ? '1. បើក API Access លើ Domain ក្នុង ' : '1. Enable API Access on the domain in '}
+                    <a
+                      href="https://porkbun.com/account/domainsSpeedy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold underline"
+                    >
+                      Porkbun Domains
+                    </a>
                     {isKm
-                      ? '1. ចូល Render → Settings → Custom Domains → បន្ថែម Domain នេះ (ឧ. linstore.com)'
-                      : '1. Add this domain in Render → Settings → Custom Domains.'}
+                      ? ' រួចដាក់ PORKBUN_API_KEY & PORKBUN_SECRET_API_KEY នៅលើ Render Env។'
+                      : ' and set PORKBUN_API_KEY & PORKBUN_SECRET_API_KEY on Render.'}
                   </div>
                   <div>
                     {isKm
-                      ? '2. ដាក់ DNS CNAME ក្នុង Cloudflare/Namecheap ចង្អុលទៅ៖ '
-                      : '2. Point DNS CNAME to: '}
-                    <span className="font-mono font-bold">sakuratopup.onrender.com</span>
+                      ? `2. បើចង់ឱ្យបន្ថែម Render Domain ដោយស្វ័យប្រវត្តិដែរ ដាក់ RENDER_API_KEY & RENDER_SERVICE_ID (គោលដៅ៖ ${domainStatus.targetHost})។`
+                      : `2. Optional: set RENDER_API_KEY & RENDER_SERVICE_ID for auto Render setup (target: ${domainStatus.targetHost}).`}
                   </div>
                   <div>
                     {isKm
-                      ? '3. បន្ថែម Domain នេះក្នុង Firebase → Authentication → Authorized domains (ដើម្បី Login Google បាន)។'
-                      : '3. Add it in Firebase → Authentication → Authorized domains for Google Login.'}
+                      ? '3. បន្ថែម Domain ភ្ញៀវក្នុង Firebase → Authentication → Authorized domains ដើម្បីឱ្យ Google Login ដំណើរការ។'
+                      : '3. Add the domain in Firebase → Authentication → Authorized domains for Google Login.'}
                   </div>
                 </div>
               </div>

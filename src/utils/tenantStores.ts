@@ -338,6 +338,35 @@ export function createDraftTenantStore(templateId: StoreTemplateId): TenantStore
   };
 }
 
+export function createPreviewTenantStore(
+  templateId: StoreTemplateId,
+  wordmarkAnimOverride?: WordmarkAnimationId,
+): TenantStoreConfig {
+  const tpl = getStoreTemplate(templateId);
+  return {
+    id: `preview-${tpl.id}`,
+    slug: `preview-${tpl.id}`,
+    customDomain: '',
+    name: tpl.sampleName,
+    tagline: tpl.descKm,
+    ownerEmail: '',
+    templateId: tpl.id,
+    wordmarkAnim: wordmarkAnimOverride ?? tpl.defaultWordmarkAnim,
+    accentColor: tpl.accentColor,
+    secondaryColor: tpl.secondaryColor,
+    logoUrl: '',
+    backgroundImageUrl: '',
+    backgroundOverlayOpacity: tpl.id === 'royal_arena' ? 0.45 : 0.2,
+    telegramUrl: '',
+    telegramHandle: '',
+    showAnnouncements: tpl.defaultShowAnnouncements,
+    showTgMarket: tpl.defaultShowTgMarket,
+    showReviews: tpl.defaultShowReviews,
+    showSnow: tpl.defaultShowSnow,
+    status: 'active',
+  };
+}
+
 export function getStoreShareUrl(slug: string, origin?: string, customDomain?: string): string {
   const cleanDomain = normalizeCustomDomain(customDomain);
   if (cleanDomain && isValidCustomDomain(cleanDomain)) {

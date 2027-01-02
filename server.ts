@@ -5362,6 +5362,237 @@ async function startServer() {
     });
   });
 
+  // Protected Admin endpoint: Porkbun & Render automatic custom domain integration status (booleans only, zero secrets)
+  app.get('/api/admin/domain-integrations', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const targetHost = (process.env.DOMAIN_TARGET_HOST?.trim() || 'sakuratopup.onrender.com').toLowerCase();
+    const porkbunConfigured = Boolean(
+      process.env.PORKBUN_API_KEY?.trim() && process.env.PORKBUN_SECRET_API_KEY?.trim(),
+    );
+    const renderConfigured = Boolean(
+      process.env.RENDER_API_KEY?.trim() && process.env.RENDER_SERVICE_ID?.trim(),
+    );
+    res.json({
+      ok: true,
+      porkbunConfigured,
+      renderConfigured,
+      targetHost,
+    });
+  });
+
+  // Protected Admin endpoint: auto-connect a client's custom domain via Porkbun DNS API v3 (+ optional Render API)
+  app.post('/api/admin/domain-connect', async (req, res) => {
+    const authCheck = await verifyAdminRequest(req);
+    if (!authCheck.ok) {
+      res.status(authCheck.status).json({ ok: false, error: authCheck.error });
+      return;
+    }
+    const rawDomain = typeof req.body?.domain === 'string' ? req.body.domain : '';
+    const domain = rawDomain
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .split('/')[0]
+      .split('?')[0]
+      .split('#')[0]
+      .replace(/:\d+$/, '')
+      .replace(/\.+$/, '');
+
+    const isValidHostname =
+      domain.length >= 4 &&
+      domain.length <= 120 &&
+      !/^\d{1,3}(\.\d{1,3}){3}$/.test(domain) &&
+      domain !== 'localhost' &&
+      !domain.endsWith('.onrender.com') &&
+      !domain.endsWith('.run.app') &&
+      !domain.endsWith('.web.app') &&
+      !domain.endsWith('.firebaseapp.com') &&
+      /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(domain);
+
+    if (!isValidHostname) {
+      res.status(400).json({
+        ok: false,
+        error: 'Invalid domain format. Example: linstore.com or shop.client.kh',
+      });
+      return;
+    }
+
+    const targetHost = (process.env.DOMAIN_TARGET_HOST?.trim() || 'sakuratopup.onrender.com').toLowerCase();
+    const porkbunApiKey = process.env.PORKBUN_API_KEY?.trim() || '';
+    const porkbunSecretKey = process.env.PORKBUN_SECRET_API_KEY?.trim() || '';
+    const renderApiKey = process.env.RENDER_API_KEY?.trim() || '';
+    const renderServiceId = process.env.RENDER_SERVICE_ID?.trim() || '';
+
+    const result: {
+      ok: boolean;
+      domain: string;
+      targetHost: string;
+      porkbun: { status: 'connected' | 'missing_keys' | 'error'; rootDomain?: string; message: string };
+      render: { status: 'connected' | 'exists' | 'missing_keys' | 'error'; message: string };
+    } = {
+      ok: false,
+      domain,
+      targetHost,
+      porkbun: { status: 'missing_keys', message: 'PORKBUN_API_KEY / PORKBUN_SECRET_API_KEY not configured on server.' },
+      render: { status: 'missing_keys', message: 'RENDER_API_KEY / RENDER_SERVICE_ID not configured on server.' },
+    };
+
+    const callPorkbun = async (path: string, body: Record<string, unknown>) => {
+      const resp = await fetch(`https://api.porkbun.com/api/json/v3${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apikey: porkbunApiKey,
+          secretapikey: porkbunSecretKey,
+          ...body,
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const json = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
+      return { ok: resp.ok && json.status === 'SUCCESS', status: resp.status, json };
+    };
+
+    // Step 1: Connect DNS on Porkbun
+    if (porkbunApiKey && porkbunSecretKey) {
+      try {
+        const listRes = await callPorkbun('/domain/listAll', { includeLabels: 'no' });
+        if (!listRes.ok) {
+          throw new Error(String(listRes.json.message || `Porkbun API error (${listRes.status})`));
+        }
+        const ownedDomains = Array.isArray(listRes.json.domains)
+          ? (listRes.json.domains as Array<{ domain?: string }>)
+              .map((d) => String(d.domain || '').toLowerCase())
+              .filter(Boolean)
+          : [];
+
+        // Find longest matching root domain in this Porkbun account (handles .com, .kh, .co.uk, subdomains)
+        const matchedRoot = ownedDomains
+          .filter((root) => domain === root || domain.endsWith(`.${root}`))
+          .sort((a, b) => b.length - a.length)[0];
+
+        if (!matchedRoot) {
+          throw new Error(
+            `Domain "${domain}" was not found in this Porkbun account or API Access is disabled. Enable API Access in porkbun.com/account/domainsSpeedy.`,
+          );
+        }
+
+        const isApex = domain === matchedRoot;
+        const subName = isApex ? '' : domain.slice(0, -(matchedRoot.length + 1));
+
+        const dnsRes = await callPorkbun(`/dns/retrieve/${encodeURIComponent(matchedRoot)}`, {});
+        if (!dnsRes.ok) {
+          throw new Error(String(dnsRes.json.message || 'Could not retrieve DNS records from Porkbun.'));
+        }
+        const existingRecords = Array.isArray(dnsRes.json.records)
+          ? (dnsRes.json.records as Array<{ id?: string; name?: string; type?: string; content?: string }>)
+          : [];
+
+        const upsertDnsRecord = async (recordName: string, recordType: 'ALIAS' | 'CNAME') => {
+          const fqdn = recordName ? `${recordName}.${matchedRoot}` : matchedRoot;
+          const conflicts = existingRecords.filter(
+            (r) =>
+              String(r.name || '').toLowerCase() === fqdn &&
+              ['A', 'ALIAS', 'CNAME'].includes(String(r.type || '').toUpperCase()),
+          );
+          for (const rec of conflicts) {
+            if (
+              String(rec.type || '').toUpperCase() === recordType &&
+              String(rec.content || '').toLowerCase().replace(/\.+$/, '') === targetHost
+            ) {
+              return; // Already correctly configured
+            }
+            if (rec.id) {
+              await callPorkbun(
+                `/dns/delete/${encodeURIComponent(matchedRoot)}/${encodeURIComponent(String(rec.id))}`,
+                {},
+              );
+            }
+          }
+          const createRes = await callPorkbun(`/dns/create/${encodeURIComponent(matchedRoot)}`, {
+            name: recordName,
+            type: recordType,
+            content: targetHost,
+            ttl: '600',
+          });
+          if (!createRes.ok) {
+            throw new Error(
+              String(createRes.json.message || `Failed creating ${recordType} record for ${fqdn}`),
+            );
+          }
+        };
+
+        if (isApex) {
+          await upsertDnsRecord('', 'ALIAS');
+          await upsertDnsRecord('www', 'CNAME');
+        } else {
+          await upsertDnsRecord(subName, 'CNAME');
+        }
+
+        result.porkbun = {
+          status: 'connected',
+          rootDomain: matchedRoot,
+          message: isApex
+            ? `Porkbun DNS updated: @ (ALIAS) & www (CNAME) → ${targetHost}`
+            : `Porkbun DNS updated: ${subName} (CNAME) → ${targetHost}`,
+        };
+      } catch (err) {
+        result.porkbun = {
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Porkbun DNS connection failed.',
+        };
+      }
+    }
+
+    // Step 2: Register custom domain on Render automatically (if Render API keys configured)
+    if (renderApiKey && renderServiceId) {
+      try {
+        const renderResp = await fetch(
+          `https://api.render.com/v1/services/${encodeURIComponent(renderServiceId)}/custom-domains`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${renderApiKey}`,
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({ name: domain }),
+            signal: AbortSignal.timeout(12000),
+          },
+        );
+        if (renderResp.ok) {
+          result.render = {
+            status: 'connected',
+            message: `Render custom domain added: ${domain}`,
+          };
+        } else if (renderResp.status === 409) {
+          result.render = {
+            status: 'exists',
+            message: `Render custom domain already exists: ${domain}`,
+          };
+        } else {
+          const errText = await renderResp.text().catch(() => '');
+          throw new Error(errText.slice(0, 180) || `Render API returned ${renderResp.status}`);
+        }
+      } catch (err) {
+        result.render = {
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Render custom domain API error.',
+        };
+      }
+    }
+
+    result.ok =
+      result.porkbun.status === 'connected' ||
+      result.render.status === 'connected' ||
+      result.render.status === 'exists';
+
+    res.status(result.ok || result.porkbun.status === 'missing_keys' ? 200 : 502).json(result);
+  });
+
   // Protected Admin endpoint: simulate test-mode payment state (kp_test_ keys only)
   app.post('/api/admin/khqrpay-simulate', async (req, res) => {
     const authCheck = await verifyAdminRequest(req);

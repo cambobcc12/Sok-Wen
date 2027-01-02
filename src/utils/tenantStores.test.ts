@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   STORE_TEMPLATES,
   createDraftTenantStore,
+  createPreviewTenantStore,
   domainToDocId,
   getCandidateLookupDomains,
   getStoreShareUrl,
@@ -77,4 +78,15 @@ test('normalizes, validates, and guards custom client domains', () => {
   assert.deepEqual(getCandidateLookupDomains('www.linstore.com'), ['www.linstore.com', 'linstore.com']);
   assert.deepEqual(getCandidateLookupDomains('linstore.com'), ['linstore.com']);
   assert.deepEqual(getCandidateLookupDomains('sakuratopup.onrender.com'), []);
+});
+
+test('creates in-memory preview stores for all 4 templates', () => {
+  for (const tpl of STORE_TEMPLATES) {
+    const preview = createPreviewTenantStore(tpl.id);
+    assert.equal(preview.templateId, tpl.id);
+    assert.equal(preview.name, tpl.sampleName);
+    assert.equal(preview.showAnnouncements, tpl.defaultShowAnnouncements);
+  }
+  const overridden = createPreviewTenantStore('royal_arena', 'white_shimmer');
+  assert.equal(overridden.wordmarkAnim, 'white_shimmer');
 });

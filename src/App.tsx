@@ -122,9 +122,14 @@ import { RichStoreFooter } from './components/RichStoreFooter';
 import { MasterStoreHubView } from './components/MasterStoreHubView';
 import { TenantAdminDrawer } from './components/TenantAdminDrawer';
 import {
+  STORE_TEMPLATES,
+  WORDMARK_ANIMATIONS,
+  createPreviewTenantStore,
   isPlatformDefaultHost,
   isTenantOwnerEmail,
+  type StoreTemplateId,
   type TenantStoreConfig,
+  type WordmarkAnimationId,
 } from './utils/tenantStores';
 import {
   resolveStoreSlugByHostname,
@@ -723,6 +728,16 @@ export default function App() {
   });
   const [activeTenantStore, setActiveTenantStore] = useState<TenantStoreConfig | null>(null);
   const [tenantDrawerOpen, setTenantDrawerOpen] = useState(false);
+  const [previewTemplateId, setPreviewTemplateId] = useState<StoreTemplateId | null>(null);
+  const [previewWordmarkAnim, setPreviewWordmarkAnim] = useState<WordmarkAnimationId | undefined>(undefined);
+  const [hubCreateTemplateId, setHubCreateTemplateId] = useState<StoreTemplateId | null>(null);
+
+  const displayedTenantStore = useMemo<TenantStoreConfig | null>(() => {
+    if (isAdmin && previewTemplateId) {
+      return createPreviewTenantStore(previewTemplateId, previewWordmarkAnim);
+    }
+    return activeTenantStore;
+  }, [isAdmin, previewTemplateId, previewWordmarkAnim, activeTenantStore]);
 
   // Auto-resolve client storefront when visited via its own Custom Domain (no ?store= needed!)
   useEffect(() => {
@@ -1491,25 +1506,25 @@ export default function App() {
   );
 
   const showPinnedTelegramMarketCard = useMemo(() => {
-    if (activeTenantStore && !activeTenantStore.showTgMarket) return false;
+    if (displayedTenantStore && !displayedTenantStore.showTgMarket) return false;
     if (wishlistOnly) return false;
     if (mallCategory !== 'all' && mallCategory !== 'pro_apps') return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return /telegram|tg|gift|fragment|star|nft|username/.test(q);
-  }, [activeTenantStore, wishlistOnly, mallCategory, searchQuery]);
+  }, [displayedTenantStore, wishlistOnly, mallCategory, searchQuery]);
 
-  const showAnnouncementsFeature = activeTenantStore ? activeTenantStore.showAnnouncements : true;
-  const showReviewsFeature = activeTenantStore ? activeTenantStore.showReviews : true;
+  const showAnnouncementsFeature = displayedTenantStore ? displayedTenantStore.showAnnouncements : true;
+  const showReviewsFeature = displayedTenantStore ? displayedTenantStore.showReviews : true;
   const effectiveTelegramUrl =
-    (activeTenantStore?.telegramUrl?.trim() ? activeTenantStore.telegramUrl : siteConfig.telegramUrl);
+    (displayedTenantStore?.telegramUrl?.trim() ? displayedTenantStore.telegramUrl : siteConfig.telegramUrl);
   const effectiveTelegramHandle =
-    (activeTenantStore?.telegramHandle?.trim() ? activeTenantStore.telegramHandle : siteConfig.telegramHandle);
+    (displayedTenantStore?.telegramHandle?.trim() ? displayedTenantStore.telegramHandle : siteConfig.telegramHandle);
 
   const banners =
     locale === 'en' ? buildEnBanners(siteConfig.heroBanners) : siteConfig.heroBanners;
-  const christmasSnowEnabled = activeTenantStore
-    ? activeTenantStore.showSnow
+  const christmasSnowEnabled = displayedTenantStore
+    ? displayedTenantStore.showSnow
     : siteConfig.christmasSnowEnabled !== false;
 
   const vipStatus = useMemo(() => computeVipStatus(orders), [orders]);
@@ -2529,29 +2544,107 @@ export default function App() {
   return (
     <div
       id="top"
-      data-store-theme={activeTenantStore?.templateId || undefined}
-      data-has-custom-bg={activeTenantStore?.backgroundImageUrl ? 'true' : undefined}
+      data-store-theme={displayedTenantStore?.templateId || undefined}
+      data-has-custom-bg={displayedTenantStore?.backgroundImageUrl ? 'true' : undefined}
       style={
-        activeTenantStore
-          ? ({ ['--store-accent' as string]: activeTenantStore.accentColor } as React.CSSProperties)
+        displayedTenantStore
+          ? ({ ['--store-accent' as string]: displayedTenantStore.accentColor } as React.CSSProperties)
           : undefined
       }
       className="khqr-page-canvas relative min-h-screen overflow-x-clip pb-[76px] text-[#3C3C3C] transition-colors duration-200 sm:pb-0 dark:text-zinc-100"
     >
+      {/* Super Owner-only live template preview bar */}
+      {isAdmin && previewTemplateId && (
+        <div
+          data-testid="template-live-preview-bar"
+          className="sticky top-0 z-50 border-b border-white/15 bg-[#0F172A]/95 px-3 py-2 text-white backdrop-blur-md"
+        >
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 font-extrabold text-[#93C5FD]">
+                {locale === 'km' ? 'មើលសាកល្បង៖' : 'Preview:'}
+              </span>
+              {STORE_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  onClick={() => {
+                    setPreviewTemplateId(tpl.id);
+                    setPreviewWordmarkAnim(undefined);
+                  }}
+                  style={
+                    previewTemplateId === tpl.id
+                      ? { backgroundColor: tpl.accentColor, color: '#FFFFFF' }
+                      : undefined
+                  }
+                  className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    previewTemplateId === tpl.id
+                      ? 'ring-2 ring-white/50'
+                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                  }`}
+                >
+                  {tpl.badgeEn}
+                </button>
+              ))}
+              <select
+                aria-label="Preview wordmark animation"
+                value={previewWordmarkAnim ?? displayedTenantStore?.wordmarkAnim ?? 'white_shimmer'}
+                onChange={(e) => setPreviewWordmarkAnim(e.target.value as WordmarkAnimationId)}
+                className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-semibold text-white focus:outline-none"
+              >
+                {WORDMARK_ANIMATIONS.map((a) => (
+                  <option key={a.id} value={a.id} className="bg-[#0F172A] text-white">
+                    {locale === 'km' ? a.labelKm : a.labelEn}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = previewTemplateId;
+                  setPreviewTemplateId(null);
+                  setPreviewWordmarkAnim(undefined);
+                  setHubCreateTemplateId(chosen);
+                  setView('store_hub');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="cursor-pointer rounded-lg bg-[#059669] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#047857]"
+              >
+                {locale === 'km' ? 'ប្រើគំរូនេះបង្កើតហាង' : 'Use Template'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewTemplateId(null);
+                  setPreviewWordmarkAnim(undefined);
+                  setView('store_hub');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="cursor-pointer rounded-lg bg-white/15 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-white/25"
+              >
+                {locale === 'km' ? 'ត្រឡប់ក្រោយ' : 'Exit Preview'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Full-page responsive custom background layer for client stores (PC + iOS/Android safe) */}
-      {activeTenantStore?.backgroundImageUrl && (
+      {displayedTenantStore?.backgroundImageUrl && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
         >
           <img
-            src={activeTenantStore.backgroundImageUrl}
+            src={displayedTenantStore.backgroundImageUrl}
             alt=""
             className="h-full w-full object-cover object-center"
           />
           <div
             style={{
-              backgroundColor: `rgba(15, 23, 42, ${activeTenantStore.backgroundOverlayOpacity ?? 0.35})`,
+              backgroundColor: `rgba(15, 23, 42, ${displayedTenantStore.backgroundOverlayOpacity ?? 0.35})`,
             }}
             className="absolute inset-0"
           />
@@ -2561,21 +2654,21 @@ export default function App() {
       {/* Clean Pure-White / Dark Architectural Top Bar */}
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white transition-colors duration-200 sm:bg-white/95 sm:backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0D111A] dark:sm:bg-[#0D111A]/95">
         <div className="mx-auto flex h-[56px] max-w-[1240px] items-center justify-between gap-2 px-3 sm:h-[68px] sm:gap-5 sm:px-6 lg:border-x lg:border-[#E5E7EB] dark:lg:border-[#1E293B]">
-          {/* Zone 1: Animated HD Logo + Wordmark lockup (switches to client store logo & name on ?store=<slug>) */}
+          {/* Zone 1: Animated HD Logo + Wordmark lockup (switches to client store logo & name on ?store=<slug> or preview) */}
           <button
             type="button"
             onClick={goHome}
-            aria-label={activeTenantStore?.name || 'SakuraTopup Home'}
+            aria-label={displayedTenantStore?.name || 'SakuraTopup Home'}
             className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066FF] sm:gap-2"
           >
-            {activeTenantStore ? (
+            {displayedTenantStore ? (
               <TenantBrandLockup
-                name={activeTenantStore.name || activeTenantStore.slug}
-                logoUrl={activeTenantStore.logoUrl}
-                accentColor={activeTenantStore.accentColor}
-                secondaryColor={activeTenantStore.secondaryColor}
-                animation={activeTenantStore.wordmarkAnim}
-                onDark={activeTenantStore.templateId === 'royal_arena'}
+                name={displayedTenantStore.name || displayedTenantStore.slug}
+                logoUrl={displayedTenantStore.logoUrl}
+                accentColor={displayedTenantStore.accentColor}
+                secondaryColor={displayedTenantStore.secondaryColor}
+                animation={displayedTenantStore.wordmarkAnim}
+                onDark={displayedTenantStore.templateId === 'royal_arena'}
               />
             ) : (
               <SakuraAnimatedBrandLockup logoSize={36} wordmarkClassName="py-1 pr-0.5 text-[16.5px] sm:text-[21px]" />
@@ -2948,11 +3041,23 @@ export default function App() {
         {view === 'store_hub' && isAdmin && (
           <MasterStoreHubView
             isKm={locale === 'km'}
+            initialCreateTemplateId={hubCreateTemplateId}
+            onClearInitialCreate={() => setHubCreateTemplateId(null)}
             onBack={() => {
+              setPreviewTemplateId(null);
               setView('admin');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenStoreSlug={openClientStoreSlug}
+            onOpenStoreSlug={(slug) => {
+              setPreviewTemplateId(null);
+              openClientStoreSlug(slug);
+            }}
+            onPreviewTemplate={(tplId) => {
+              setPreviewTemplateId(tplId);
+              setPreviewWordmarkAnim(undefined);
+              setView('store');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onToast={showToast}
           />
         )}
